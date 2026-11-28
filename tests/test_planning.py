@@ -462,3 +462,14 @@ def test_activation_notifications_passe_par_push_abonner(ouvrir):
       let msg='';try{await notifSave(sub)}catch(e){msg=e.message}return [appels,msg]}""")
     assert r[0] == [["push_abonner", "https://push/x", "centraliste"]]
     assert "17_push_abonner.sql" in r[1]
+
+
+# ---------- impression : noir et blanc, encadrés du jour sur chaque page ----------
+def test_impression_noir_et_blanc_avec_encadres(ouvrir):
+    pg = ouvrir()
+    html = pg.evaluate("()=>{const d=day('2026-11-04');d.ciments=[{prod:'42,5R',rec:[{h:'07:00',s:1}]}];return printHTML(['2026-11-04','2026-11-05'],'A4')}")
+    css = html.split("<style>")[1].split("</style>")[0]
+    assert "background" not in css and "print-color-adjust" not in css      # aucun aplat de couleur
+    assert html.count("<h4>Planning camions</h4>") == 2 and html.count("<h4>Journal de bord</h4>") == 2 and html.count("<h4>Agrégats · ciments</h4>") == 2
+    assert "42,5R" in html and 'class="ok"' in html
+    assert pg.errs == []

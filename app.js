@@ -672,7 +672,7 @@ function chatOpen(){if(RO())return;
   if(!chatWin){chatWin=document.createElement('div');chatWin.className='chatwin';chatWin.setAttribute('role','dialog');chatWin.setAttribute('aria-label','Chat de la centrale');
     chatWin.innerHTML=`<div class="cw-h"><div><b>Chat · La Bocca</b><span class="cw-who"></span></div><button class="cw-x" aria-label="Fermer le chat" title="Fermer">×</button></div><div class="cw-l" aria-live="polite"></div>
       <form class="cw-f"><textarea rows="2" placeholder="Écrire un message… (Entrée pour envoyer)" aria-label="Message" maxlength="1000"></textarea><button class="btn primary" type="submit">Envoyer</button></form>
-      <p class="cw-note">Messages gardés 7 jours, visibles par toutes les personnes connectées au planning.</p>`;
+`;
     document.body.appendChild(chatWin);
     chatWin.querySelector('.cw-x').onclick=()=>{chatWin.hidden=true;chatNav()};
     const f=chatWin.querySelector('.cw-f'),ta=f.querySelector('textarea');
@@ -2306,32 +2306,57 @@ function exportDays(kind,from,to){
   const out=[];let d=from;for(let i=0;i<62&&d<=to;i++){if(!isWE(d)||hasOrders(d))out.push(d);d=addDays(d,1)}return out;
 }
 function printHTML(days,fmtP){
+  // Impression pensée pour le noir et blanc : pas d'aplats, des traits et du gras ; l'aspect du planning (encadrés du jour, matin / après-midi, bulles).
   const big=fmtP==='A3';
-  const css=`@page{size:${fmtP} landscape;margin:7mm}*{box-sizing:border-box}body{font-family:Helvetica,Arial,sans-serif;font-size:${big?'10pt':'7.6pt'};color:#151515;margin:0}
+  const css=`@page{size:${fmtP} landscape;margin:7mm}*{box-sizing:border-box}body{font-family:Helvetica,Arial,sans-serif;font-size:${big?'10pt':'7.6pt'};color:#000;margin:0}
   .pg{break-after:page;page-break-after:always}.pg:last-child{break-after:auto}
-  .hd{display:flex;align-items:baseline;gap:4mm;border-bottom:.7mm solid #ff4d00;padding-bottom:1.2mm;margin-bottom:1.6mm}.hd b{font-size:${big?'17pt':'14pt'}}.hd span{font-size:${big?'10pt':'8.4pt'};color:#69695f;letter-spacing:.04em}
-  table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:.25mm solid #b9b9b4;padding:.7mm 1.2mm;vertical-align:middle;text-align:left;overflow-wrap:anywhere}
-  th{background:#e9e8e3;font-size:.8em;text-transform:uppercase}tbody{break-inside:avoid}
-  tr.half td{background:#151515;color:#fff;font-weight:bold;font-size:.9em}td.h{font-weight:bold;vertical-align:top}td.b{font-weight:bold}td.inf{font-size:.88em}
+  .hd{display:flex;align-items:baseline;gap:4mm;border-bottom:.5mm solid #000;padding-bottom:1mm;margin-bottom:1.6mm}.hd b{font-size:${big?'17pt':'14pt'}}.hd span{font-size:${big?'10pt':'8.4pt'};color:#333;letter-spacing:.04em}
+  .bx{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2mm;margin-bottom:2mm}
+  .bx section{border:.3mm solid #000;padding:1mm 1.6mm;min-height:${big?'16mm':'12mm'};break-inside:avoid}
+  .bx h4{margin:0 0 .6mm;font-size:.78em;letter-spacing:.12em;text-transform:uppercase;border-bottom:.2mm solid #000;padding-bottom:.4mm}
+  .bx p{margin:.3mm 0;line-height:1.25}.bx p>b:first-child{display:inline-block;min-width:${big?'22mm':'17mm'};font-size:.82em;text-transform:uppercase;letter-spacing:.04em}
+  .bx .vide{color:#555}.ok{font-weight:bold}.ok::before{content:"✓ "}.todo::before{content:"○ "}
+  table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:.2mm solid #777;padding:.7mm 1.2mm;vertical-align:middle;text-align:left;overflow-wrap:anywhere}
+  th{font-size:.8em;text-transform:uppercase;letter-spacing:.04em;border-bottom:.5mm solid #000}tbody{break-inside:avoid}
+  tr.half td{border-top:.7mm solid #000;border-left:0;border-right:0;font-weight:bold;font-size:.9em;letter-spacing:.06em;padding-top:1.4mm}
+  td.h{font-weight:bold;vertical-align:top}td.b{font-weight:bold}td.inf{font-size:.88em}.fort{font-weight:bold;text-transform:uppercase}
   .tl{display:flex;flex-wrap:wrap;gap:.8mm;padding:.4mm 0}
-  .bu{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:${big?'9.4mm':'7.2mm'};height:${big?'8.4mm':'6.4mm'};padding:0 .8mm;border:.3mm solid #6e6e69;border-radius:3.2mm;line-height:1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bu{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:${big?'9.4mm':'7.2mm'};height:${big?'8.4mm':'6.4mm'};padding:0 .8mm;border:.25mm solid #777;border-radius:3.2mm;line-height:1;color:#000}
   .bu b{font-size:${big?'8.6pt':'6.8pt'}}.bu i{font-style:normal;font-size:${big?'7.2pt':'5.6pt'}}
-  .bu.on{background:#12a150;border-color:#12a150;color:#fff}.bu.ext{background:#7fa39c;border-color:#2f5d55;color:#fff}.bu.mv{background:#78a0e2;border-color:#2f6fd6;color:#fff}.bu.cp{border-style:dashed}.bu.plus{border:.3mm dashed #ff8a00;background:#fff0e0;color:#c46500}
-  .foot{margin-top:1.5mm;font-size:6.5pt;color:#777}`;
+  .bu.on{border:.6mm solid #000}.bu.on b::after{content:" ✓"}.bu.ext{border:.6mm double #000}.bu.mv{border:.5mm solid #000;border-style:solid dashed}.bu.cp{border-style:dashed}.bu.plus{border:.35mm dotted #000}
+  .foot{margin-top:1.5mm;font-size:6.5pt;color:#333}`;
   const bulles=o=>{const cap=capOf(o.cam,o.f);return `<div class="tl">${o.tours.map(u=>{const cp=u.v<cap-.01;const cls=u.s?(u.mv||u.rf?'mv':u.c?'ext':'on'):'';return `<span class="bu ${cls} ${cp&&!u.s?'cp':''}"><b>${fmt(u.v)}</b><i>${esc(u.c||u.p||'—')}</i></span>`}).join('')}${o.plus?'<span class="bu plus"><b>?</b><i>+1T</i></span>':''}</div>`};
+  const fait=(x,t)=>`<span class="${x?'ok':'todo'}">${t}</span>`;
+  const boites=d=>{const dd=dayRO(d),cv=S.convocs[d]||{};const L=(t,v)=>`<p><b>${t}</b> ${v||'<span class="vide">—</span>'}</p>`;
+    const ren=dd.ech.filter(e=>e.sens==='recu').map(e=>`${esc(e.c)} ×${e.n} (${esc(e.per)})`).join(' · ');
+    const det=dd.ech.filter(e=>e.sens==='donne').map(e=>`${esc(e.c)} ×${e.n} (${esc(e.per)})`).concat(Object.keys(cv).filter(p=>cv[p].st==='pret').map(p=>`${esc(p)} → ${esc(cv[p].pc)} ${esc(cv[p].h?hm(cv[p].h):cv[p].per||'')}`),Object.keys(cv).filter(p=>cv[p].st!=='abs'&&cv[p].dep&&cv[p].dep!==CENTRALE).map(p=>`${esc(p)} → ${esc(cv[p].dep)} ${esc(hm(cv[p].h))}`)).join(' · ');
+    const abs=Object.keys(cv).filter(p=>cv[p].st==='abs').map(p=>`${esc(p)} (${esc(cv[p].per||'Journée')}${cv[p].raison?' · '+esc(cv[p].raison):''})`).join(' · ');
+    const et=dd.etat||{k:'ouverte'},w=etatWin(d);const etat=(!et.k||et.k==='ouverte'||et.k==='panne')?'Ouverte':`<span class="fort">Fermée ${esc(w?w.lbl:'')}${et.t?' · '+esc(et.t):''}</span>`;
+    const pn=pannesOn(d).map(x=>`<span class="fort">Panne</span> ${esc(panneLbl(x))}${x.t?' · '+esc(x.t):''}${x.fin?' · terminée':''}`).join(' · ');
+    const pres=dd.presents.map(p=>`${esc(p.n)} ${esc(p.pl)}${p.rempl?' (remplaçant)':''}`).join(' · ');
+    const pass=dd.passation.map(p=>fait(p.on,esc(p.t))).join(' · ');
+    const ev=dd.events.map(e=>`${e.h?'<b>'+esc(hm(e.h))+'</b> ':''}${esc(e.t)}`).concat(dd.labo.map(l=>`Labo ${esc(hm(l.h))} · ${esc(l.t)}`)).join(' · ');
+    const lia=(dd.ciments||[]).map(c=>`<b>${esc(c.prod)}</b> ${c.rec.map(r=>fait(r.s,esc(hm(r.h)))).join(' ')}`).join(' · ');
+    const sem=(dd.semis||[]).map(x=>`<p><b>${esc(x.nom)}${x.ch?' · '+esc(x.ch):''}</b> ${x.h?esc(hm(x.h))+' · ':''}${x.tours.map(t=>fait(t.s,esc(t.prod)+(t.carr?' '+esc(t.carr):''))).join(' · ')||'<span class="vide">—</span>'}</p>`).join('');
+    return `<div class="bx"><section><h4>Planning camions</h4>${L('Renforts',ren)}${L('Détachements',det)}${abs?L('Absents',abs):''}</section>
+      <section><h4>Journal de bord</h4>${L('Centrale',etat+(pn?' · '+pn:''))}${L('Présents',pres)}${pass?L('Passation',pass):''}${L('Événements',ev)}</section>
+      <section><h4>Agrégats · ciments</h4>${L('Liants',lia)}${sem||L('Semis','')}</section></div>`};
   const pg=d=>{const t=totals(d),dt=D(d);const os=ordersOn(d).filter(o=>statut(o)!=='annulee');
     const am=os.filter(o=>mins(o.h)<720),pm=os.filter(o=>mins(o.h)>=720&&mins(o.h)<NUIT),nu=os.filter(o=>mins(o.h)>=NUIT),vv=nuitVeille(d);
     const sub=l=>`${fmt(l.reduce((a,o)=>a+total(o),0))} m³ · ${l.reduce((a,o)=>a+TR(o).length,0)} tours`;
-    const rows=l=>l.map(o=>{const L=printLine(o,cl(o.cl),chan(o.ch));return `<tbody><tr><td class="h" rowspan="2">${esc(String(o.h||'').slice(0,5))}</td><td class="b">${esc(L.client).replace(/\n/g,'<br>')}</td><td class="b">${esc(L.m3)}</td><td>${esc(L.adr)}</td><td>${esc(L.formule)}</td><td>${esc(L.cam)}</td><td>${esc(L.pompe)}</td><td class="inf">${esc(L.infos)}</td></tr><tr><td colspan="7">${bulles(o)}</td></tr></tbody>`}).join('');
+    const rows=l=>l.map(o=>{const L=printLine(o,cl(o.cl),chan(o.ch));return `<tbody><tr><td class="h" rowspan="2">${esc(String(o.h||'').slice(0,5))}</td><td class="b">${esc(L.client).replace(/\n/g,'<br>')}</td><td class="b">${esc(L.m3)}</td><td>${esc(L.adr)}</td><td>${esc(L.formule)}</td><td>${fortTxt(L.cam)}</td><td>${fortTxt(L.pompe)}</td><td class="inf">${fortTxt(L.infos)}</td></tr><tr><td colspan="7">${bulles(o)}</td></tr></tbody>`}).join('');
     return `<section class="pg"><div class="hd"><b>${esc(`${JOURS[dt.getUTCDay()]} ${dt.getUTCDate()} ${MOIS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`)}</b><span>SEMAINE ${isoWeek(d)}  ·  ${esc(CENTRALE.toUpperCase())}  ·  ${fmt(t.m3)} m³  ·  ${t.n} TOURS${t.k?'  ·  '+t.k+' CAMIONS':''}</span></div>
-    <table><colgroup><col style="width:4.8%"><col style="width:13%"><col style="width:7%"><col style="width:19%"><col style="width:12.5%"><col style="width:7.5%"><col style="width:12%"><col></colgroup>
-    <thead><tr><th>Heure</th><th>Client</th><th>m³</th><th>Adresse</th><th>Formule</th><th>Camion</th><th>Pompe / réservé</th><th>Infos</th></tr></thead>
+    ${boites(d)}
+    <table><colgroup><col style="width:4.8%"><col style="width:13%"><col style="width:7%"><col style="width:19%"><col style="width:12.5%"><col style="width:8.5%"><col style="width:12%"><col></colgroup>
+    <thead><tr><th>Heure</th><th>Client</th><th>m³</th><th>Chantier · adresse</th><th>Formule</th><th>Camion</th><th>Pompe</th><th>Commentaires</th></tr></thead>
     ${vv.length?`<tbody><tr class="half"><td colspan="8">NUIT PRÉCÉDENTE (DEPUIS LA VEILLE AU SOIR) · ${sub(vv)}</td></tr></tbody>${rows(vv)}`:''}
     <tbody><tr class="half"><td colspan="8">MATIN · ${sub(am)}</td></tr></tbody>${rows(am)||'<tbody><tr><td colspan="8">Aucune commande le matin</td></tr></tbody>'}
-    <tbody><tr class="half"><td colspan="8">APRÈS-MIDI · ${sub(pm)}</td></tr></tbody>${rows(pm)||'<tbody><tr><td colspan="8">Aucune commande l\'après-midi</td></tr></tbody>'}${nu.length?`<tbody><tr class="half"><td colspan="8">NUIT · SE POURSUIT LE LENDEMAIN MATIN · ${sub(nu)}</td></tr></tbody>${rows(nu)}`:''}</table>
-    <p class="foot">Bulle : cubage en haut, plaque en bas · vert = chargé · contour = prévu (pointillé = complément) · gris-vert = autre centrale · orange = 1 tour à confirmer · imprimé le ${esc(dayLong(TODAY))}</p></section>`};
+    <tbody><tr class="half"><td colspan="8">APRÈS-MIDI · ${sub(pm)}</td></tr></tbody>${rows(pm)||'<tbody><tr><td colspan="8">Aucune commande l\'après-midi</td></tr></tbody>'}${nu.length?`<tbody><tr class="half"><td colspan="8">☾ NUIT · SE POURSUIT LE LENDEMAIN MATIN · ${sub(nu)}</td></tr></tbody>${rows(nu)}`:''}</table>
+    <p class="foot">Bulle : cubage en haut, plaque en bas · trait épais ✓ = chargé · trait fin = prévu (tirets = complément) · double trait = autre centrale · pointillé « ? » = 1 tour à confirmer · ○ à faire, ✓ fait · imprimé le ${esc(dayLong(TODAY))}</p></section>`};
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Planning ${CENTRALE} ${days[0]||''}</title><style>${css}</style></head><body>${days.map(pg).join('')}</body></html>`;
 }
+// mots à ne pas manquer sur papier (À RÉSERVER, ATTENTE PAIEMENT, bon à faire, dérogation…) : en gras
+const fortTxt=t=>esc(t).replace(/(À RÉSERVER|ATTENTE PAIEMENT|bon à faire|DÉROGATION EN ATTENTE|ACCÈS [^·]+)/g,'<b>$1</b>');
 
 // une ligne d'impression : client | m³ | adresse | formule | camion | pompe / réservé | infos
 function printLine(o,c,ch){const sap=sapOf(o);
@@ -2339,7 +2364,7 @@ function printLine(o,c,ch){const sap=sapOf(o);
     m3:`${fmt(livre(o))}/${fmt(total(o))}${o.plus?' +':''}`,
     adr:ch?[ch.nom,ch.adr].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(' — ')+(ch.ot?' (OT)':''):'',
     formule:o.f,
-    cam:(o.cam||CFG().camions[0].t)+(o.cam&&o.resa?(o.resa==='ok'?' · réservé':' · À RÉSERVER'):''),
+    cam:(o.cam||CFG().camions[0].t)+(o.cam&&o.resa?(o.resa==='ok'?' · réservé':' · À RÉSERVER'):'')+(o.der==='attente'?' · DÉROGATION EN ATTENTE':o.der==='ok'?' · dérogation validée':'')+(accOf(o)?' · ACCÈS '+accOf(o).join('/'):''),
     pompe:o.pompe?pompeLabel(o.pompe)+(o.pompe.resa==='todo'?' · À RÉSERVER':o.pompe.resa==='ok'?' · réservée':'')+(o.pompe.bon?'':' · bon à faire'):'—',
     infos:[o.tel?'Tél. '+o.tel:'',o.pay?(o.pay.paye?'Payé':'ATTENTE PAIEMENT'):'',o.plus?'+1 tour à confirmer':'',o.am?"Déborde l'après-midi":'',o.ouv?o.ouv:'',sap?'SAP '+sap:''].concat(o.pills.map(p=>(p.on?'[x] ':'')+p.t)).filter(Boolean).join(' · ')};
 }

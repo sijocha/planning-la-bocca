@@ -4,6 +4,12 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 28 novembre 2026
 
+### Impression : économie d'encre et encadrés du jour
+- La journée imprimée est pensée pour le **noir et blanc** : plus aucun aplat (bandeaux Matin/Après-midi, titres de colonnes, bulles vertes), seulement des traits et du gras.
+- **Chaque page reprend les trois encadrés du jour** : Planning camions (renforts, détachements, absents), Journal de bord (état de la centrale, pannes, présents, passation, événements, RDV labo), Agrégats · ciments (liants et semis, reçu ✓ / attendu ○).
+- Bulles : trait épais ✓ = chargé, trait fin = prévu, tirets = complément, double trait = autre centrale, pointillé « ? » = à confirmer. Les mots à ne pas manquer (À RÉSERVER, ATTENTE PAIEMENT, bon à faire, DÉROGATION EN ATTENTE, ACCÈS) sont en gras ; dérogation et accès apparaissent dans la colonne Camion.
+- Chat : texte « Messages gardés 7 jours… » retiré.
+
 ### Notifications : activation corrigée
 - Un téléphone déjà abonné une première fois avec un autre compte (par exemple pendant des essais avec un autre rôle) ne pouvait plus activer les notifications (« row-level security policy »). Nouveau script **17_push_abonner.sql** : l'appareil passe au compte connecté au moment de l'activation, avec ses propres réglages.
 - Tant que le script n'est pas exécuté, le message d'erreur l'indique, et Administration → Accès le signale.
