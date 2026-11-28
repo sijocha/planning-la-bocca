@@ -2002,3 +2002,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 #head .hb-w[data-box="ech"] .hb-add .chip{height:20px;font-size:12px;padding:0 6px}
 #head .hb-w[data-box="ech"] .hb-h{padding-right:250px}
 @container (max-width:470px){#head .hb-w[data-box="ech"] .hb-add .chip{font-size:0;padding:0 7px}#head .hb-w[data-box="ech"] .hb-add .chip::before{content:attr(data-court);font-size:12px}#head .hb-w[data-box="ech"] .hb-h{padding-right:205px}}
+/* « À surveiller » : défilement au doigt de gauche à droite */
+.wb-in{touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scroll-behavior:auto;scroll-snap-type:x proximity}
+.wb-in .chip{scroll-snap-align:start}
+@media (max-width:760px){.watchbar .lbl{font-size:0}.watchbar .lbl b{font-size:12px;margin-left:0}.watchbar .lbl::before{content:"⚠";font-size:14px;margin-right:4px;color:var(--orange)}}

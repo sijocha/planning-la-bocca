@@ -970,9 +970,13 @@ let _labT;function render(force){clearTimeout(_labT);_labT=setTimeout(()=>{try{l
   {let pv=document.getElementById('phviews');const on=false;
    if(on&&!pv){pv=document.createElement('div');pv.id='phviews';pv.className='phviews';pv.setAttribute('role','group');pv.setAttribute('aria-label','Affichage des chantiers');document.body.appendChild(pv)}
    if(pv){pv.hidden=!on;document.body.classList.toggle('has-phv',on);if(on)pv.innerHTML=[['simple','Simple'],['normal','Normal'],['detail','Détaillé']].map(([k,l])=>`<button class="${(prefs.vue||'normal')===k?'on':''}" data-act="vue" data-v="${k}">${l}</button>`).join('')}}
-  {const wb=document.getElementById('watchbar');const it=watchItems(view.date);const sl=wb.querySelector('.wb-in');const x=sl?sl.scrollLeft:0;
-   wb.hidden=!it.length;wb.innerHTML=it.length?`<span class="lbl">// À surveiller <b>${it.length}</b></span><div class="wb-in">${it.join('')}</div>`:'';
-   const ni=wb.querySelector('.wb-in');if(ni){ni.scrollLeft=x;ni.addEventListener('wheel',e=>{if(ni.scrollWidth<=ni.clientWidth)return;e.preventDefault();ni.scrollLeft+=(Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX)},{passive:false})}}
+  {const wb=document.getElementById('watchbar');const it=watchItems(view.date);
+   // la barre n'est reconstruite que si son contenu change, et jamais pendant qu'un doigt la fait défiler
+   const html=it.length?`<span class="lbl">// À surveiller <b>${it.length}</b></span><div class="wb-in">${it.join('')}</div>`:'';
+   if(wb.dataset.h!==html&&!wb._touch){const sl=wb.querySelector('.wb-in');const x=sl?sl.scrollLeft:0;wb.dataset.h=html;
+     wb.hidden=!it.length;wb.innerHTML=html;
+     const ni=wb.querySelector('.wb-in');if(ni){ni.scrollLeft=x;ni.addEventListener('wheel',e=>{if(ni.scrollWidth<=ni.clientWidth)return;e.preventDefault();ni.scrollLeft+=(Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX)},{passive:false})}}
+   if(!wb._tw){wb._tw=1;wb.addEventListener('touchstart',()=>{wb._touch=1},{passive:true});const fin=()=>{setTimeout(()=>{wb._touch=0;render()},700)};wb.addEventListener('touchend',fin,{passive:true});wb.addEventListener('touchcancel',fin,{passive:true})}}
   if(anim&&jour){m.querySelectorAll('.row,.half-l,.cont').forEach((el,k)=>el.style.setProperty('--k',Math.min(k,24)));void m.offsetWidth;m.classList.add('anim')}
   if(view.focus){const el=document.getElementById('row-'+view.focus);view.focus=null;if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash')}}
   chatRender();

@@ -473,3 +473,13 @@ def test_impression_noir_et_blanc_avec_encadres(ouvrir):
     assert html.count("<h4>Planning camions</h4>") == 2 and html.count("<h4>Journal de bord</h4>") == 2 and html.count("<h4>Agrégats · ciments</h4>") == 2
     assert "42,5R" in html and 'class="ok"' in html
     assert pg.errs == []
+
+
+def test_a_surveiller_defile_au_doigt(ouvrir):
+    pg = ouvrir(tel=True)
+    jour(pg)
+    r = pg.evaluate("""()=>{const w=document.getElementById('watchbar'),a=w.querySelector('.wb-in');a.scrollLeft=150;render(true);
+      const meme=w.querySelector('.wb-in')===a;            // rien n'a changé : la barre n'est pas reconstruite
+      w._touch=1;byId('o19').pay={paye:false};render(true);const pendant=w.querySelector('.wb-in')===a;   // doigt posé : pas de reconstruction
+      w._touch=0;render(true);return [meme,pendant,a.scrollLeft>0,getComputedStyle(a).overflowX,getComputedStyle(a).touchAction]}""")
+    assert r == [True, True, True, "auto", "pan-x"]
