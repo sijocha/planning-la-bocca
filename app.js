@@ -2417,10 +2417,14 @@ async function planningPDF(days,fm){
   });
   const n=doc.getNumberOfPages(),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
   for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(big?7:5.8);doc.setTextColor(120);
-    doc.text(pdfT('Bulle : cubage en haut, plaque en bas  ·  trait épais = chargé  ·  trait fin = prévu (tirets = complément)  ·  double trait = autre centrale  ·  pointillé ? = 1 tour à confirmer  ·  [x] fait, [ ] à faire  ·  imprimé le '+dayLong(TODAY)),7,H-3);
+    doc.text(pdfT('Bulle : cubage en haut, plaque en bas  ·  trait épais hachuré = chargé  ·  trait fin = prévu (tirets = complément)  ·  double trait = autre centrale  ·  pointillé ? = 1 tour à confirmer  ·  [x] fait, [ ] à faire  ·  imprimé le '+dayLong(TODAY)),7,H-3);
     doc.text(pdfT(`${CENTRALE} · page ${i}/${n}`),W-7,H-3,{align:'right'})}
   return doc.output('arraybuffer');
 }
+// hachures légères à la place des aplats : peu d'encre, lisible en noir et blanc
+function pdfHatch(doc,x,y,w,h,o){o=o||{};const step=o.step||1.4,r=o.r||0,g=o.gray==null?150:o.gray;doc.saveGraphicsState();
+  if(r)doc.roundedRect(x,y,w,h,r,r,null);else doc.rect(x,y,w,h,null);doc.clip();doc.discardPath();
+  doc.setDrawColor(g,g,g);doc.setLineWidth(o.lw||.12);for(let t=-h;t<w;t+=step)doc.line(x+t,y+h,x+t+h,y);doc.restoreGraphicsState()}
 function dayPage(doc,d,k,part,big,nParts){
   const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=7,fs=(big?9.4:6.9)*k;
   const GREEN=[18,161,80],OR=[255,77,0],INK=[21,21,21],MUTE=[105,105,100];
@@ -2439,6 +2443,7 @@ function dayPage(doc,d,k,part,big,nParts){
     const lines=B.map(([t,rows])=>rows.map(([l,v])=>{doc.setFont('helvetica','normal');const tx=doc.splitTextToSize(pdfT(v||'—'),lw-lab);return [l,tx]}));
     const bh=Math.max(...lines.map(r=>r.reduce((a,[,tx])=>a+tx.length,0)))*lh+lh*1.9+pad;
     B.forEach(([t],i)=>{const x=M+i*(bw+gap);doc.setDrawColor(...INK);doc.setLineWidth(.3);doc.rect(x,y0,bw,bh);
+      pdfHatch(doc,x,y0,bw,lh*1.5,{step:1.1,gray:175,lw:.1});
       doc.setFont('helvetica','bold');doc.setFontSize(lf*.92);doc.setTextColor(...INK);doc.text(pdfT(t.toUpperCase()),x+pad,y0+lh*1.15);
       doc.setLineWidth(.15);doc.line(x+pad,y0+lh*1.5,x+bw-pad,y0+lh*1.5);let yy=y0+lh*2.55;
       lines[i].forEach(([l,tx])=>{doc.setFont('helvetica','bold');doc.setFontSize(lf*.8);doc.text(pdfT(l.toUpperCase()),x+pad,yy);doc.setFont('helvetica','normal');doc.setFontSize(lf);doc.setTextColor(tx[0]==='—'?110:21);doc.text(tx,x+pad+lab,yy);doc.setTextColor(...INK);yy+=tx.length*lh})});
@@ -2468,12 +2473,14 @@ function dayPage(doc,d,k,part,big,nParts){
     didParseCell:x=>{if(x.section!=='body')return;const m=meta[x.row.index];if(!m)return;
       if(m.ty==='main'&&(x.column.index===1||x.column.index===2))x.cell.styles.fontStyle='bold';
       if(m.ty==='tours'&&x.column.index===1){const n=TR(m.o).length+(m.o.plus?1:0);const w=colW.slice(1).reduce((a,b)=>a+b,0);x.cell.styles.minCellHeight=Math.ceil(Math.max(1,n)/per(w))*(BH+G)+.6}},
+    willDrawCell:x=>{if(x.section==='head'){pdfHatch(doc,x.cell.x,x.cell.y,x.cell.width,x.cell.height,{step:1.4,gray:205,lw:.1});return}
+      if(x.section==='body'){const m=meta[x.row.index];if(m&&m.ty==='sec')pdfHatch(doc,x.cell.x,x.cell.y,x.cell.width,x.cell.height,{step:1.3,gray:160,lw:.13})}},
     didDrawCell:x=>{if(x.section==='head'&&x.column.index===0){doc.setDrawColor(...INK);doc.setLineWidth(.45);doc.line(M,x.cell.y+x.cell.height,W-M,x.cell.y+x.cell.height);return}
       if(x.section!=='body')return;const m=meta[x.row.index];if(m&&m.ty==='sec'&&x.column.index===0){doc.setDrawColor(...INK);doc.setLineWidth(.6);doc.line(M,x.cell.y,W-M,x.cell.y);return}if(!m||m.ty!=='tours'||x.column.index!==1)return;
       const o=m.o,cap=capOf(o.cam,o.f),pp=per(x.cell.width);
       const at=i=>[x.cell.x+1+(i%pp)*(BW+G),x.cell.y+.6+Math.floor(i/pp)*(BH+G)];
       // sans remplissage : l'épaisseur et le style du trait disent l'état (noir et blanc)
-      const bulle=(bx,by,top,bot,lw,line,txt,dash,dbl)=>{doc.setLineWidth(lw);if(dash)doc.setLineDashPattern(dash,0);
+      const bulle=(bx,by,top,bot,lw,line,txt,dash,dbl,hach)=>{if(hach)pdfHatch(doc,bx,by,BW,BH,{r:BH*.42,step:hach,gray:200,lw:.12});doc.setLineWidth(lw);if(dash)doc.setLineDashPattern(dash,0);
         doc.setDrawColor(...line);doc.roundedRect(bx,by,BW,BH,BH*.42,BH*.42,'S');if(dbl){doc.setLineWidth(.15);doc.roundedRect(bx+.55,by+.55,BW-1.1,BH-1.1,BH*.36,BH*.36,'S')}
         doc.setLineDashPattern([],0);doc.setTextColor(...txt);
         doc.setFont('helvetica','bold');doc.setFontSize(Math.max(4,BH*1.05));doc.text(pdfT(top),bx+BW/2,by+BH*.44,{align:'center'});
@@ -2481,7 +2488,7 @@ function dayPage(doc,d,k,part,big,nParts){
         doc.setTextColor(...INK);doc.setFont('helvetica','normal')};
       o.tours.forEach((u,i)=>{const [bx,by]=at(i);const cp=u.v<cap-.01;const B=u.mv||u.rf;
         const bot=u.c?u.c.slice(0,5):(u.p||'—');
-        if(u.s)bulle(bx,by,fmt(u.v),bot,B?.45:.6,INK,INK,B?[1,.5]:null,!!u.c&&!B);
+        if(u.s)bulle(bx,by,fmt(u.v),bot,B?.45:.6,INK,INK,B?[1,.5]:null,!!u.c&&!B,u.c||B?1.9:1.35);
         else bulle(bx,by,fmt(u.v),bot,.2,[110,110,105],[40,40,38],cp?[.6,.5]:null,false)});
       if(o.plus){const [bx,by]=at(o.tours.length);bulle(bx,by,'?','+1T',.3,INK,INK,[.25,.5],false)}}});
 }

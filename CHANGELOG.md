@@ -6,6 +6,7 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ### Impression PDF, infos, demandes, menu
 - **Le PDF de la journée** (bouton Imprimer / Exporter, clôture) passe lui aussi au **noir et blanc** : plus d'aplats (bandeaux, en-têtes, bulles vertes), trait épais = chargé, et **les trois encadrés du jour** (camions, journal, agrégats) en haut de chaque page. La bibliothèque PDF est maintenant fournie avec le site (plus d'attente d'un serveur extérieur).
+- **Hachures légères** à la place des aplats dans le PDF : bulles chargées (trait épais + hachures fines ; plus espacées pour une autre centrale), bandeaux Matin / Après-midi / Nuit, en-tête du tableau et titres des encadrés. Peu d'encre, lisible en noir et blanc.
 - **Infos masquées** : quand toutes les infos ne tiennent pas sur la ligne, un compteur orange **+4** le signale (clic : toutes les infos).
 - **Demander à plusieurs** : « Demander au commercial et/ou au labo » permet de cocher les deux ; une demande est envoyée à chacun.
 - **Menu de gauche** : largeur maximale réduite (196 px), il ne s'étire plus inutilement.
