@@ -4,6 +4,12 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 28 novembre 2026
 
+### Interface : lisibilité et « Annuler »
+- **Annuler** pendant 6 secondes après chaque action (bulle chargée, statut, paiement, info retirée, commande enregistrée ou créée…) : tout revient comme avant. Retirer une info ne demande plus de confirmation.
+- **Contrastes** : tous les textes gris passent au minimum lisible recommandé (4,5:1), en clair comme en sombre.
+- **Tailles de texte** ramenées de 18 à une échelle de 6 (10,5 · 12 · 13,5 · 15 · 18 px, plus les grands titres).
+- Journal de bord : boutons d'ajout sur une ligne, la ligne des présents n'est plus coupée.
+
 ### Accès des chantiers et dérogations
 - Dans la commande : **camions autorisés sur le chantier** (cases par type de camion) et une note d'accès (chemin étroit, interdit +19 t…), **mémorisés pour le chantier** et repris aux commandes suivantes.
 - **Dérogation** : Pas de dérogation / En attente / Validée. Avertissement dans la commande si le camion prévu n'est pas autorisé.

@@ -408,3 +408,33 @@ def test_acces_et_derogation(ouvrir):
         pg.fill("#f-chn", nom); pg.wait_for_timeout(100)
         assert pg.evaluate("()=>[...document.querySelectorAll('input[name=f-acc]:checked')].map(x=>x.value)") == ["SP4"]
     assert pg.errs == []
+
+
+# ---------- « Annuler » après une action ----------
+def test_annuler_apres_une_action(ouvrir):
+    pg = ouvrir()
+    pg.evaluate("()=>{view.date='2026-11-04';const o=byId('o19');o.tours.forEach(t=>{t.s=0;delete t.p});o.plus=false;render(true)}")
+    avant = pg.evaluate("()=>stable(byId('o19'))")
+    # statut « Terminée » depuis le menu, puis Annuler
+    pg.click("#row-o19 [data-act=menu]"); pg.wait_for_timeout(250)
+    pg.click("[data-pa=st][data-v=terminee]"); pg.wait_for_timeout(300)
+    assert pg.evaluate("()=>byId('o19').st") == "terminee"
+    pg.wait_for_timeout(100)
+    assert pg.evaluate("()=>!!document.querySelector('.toast .toast-undo')")
+    pg.click(".toast .toast-undo"); pg.wait_for_timeout(300)
+    strip = "o=>{const y=clone(o);delete y.maj;return stable(y)}"
+    assert pg.evaluate(f"()=>({strip})(byId('o19'))") == pg.evaluate(f"()=>({strip})(JSON.parse({avant!r}))")
+    # retirer une info : sans confirmation, et annulable
+    n = pg.evaluate("()=>{const o=byId('o19');o.pills=[{t:'Appeler avant',by:'J'}];render(true);return o.pills.length}")
+    pg.click("#row-o19 [data-act=pill-x]"); pg.wait_for_timeout(300)
+    assert pg.evaluate("()=>[byId('o19').pills.length,popEl.hidden]") == [0, True]
+    pg.click(".toast .toast-undo"); pg.wait_for_timeout(300)
+    assert pg.evaluate("()=>byId('o19').pills.map(p=>p.t)") == ["Appeler avant"]
+    # nouvelle commande enregistrée puis annulée : elle disparaît
+    nb = pg.evaluate("()=>S.orders.length")
+    pg.evaluate("()=>openOrderForm(byId('o19'),{dup:true,date:'2026-11-05'})"); pg.wait_for_timeout(300)
+    pg.click("#oform button[type=submit]"); pg.wait_for_timeout(400)
+    assert pg.evaluate("()=>S.orders.length") == nb + 1
+    pg.click(".toast .toast-undo"); pg.wait_for_timeout(300)
+    assert pg.evaluate("()=>S.orders.length") == nb
+    assert pg.errs == []

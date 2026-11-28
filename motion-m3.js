@@ -122,15 +122,16 @@
 
   // 5. Toasts : sortie en fondu avant suppression
   if (typeof window.toast === 'function') {
-    window.toast = function (msg) {
+    window.toast = function (msg, ms) {
       var t = document.createElement('div');
-      t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+      t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; t._at = Date.now();
       document.body.appendChild(t);
       setTimeout(function () {
         if (reduce.matches) { t.remove(); return; }
         t.animate([{ opacity: 1, transform: 'translate(-50%,0)' }, { opacity: 0, transform: 'translate(-50%,8px)' }],
           { duration: 150, easing: 'cubic-bezier(.3,0,.8,.15)', fill: 'forwards' }).onfinish = function () { t.remove(); };
-      }, 2600);
+      }, ms || 2600);
+      return t;
     };
   }
 })();
