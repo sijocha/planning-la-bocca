@@ -9,6 +9,12 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - **Contrastes** : tous les textes gris passent au minimum lisible recommandé (4,5:1), en clair comme en sombre.
 - **Tailles de texte** ramenées de 18 à une échelle de 6 (10,5 · 12 · 13,5 · 15 · 18 px, plus les grands titres).
 - Journal de bord : boutons d'ajout sur une ligne, la ligne des présents n'est plus coupée.
+- **Téléphone** : le menu ⋯ d'une commande commence par de grands boutons (Charger, Paiement, Bon de pompe, Accès, + Info, Carte, Formule, Cubage) ; cible ⋯ agrandie.
+- **Tablette** (écran tactile) : les étiquettes camion et pompe passent à la ligne au lieu d'être coupées.
+- **Raccourcis clavier** : T aujourd'hui, S jour/semaine, / chercher (en plus de ← → N Échap ?). Rubriques « Raccourcis clavier » et « Couleurs des étiquettes » dans le mode d'emploi.
+- **Agrégats** : toute la semaine sur une ligne sur grand écran. **Vue semaine** : jours sans commande hachurés.
+- **Écrans 1100–1180 px** : la ligne de commande ne dépasse plus de l'écran. Planning camions : boutons d'ajout dans le titre, la ligne des absents n'est plus cachée.
+- **Garde-fous de mise en page** (tests automatiques) : sur 5 écrans et 4 largeurs, rien ne doit dépasser ni se chevaucher. Une retouche qui casse un autre écran bloque la mise en ligne.
 
 ### Accès des chantiers et dérogations
 - Dans la commande : **camions autorisés sur le chantier** (cases par type de camion) et une note d'accès (chemin étroit, interdit +19 t…), **mémorisés pour le chantier** et repris aux commandes suivantes.

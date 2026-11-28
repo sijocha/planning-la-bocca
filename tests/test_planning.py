@@ -438,3 +438,15 @@ def test_annuler_apres_une_action(ouvrir):
     pg.click(".toast .toast-undo"); pg.wait_for_timeout(300)
     assert pg.evaluate("()=>S.orders.length") == nb
     assert pg.errs == []
+
+
+def test_raccourcis_clavier(ouvrir):
+    pg = ouvrir()
+    jour(pg)
+    pg.keyboard.press("ArrowRight"); assert pg.evaluate("()=>view.date") != JOUR
+    pg.keyboard.press("s"); assert pg.evaluate("()=>view.mode") == "semaine"
+    pg.keyboard.press("s"); assert pg.evaluate("()=>view.mode") == "jour"
+    pg.keyboard.press("/"); assert pg.evaluate("()=>document.activeElement.id") == "q"
+    pg.keyboard.press("Escape"); pg.evaluate("()=>document.activeElement.blur()")
+    pg.keyboard.press("t"); assert pg.evaluate("()=>Math.abs((new Date(view.date)-new Date(TODAY))/864e5)<=3")
+    assert pg.errs == []

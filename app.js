@@ -279,7 +279,7 @@ function headHTML(iso){
       <div class="chips"><span class="lbl" title="Camions qui quittent la centrale">Détachements</span>${det||'<span class="muted">—</span>'}</div>
       ${convChips(iso,'abs')?`<div class="chips"><span class="lbl">Absents</span>${convChips(iso,'abs')}</div>`:''}
       </div>
-      <div class="hb-add"><button class="chip add" data-act="ech-add" data-v="Renfort">+ Renfort</button><button class="chip add" data-act="ech-add" data-v="Détachement">+ Détachement</button><button class="chip add" data-act="ech-add" data-v="Camion absent">+ Absent</button></div>
+      <div class="hb-add"><button class="chip add" data-act="ech-add" data-v="Renfort" data-court="+ Renf.">+ Renfort</button><button class="chip add" data-act="ech-add" data-v="Détachement" data-court="+ Détach.">+ Détachement</button><button class="chip add" data-act="ech-add" data-v="Camion absent" data-court="+ Absent">+ Absent</button></div>
     </div></div>
     <div class="hb-w ${vVie?'hb-vide':''}" data-box="vie"><div class="hb" data-act="hb">
       <div class="hb-h"><span class="lbl" title="Rester appuyé sur le bord ou le titre pour déplacer">// Journal de bord</span>${etChip}</div>
@@ -523,7 +523,7 @@ function demandesHTML(){
 function aggTabHTML(){
   const mon=mondayOf(view.date);const ds=[0,1,2,3,4,5,6].map(i=>addDays(mon,i)).filter(d=>!isWE(d)||weOpen(d)||hasOrders(d));
   return `<div class="sec-h"><h2>Agrégats et ciments · semaine ${isoWeek(view.date)}</h2><p>Clic sur un produit : reçu (stabiloté). Clic long : modifier ou supprimer. Tout reste modifiable à tout moment.</p></div>
-  <div class="grid3">${ds.map(d=>`<div class="panel agg-p ${d===view.date?'cur':''}" data-day="${d}"><h3>${esc(dayLong(d))}</h3>${aggInner(d)}<div class="chips agg-btns"><button class="chip add" data-act="semi-add">+ Semi</button><button class="chip add" data-act="cim-add">+ Liant</button></div></div>`).join('')}</div>`;
+  <div class="grid3 agg-week" style="--n:${ds.length}">${ds.map(d=>`<div class="panel agg-p ${d===view.date?'cur':''}" data-day="${d}"><h3>${esc(dayLong(d))}</h3>${aggInner(d)}<div class="chips agg-btns"><button class="chip add" data-act="semi-add">+ Semi</button><button class="chip add" data-act="cim-add">+ Liant</button></div></div>`).join('')}</div>`;
 }
 
 function truckEdit(code,anchor){if(role()!=='centraliste')return;const L=FLEET();const p=L.find(x=>x.c===code);if(!p)return;
@@ -590,6 +590,18 @@ function adjHTML(){
 const AIDE=[
  ['Pour commencer',[
   ['tous','Se connecter et changer d\'utilisateur',`<p>À l'ouverture : <b>Se connecter avec Google</b>, avec une adresse inscrite par la centrale (Administration → Accès).</p><ul><li>Chacun entre <b>avec son badge et son prénom</b>, ceux de son compte : on ne choisit pas un autre prénom.</li><li>Le <b>rôle</b> (centraliste, commercial, tech labo, lecture seule) est imposé par le compte : les autres s'affichent grisés. Seul un <b>admin</b> choisit le rôle sous lequel il travaille.</li><li>En dessous : <b>les personnes connectées en ce moment</b>, rangées par rôle.</li><li>Lecture seule : un seul bouton, <b>Ouvrir le planning</b>.</li><li>Au poste de la centrale : badge du compte (rond en haut à droite) → <b>Page de connexion</b> à chaque prise de poste. <b>Se déconnecter</b> au même endroit.</li><li>Si l'admin change votre rôle ou votre accès, vous êtes <b>déconnecté automatiquement</b> (dans les 30 secondes), avec un message.</li></ul>`],
+  ['tous','Raccourcis clavier (PC)',`<table class="aide-k"><tbody>
+    <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Jour précédent / suivant (semaine en vue semaine)</td></tr>
+    <tr><td><kbd>T</kbd></td><td>Aujourd'hui</td></tr><tr><td><kbd>S</kbd></td><td>Jour ↔ semaine</td></tr>
+    <tr><td><kbd>N</kbd></td><td>Nouvelle commande</td></tr><tr><td><kbd>/</kbd></td><td>Chercher un client ou un chantier</td></tr>
+    <tr><td><kbd>?</kbd></td><td>Qu'est-ce que c'est ? (toucher un élément)</td></tr><tr><td><kbd>Échap</kbd></td><td>Fermer la fenêtre</td></tr></tbody></table><p class="muted">Inactifs quand on écrit dans une case.</p>`],
+  ['tous','Couleurs des étiquettes',`<ul class="aide-leg">
+    <li><span class="chip warn">À faire</span> orange : à faire bientôt (bon de pompe, dérogation en attente, modification à valider).</li>
+    <li><span class="chip bad">Bloquant</span> rouge : bloquant ou urgent (pompe à réserver, paiement, accès interdit, à valider).</li>
+    <li><span class="chip ok">Fait</span> vert : fait, réservé, payé, validé.</li>
+    <li><span class="chip lab"><b class="lab-b">LABO</b>Info</span> violet : vient du labo.</li>
+    <li><span class="chip info">Info</span> bleu : information, à placer, demandes.</li>
+    <li>Barre à gauche de la ligne : orange en attente, vert en cours de chargement, bleu terminée, rouge annulée (ligne barrée).</li></ul>`],
   ['tous','Ce que chaque rôle peut faire',`<ul><li><b>Centraliste</b> : tout le planning (tours, compléments, bulles, validations, clôture, journal de bord, agrégats).</li><li><b>Commercial</b> : passe et modifie ses commandes (à valider par la centrale), demandes, chat, tous les réglages de la centrale. Il voit les tours sans les charger ; il peut cocher [+] en passant une nouvelle commande.</li><li><b>Tech labo</b> : consulte le planning sans modifier aucune commande (ni paiement, ni pompe, ni statut, ni tours). Il peut : proposer une formule pour une commande en attente, <b>ajouter une info</b> (badge LABO, montrée au centraliste dès le premier camion chargé), et dans le menu ⋯ <b>demander au commercial ou au centraliste</b>. Demandes et chat aussi.</li><li><b>Lecture seule</b> : consulte uniquement (voir « Compte en lecture seule »).</li><li><b>Admin</b> : un rôle au choix à la connexion, plus la gestion des Accès.</li></ul>`],
   ['tous','Compte en lecture seule',`<p>Un compte en lecture seule <b>consulte</b> sans rien modifier :</p><ul><li>planning complet (jour et semaine), demandes en cours, carte du chantier, impression ;</li><li>en consultation : camions, pompes, fournisseurs, agence et raccourcis.</li></ul><p>Pas de menu ⋯ sur les commandes, pas de chat, ni notifications ni administration ; un clic sur une formule, une bulle ou une commande n'ouvre rien.</p>`],
   ['tous','Lire l\'écran du jour',`<p>Une ligne par chantier, de haut en bas dans l'ordre des heures, regroupées en <b>Matin</b>, <b>Après-midi</b> et, à partir de 19 h, <b>☾ Nuit</b>. Le trait rouge marque l'heure actuelle.</p><ul><li><b>Ligne 1</b> : heure, client, m³ livrés / total, chantier, formule, type de camion, pompe, commentaires à droite.</li><li><b>Ligne 2</b> : les bulles des tours (une bulle = un camion).</li><li>Au-dessus du premier chantier : nombre de camions et de chantiers, et la légende prévu · chargé · complément.</li><li>Une ligne sur deux est sur fond gris pour mieux suivre.</li><li><b>Barre à gauche</b> de la ligne = statut : orange en attente, vert en cours, bleu terminée.</li></ul>`],
@@ -1285,7 +1297,12 @@ function orderMenu(o,anchor){const id=o.id;
     {askcom(){const a=popAnchor;setTimeout(()=>demPop(a,id,'modif','commercial'));return 'close'},askcen(){const a=popAnchor;setTimeout(()=>demPop(a,id,'modif','centraliste'));return 'close'},
      info(){const a=popAnchor;setTimeout(()=>act('addpill',a,byId(id),{}));return 'close'}});
   setEditing(id);
-  openPop(anchor,`<div class="pop-h">${esc(cl(o.cl).n)} · ${esc(siteName(o))}</div>${o.maj?`<p class="muted" style="margin:0;font-size:12.5px">Dernière modification : ${esc(o.maj.by)}, ${esc(dayShort(o.maj.at.slice(0,10)))} à ${esc(hm(o.maj.at.slice(11)))}</p>`:''}<p class="muted" style="margin:0;font-size:12.5px">Saisie par ${esc(o.by||'?')}</p>
+  const PHq=innerWidth<=760,ce=role()==='centraliste',ti=o.tours.findIndex(t=>!t.s&&!t.mv);
+  const Q=PHq?[ce&&ti>=0?['q-tour','Charger','tour '+(ti+1)]:null,o.pay?['q-pay','Paiement',o.pay.paye?'payé':'en attente']:null,o.pompe?['q-pompe','Bon de pompe',o.pompe.bon?'fait':'à faire']:null,
+    ['q-der','Accès',o.der?DER[o.der].replace('Dérogation ','dérog. '):'dérogation'],['q-info','+ Info',''],['q-map','Carte',''],['q-form','Formule',''],ce?['q-vol','Cubage',fmt(total(o))+(o.plus?'+':'')+' m³']:null].filter(Boolean):[];
+  const qh=Q.length?`<div class="om-quick">${Q.map(([k,l,sub])=>`<button type="button" class="om-q" data-pa="${k}"><b>${l}</b>${sub?`<small>${esc(sub)}</small>`:''}</button>`).join('')}</div>`:'';
+  const go=(a,extra)=>{const row=document.getElementById('row-'+id)||anchor;setTimeout(()=>{const x=byId(id);if(!x)return;if(a==='tour'){const k=x.tours.findIndex(t=>!t.s&&!t.mv);if(k>=0)platePick(x,k,row);return}if(a==='vol')return volPop(x,row);act(a,row,x,{})},60);return 'close'};
+  openPop(anchor,`<div class="pop-h">${esc(cl(o.cl).n)} · ${esc(siteName(o))}</div>${qh}${o.maj?`<p class="muted" style="margin:0;font-size:12.5px">Dernière modification : ${esc(o.maj.by)}, ${esc(dayShort(o.maj.at.slice(0,10)))} à ${esc(hm(o.maj.at.slice(11)))}</p>`:''}<p class="muted" style="margin:0;font-size:12.5px">Saisie par ${esc(o.by||'?')}</p>
     ${role()==='centraliste'?`<div class="pop-l">Statut</div><div class="pop-grid">${[['','Auto'],['attente','En attente'],['encours','En cours'],['terminee','Terminée'],['annulee','Annulée']].map(([k,l])=>`<button class="pop-c txt ${(o.st||'')===k?'on':''}" data-pa="st" data-v="${k}">${l}</button>`).join('')}</div>`:`<button class="pop-b" data-pa="askc">Demander une modification au centraliste…</button>`}
     <button class="pop-b" data-pa="edit">Modifier la commande</button>
     <button class="pop-b" data-pa="pedit">Modifier les infos${o.pills.length?` (${o.pills.length})`:''}</button>
@@ -1293,7 +1310,8 @@ function orderMenu(o,anchor){const id=o.id;
     <button class="pop-b" data-pa="spec">${o.spec?'Retirer la mise en avant':'Mettre en avant (commande spéciale)'}</button>
     <button class="pop-b" data-pa="ask">${role()==='centraliste'?'Demander au commercial ou au labo…':role()==='labo'?'Demander au commercial…':'Demander au labo…'}</button>
     ${role()==='centraliste'?'<button class="pop-b danger" data-pa="del">Supprimer…</button>':''}`,
-  {edit(){setTimeout(()=>openOrderForm(byId(id)));return 'close'},pedit(){const a=popAnchor;setTimeout(()=>pillsPop(a,id));return 'close'},dup(){const a=popAnchor;setTimeout(()=>calPop(a,'Dupliquer vers quel jour ?',d=>{setTimeout(()=>openOrderForm(byId(id),{dup:true,date:d}));return 'close'}));return 'close'},
+  {'q-tour':()=>go('tour'),'q-pay':()=>go('pay'),'q-pompe':()=>go('pompe'),'q-der':()=>go('der'),'q-info':()=>go('addpill'),'q-map':()=>go('map'),'q-form':()=>go('formule'),'q-vol':()=>go('vol'),
+   edit(){setTimeout(()=>openOrderForm(byId(id)));return 'close'},pedit(){const a=popAnchor;setTimeout(()=>pillsPop(a,id));return 'close'},dup(){const a=popAnchor;setTimeout(()=>calPop(a,'Dupliquer vers quel jour ?',d=>{setTimeout(()=>openOrderForm(byId(id),{dup:true,date:d}));return 'close'}));return 'close'},
    spec(){const x=byId(id);x.spec=!x.spec},st(el){const v=el.dataset.v||null,x=byId(id);if(v==='annulee'&&x.st!=='annulee')return confirmPop(null,'Annuler cette commande ?',ordLbl(x),'Oui, annuler la commande',()=>{byId(id).st='annulee';toast('Commande annulée')},true);x.st=v},
    ask(){const a=popAnchor;setTimeout(()=>demPop(a,id));return 'close'},askc(){const a=popAnchor;setTimeout(()=>demPop(a,id,'modif','centraliste'));return 'close'},
    del(){popEl.innerHTML=`<div class="pop-h">Supprimer cette commande ?</div><p class="muted" style="margin:0">${esc(cl(o.cl).n)} · ${esc(siteName(o))} · ${esc(dayShort(o.date))}</p><button class="btn" data-pa="delok" style="color:var(--bad-ink)">Supprimer définitivement</button><button class="pop-b" data-pa="cancel">Annuler</button>`;return 'keep'},
@@ -2905,6 +2923,9 @@ function boot(){
     if(e.key==='ArrowLeft'){act('prev',e.target,null,e);e.preventDefault()}
     else if(e.key==='ArrowRight'){act('next',e.target,null,e);e.preventDefault()}
     else if(e.key==='n'||e.key==='N'){openOrderForm(null);e.preventDefault()}
+    else if(e.key==='/'){const q=document.getElementById('q');if(q){q.focus();q.select();e.preventDefault()}}
+    else if(e.key==='t'||e.key==='T'){act('today',e.target,null,e);e.preventDefault()}
+    else if(e.key==='s'||e.key==='S'){view.mode=view.mode==='semaine'?'jour':'semaine';view.tab='planning';render(true);e.preventDefault()}
   });
   // glisser sur tablette pour changer de jour
   let tx=null,ty=null;const mainEl=document.getElementById('main');
