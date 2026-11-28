@@ -481,5 +481,5 @@ def test_a_surveiller_defile_au_doigt(ouvrir):
     r = pg.evaluate("""()=>{const w=document.getElementById('watchbar'),a=w.querySelector('.wb-in');a.scrollLeft=150;render(true);
       const meme=w.querySelector('.wb-in')===a;            // rien n'a changé : la barre n'est pas reconstruite
       w._touch=1;byId('o19').pay={paye:false};render(true);const pendant=w.querySelector('.wb-in')===a;   // doigt posé : pas de reconstruction
-      w._touch=0;render(true);return [meme,pendant,a.scrollLeft>0,getComputedStyle(a).overflowX,getComputedStyle(a).touchAction]}""")
+      w._touch=0;render(true);const n=w.querySelector('.wb-in');return [meme,pendant,n!==a&&n.scrollLeft>0,getComputedStyle(n).overflowX,getComputedStyle(n).touchAction]}""")
     assert r == [True, True, True, "auto", "pan-x"]
