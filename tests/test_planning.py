@@ -244,7 +244,7 @@ def test_etat_de_la_base(ouvrir):
             return [BASE_ETAT.manque,baseHTML().replace(/<[^>]*>/g,'')]}}""")
     assert res["ok"][0] == [] and "à jour" in res["ok"][1]
     assert res["13"][0] == ["13"] and "13_reglages_commercial.sql" in res["13"][1]
-    assert res["absent"][0] == ["16"] and "16_labo.sql" in res["absent"][1]
+    assert res["absent"][0] == ["17"] and "17_push_abonner.sql" in res["absent"][1]
     # pas d'appel pour un compte non admin
     assert pg.evaluate("async()=>{ME={email:'c@x',nom:'C',role:'centraliste',actif:true};let n=0;SB={rpc:async()=>{n++;return {data:null}}};await baseCheck();return n}") == 0
 
@@ -450,3 +450,15 @@ def test_raccourcis_clavier(ouvrir):
     pg.keyboard.press("Escape"); pg.evaluate("()=>document.activeElement.blur()")
     pg.keyboard.press("t"); assert pg.evaluate("()=>Math.abs((new Date(view.date)-new Date(TODAY))/864e5)<=3")
     assert pg.errs == []
+
+
+def test_activation_notifications_passe_par_push_abonner(ouvrir):
+    pg = ouvrir()
+    r = pg.evaluate("""async()=>{const appels=[];ME={email:'a@x',nom:'JO',role:'admin',actif:true};
+      SB={rpc:async(f,a)=>{appels.push([f,a.p.endpoint,a.p.role]);return {error:null}},from:()=>({upsert:async()=>{appels.push(['upsert']);return {error:null}},update:()=>({eq:async()=>({error:null})})})};
+      const sub={toJSON:()=>({endpoint:'https://push/x',keys:{p256dh:'k',auth:'a'}})};await notifSave(sub);
+      // base sans le script 17 : repli, puis message clair si l'appareil appartient à un autre compte
+      SB={rpc:async()=>({error:{code:'PGRST202',message:'Could not find the function public.push_abonner'}}),from:()=>({upsert:async()=>({error:{message:'new row violates row-level security policy (USING expression) for table "push_abonnements"'}})})};
+      let msg='';try{await notifSave(sub)}catch(e){msg=e.message}return [appels,msg]}""")
+    assert r[0] == [["push_abonner", "https://push/x", "centraliste"]]
+    assert "17_push_abonner.sql" in r[1]

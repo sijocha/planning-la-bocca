@@ -4,6 +4,10 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 28 novembre 2026
 
+### Notifications : activation corrigée
+- Un téléphone déjà abonné une première fois avec un autre compte (par exemple pendant des essais avec un autre rôle) ne pouvait plus activer les notifications (« row-level security policy »). Nouveau script **17_push_abonner.sql** : l'appareil passe au compte connecté au moment de l'activation, avec ses propres réglages.
+- Tant que le script n'est pas exécuté, le message d'erreur l'indique, et Administration → Accès le signale.
+
 ### Interface : lisibilité et « Annuler »
 - **Annuler** pendant 6 secondes après chaque action (bulle chargée, statut, paiement, info retirée, commande enregistrée ou créée…) : tout revient comme avant. Retirer une info ne demande plus de confirmation.
 - **Contrastes** : tous les textes gris passent au minimum lisible recommandé (4,5:1), en clair comme en sombre.

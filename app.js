@@ -1618,7 +1618,11 @@ const NOTIF_DEF={centraliste:{valider:1,modv:1,demandes:1,chat:1,mes:1,pompe:1},
 const b64uBytes=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const r=atob(s);return Uint8Array.from(r,c=>c.charCodeAt(0))};
 async function notifSub(){if(!('serviceWorker' in navigator)||!('PushManager' in window))return null;const reg=await navigator.serviceWorker.getRegistration();return reg?await reg.pushManager.getSubscription():null}
 async function notifSave(sub,extra){const j=sub.toJSON();const row=Object.assign({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,role:(prefs.user&&prefs.user.role)||null,nom:author(),appareil:(navigator.userAgent.match(/iPhone|iPad|Android|Windows|Macintosh|Linux/)||['?'])[0]},extra||{});
-  const {error}=await SB.from('push_abonnements').upsert(row,{onConflict:'endpoint'});if(error)throw error}
+  // push_abonner (script 17) : l'appareil passe au compte connecté, même s'il avait été abonné avec un autre compte
+  const r=await SB.rpc('push_abonner',{p:row});if(!r.error){if(extra&&extra.prefs){const u=await SB.from('push_abonnements').update({prefs:extra.prefs}).eq('endpoint',row.endpoint);if(u.error)throw u.error}return}
+  const absente=/push_abonner|PGRST202|42883/.test((r.error.code||'')+(r.error.message||''));if(!absente)throw r.error;
+  const {error}=await SB.from('push_abonnements').upsert(row,{onConflict:'endpoint'});
+  if(error){if(/row-level security/i.test(error.message||''))throw new Error('cet appareil a déjà été abonné avec un autre compte. Exécutez supabase/17_push_abonner.sql dans Supabase (Administration → Accès le signale), puis réessayez.');throw error}}
 // à chaque ouverture : l'abonnement garde le bon nom (celui qui reçoit « mes commandes »)
 async function notifRefresh(){try{if(!SB||!('Notification' in window)||Notification.permission!=='granted')return;const sub=await notifSub();if(sub)await notifSave(sub)}catch(e){}}
 async function notifPop(anchor){
@@ -2500,7 +2504,7 @@ window.addEventListener('error',ev=>{if(ev.target&&ev.target!==window&&ev.target
 window.addEventListener('unhandledrejection',ev=>{const r=ev.reason;errNote(r&&r.message?(r.name||'Error')+': '+r.message:String(r),'',r&&r.stack)});
 window.addEventListener('online',()=>errFlush());
 /* État de la base Supabase (comptes admin) : scripts supabase/ pas encore exécutés → avertissement */
-const BASE_V=16;let BASE_ETAT=null;const BASE_F={"01": "01_structure.sql", "02": "02_roles.sql", "03": "03_documents.sql", "04": "04_droits.sql", "05": "05_concurrence.sql", "06": "06_prenoms_poste.sql", "07": "07_catalogue_formules.sql", "08": "08_temps_reel_prive.sql", "09": "09_verrous.sql", "10": "10_notifications.sql", "11": "11_rappel_pompes.sql", "12": "12_journee_cloturee.sql", "13": "13_reglages_commercial.sql", "14": "14_etat_base.sql", "15": "15_erreurs.sql", "16": "16_labo.sql"};
+const BASE_V=17;let BASE_ETAT=null;const BASE_F={"01": "01_structure.sql", "02": "02_roles.sql", "03": "03_documents.sql", "04": "04_droits.sql", "05": "05_concurrence.sql", "06": "06_prenoms_poste.sql", "07": "07_catalogue_formules.sql", "08": "08_temps_reel_prive.sql", "09": "09_verrous.sql", "10": "10_notifications.sql", "11": "11_rappel_pompes.sql", "12": "12_journee_cloturee.sql", "13": "13_reglages_commercial.sql", "14": "14_etat_base.sql", "15": "15_erreurs.sql", "16": "16_labo.sql", "17": "17_push_abonner.sql"};
 async function baseCheck(){if(!isAdmin()||!SB)return;
   try{const r=await SB.rpc('etat_base');
     if(r.error){BASE_ETAT={manque:[String(BASE_V)],inconnu:true}}else if(r.data){BASE_ETAT={manque:(r.data.manque||[]).concat(r.data.version<BASE_V?[String(BASE_V)]:[])}}

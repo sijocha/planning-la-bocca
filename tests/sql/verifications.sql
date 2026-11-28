@@ -88,7 +88,7 @@ reset role;
 drop trigger documents_cloture on public.documents;
 set role authenticated;
 select pg_temp.verifier((public.etat_base()->'manque') = '["08","12"]'::jsonb, 'état de la base : 12 retiré détecté');
-select pg_temp.verifier((public.etat_base()->>'version') = '16', 'état de la base : version 16');
+select pg_temp.verifier((public.etat_base()->>'version') = '17', 'état de la base : version 17');
 
 -- ---------- 15 : erreurs du planning ----------
 set test.uid='00000000-0000-0000-0000-0000000000a1';
@@ -124,4 +124,19 @@ select pg_temp.verifier((select jsonb_array_length(data->'pills') from public.do
 set test.uid='00000000-0000-0000-0000-0000000000a1';
 update public.documents set data=jsonb_set(data,'{h}','"09:30"') where id='oL';
 select pg_temp.verifier((select data->>'h' from public.documents where id='oL')='09:30', 'le commercial modifie toujours');
+reset role;
+
+-- ---------- 17 : un appareil abonné par un autre compte peut être repris ----------
+set role authenticated;
+set test.uid='00000000-0000-0000-0000-0000000000a1';
+select public.push_abonner('{"endpoint":"https://push/tel1","p256dh":"k","auth":"a","role":"commercial","nom":"Morgan (commercial)"}');
+update public.push_abonnements set prefs='{"chat":false}' where endpoint='https://push/tel1';
+set test.uid='00000000-0000-0000-0000-0000000000e1';
+select pg_temp.doit_echouer($$insert into public.push_abonnements(endpoint,p256dh,auth) values ('https://push/tel1','k','a') on conflict (endpoint) do update set auth='b'$$, '42501', 'reprise sans la fonction (ancien comportement)');
+select public.push_abonner('{"endpoint":"https://push/tel1","p256dh":"k2","auth":"a2","role":"centraliste","nom":"Jonathan"}');
+select pg_temp.verifier((select par from public.push_abonnements where endpoint='https://push/tel1')='00000000-0000-0000-0000-0000000000e1'
+  and (select role from public.push_abonnements where endpoint='https://push/tel1')='centraliste'
+  and (select prefs from public.push_abonnements where endpoint='https://push/tel1')='{}'::jsonb, 'appareil repris par le compte connecté, réglages remis à zéro');
+update public.push_abonnements set prefs='{"chat":false}' where endpoint='https://push/tel1';
+select pg_temp.verifier((select prefs->>'chat' from public.push_abonnements where endpoint='https://push/tel1')='false', 'le nouveau propriétaire règle ses notifications');
 reset role;
