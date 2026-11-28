@@ -483,3 +483,25 @@ def test_a_surveiller_defile_au_doigt(ouvrir):
       w._touch=1;byId('o19').pay={paye:false};render(true);const pendant=w.querySelector('.wb-in')===a;   // doigt posé : pas de reconstruction
       w._touch=0;render(true);const n=w.querySelector('.wb-in');return [meme,pendant,n!==a&&n.scrollLeft>0,getComputedStyle(n).overflowX,getComputedStyle(n).touchAction]}""")
     assert r == [True, True, True, "auto", "pan-x"]
+
+
+def test_demande_a_plusieurs_destinataires(ouvrir):
+    pg = ouvrir()
+    jour(pg)
+    n0 = pg.evaluate("()=>S.demandes.length")
+    pg.evaluate("()=>demPop(document.querySelector('#row-o19'),'o19')"); pg.wait_for_timeout(250)
+    pg.check("input[name=dm-pour][value=commercial]"); pg.check("input[name=dm-pour][value=labo]")
+    pg.fill("#dm-t", "Vérifier la formule et l'accès"); pg.evaluate("()=>popEl.querySelector('form').requestSubmit()"); pg.wait_for_timeout(300)
+    d = pg.evaluate(f"()=>S.demandes.slice({n0}).map(r=>[r.pour,r.t,r.oid,!!r.grp])")
+    assert sorted(d) == [["commercial", "Vérifier la formule et l'accès", "o19", True], ["labo", "Vérifier la formule et l'accès", "o19", True]]
+
+
+def test_impression_pdf_noir_et_blanc(ouvrir):
+    import base64
+    pg = ouvrir()
+    b = pg.evaluate("""async()=>{const ab=await planningPDF(['2026-11-04'],'A4');let s='';const u=new Uint8Array(ab);for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}""")
+    pdf = base64.b64decode(b)
+    for t in (b"PLANNING CAMIONS", b"JOURNAL DE BORD", b"CIMENTS"):
+        assert t in pdf
+    assert b"0.071 0.631 0.314 rg" not in pdf      # plus de vert de remplissage (bulles chargées)
+    assert pg.errs == []

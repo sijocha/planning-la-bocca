@@ -4,6 +4,12 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 28 novembre 2026
 
+### Impression PDF, infos, demandes, menu
+- **Le PDF de la journée** (bouton Imprimer / Exporter, clôture) passe lui aussi au **noir et blanc** : plus d'aplats (bandeaux, en-têtes, bulles vertes), trait épais = chargé, et **les trois encadrés du jour** (camions, journal, agrégats) en haut de chaque page. La bibliothèque PDF est maintenant fournie avec le site (plus d'attente d'un serveur extérieur).
+- **Infos masquées** : quand toutes les infos ne tiennent pas sur la ligne, un compteur orange **+4** le signale (clic : toutes les infos).
+- **Demander à plusieurs** : « Demander au commercial et/ou au labo » permet de cocher les deux ; une demande est envoyée à chacun.
+- **Menu de gauche** : largeur maximale réduite (196 px), il ne s'étire plus inutilement.
+
 ### Impression : économie d'encre et encadrés du jour
 - La journée imprimée est pensée pour le **noir et blanc** : plus aucun aplat (bandeaux Matin/Après-midi, titres de colonnes, bulles vertes), seulement des traits et du gras.
 - **Chaque page reprend les trois encadrés du jour** : Planning camions (renforts, détachements, absents), Journal de bord (état de la centrale, pannes, présents, passation, événements, RDV labo), Agrégats · ciments (liants et semis, reçu ✓ / attendu ○).
