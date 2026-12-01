@@ -4,6 +4,10 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 1er décembre 2026
 
+### Liants plus lisibles
+- **Type de liant** en colonne à gauche, avec les mêmes boutons × que les autres réglages ; les liants (// Ciments, // Additions minérales, // Additifs, // Autres liants) à droite, en lignes plus serrées.
+- **Liant imposé par exposition** : sur toute la largeur, en 3 lignes ; chaque case propose « — », « PM » ou « SR PM ».
+
 ### Nettoyage
 - **Adjuvants** : texte d'introduction retiré.
 - **Code** : fonctions, réglages et styles qui ne servaient plus retirés (anciens écrans, anciennes listes, blocs désactivés). Aucun changement visible.
