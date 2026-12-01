@@ -2,6 +2,17 @@
 
 Les nouveautés du Planning La Bocca, session par session (la plus récente en haut).
 
+## 1er décembre 2026
+
+### Commande : m³ par camion
+- Nouvelle case **m³/cam.** à droite du [+] dans la quantité, pour **tous les bétons** : cubage chargé dans chaque camion pour cette commande, indépendamment du type de camion. Ex. 20 m³ à 6 m³/cam. → 6 + 6 + 6 + 2.
+- Vide = automatique (capacité du camion ; chapes réduites à 7 m³ en 8x4, 3,5 m³ en 4x2). La case montre la valeur automatique en gris.
+- Le réglage « Chargement plein / réduit » par produit spécial est retiré : c'est maintenant la commande qui décide.
+- Les tours déjà chargés ne bougent pas ; une modification du m³/cam. par le commercial apparaît dans « avant → après ».
+
+### Chronolia : résistance en MPa
+- La température est remplacée par la **résistance visée** : **m20**, **m5**, **mXX** (ou « 20 MPa ») dans la saisie rapide. « chrono 6h m20 » → Chronolia 6 h · 20 MPa. Le BAG garde la température (t20 → 20 °C).
+
 ## 28 novembre 2026
 
 ### Impression PDF, infos, demandes, menu

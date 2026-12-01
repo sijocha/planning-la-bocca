@@ -2009,3 +2009,10 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 /* Infos masquées faute de place : compteur bien visible */
 .r-pills .chip.more,.chip.more{background:var(--orange)!important;color:#fff!important;border-color:var(--orange)!important;font:700 12px var(--mono);letter-spacing:.02em}
 .dm-pour{display:flex;gap:14px;flex-wrap:wrap;padding:4px 0}
+/* Quantité : [+] complément et m³ par camion */
+.qplus .mpc{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font:600 11px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.qplus .mpc input{width:62px;text-align:center}
+.fields>.fl:has(.qplus){grid-column:1/-1}
+.qplus{display:flex!important;align-items:center;gap:8px;flex-wrap:wrap}
+.qplus>#f-m3{flex:1 1 90px;min-width:80px;max-width:180px}
+.qplus .mpc{margin-left:0}

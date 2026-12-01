@@ -87,7 +87,7 @@ function fmt(f,html){if(!f.att)return fmt0(f,html);const t=fmt0(f,false);if(!htm
 function fmt0(f,html){
   const parts=[];
   const cv=coveredIn(f.exp);const dTok=()=>f.dmin?f.dmin+'/'+f.dmax.slice(1):f.dmax;const normTxt=()=>[f.res||(!f.spec&&(f.dmax||f.cons)?'C?':''),dTok(),f.cons].filter(Boolean).concat(sortExp(f.exp.filter(x=>!cv[x]))).join(' ');
-  if(f.spec){if(!f.prod)return html?'<span class="ph">Choisissez le produit</span>':'';{const Pp=CFG.prods.find(p=>p.n===f.prod);parts.push(['sp',Pp&&Pp.hide&&f.variant?f.variant:[f.prod,f.variant].filter(Boolean).join(' ')])}(f.popt||[]).forEach(o=>parts.push(['opt',o]));if(f.rt)parts.push(['opt','retard '+f.rt]);if(f.temp!==''&&f.temp!=null)parts.push(['opt',f.temp+' °C']);
+  if(f.spec){if(!f.prod)return html?'<span class="ph">Choisissez le produit</span>':'';{const Pp=CFG.prods.find(p=>p.n===f.prod);parts.push(['sp',Pp&&Pp.hide&&f.variant?f.variant:[f.prod,f.variant].filter(Boolean).join(' ')])}(f.popt||[]).forEach(o=>parts.push(['opt',o]));if(f.rt)parts.push(['opt','retard '+f.rt]);if(f.temp!==''&&f.temp!=null)parts.push(['opt',f.temp+(tU(prodOf(f.prod))==='MPa'?' MPa':' °C')]);
     if(f.res||f.exp.length)parts.push(['norm',normTxt()]);else if(f.dmax)parts.push(['opt',f.dmin?(f.dlab&&f.dlab.includes(' ')?f.dlab:dTok()):f.dmax])}
   else{
     if(!f.res&&!f.exp.length&&!f.cons&&!f.dmax&&!(f.opts||[]).length)return html?'<span class="ph">—</span>':'';
@@ -165,7 +165,7 @@ function panelHTML(p){return `
     <div class="field" id="${p}-pow"><span class="lbl">Option du produit</span><div class="chips" id="${p}-popt"></div></div>
     <div class="field" id="${p}-mixw" hidden><span class="lbl">Mélange granulats / sables</span><div class="chips" id="${p}-mix"></div><input class="inp" id="${p}-mixt" autocomplete="off" placeholder="sable ou autre granulat (ex. sable 0/4)" style="height:30px;font:500 13px var(--mono)"></div>
     <div class="field" id="${p}-rtw" hidden><span class="lbl">Temps de retard</span><div class="chips" id="${p}-rt"></div></div>
-    <div class="field" id="${p}-tw"><span class="lbl">Température</span><div class="sapf"><input class="inp" id="${p}-temp" inputmode="numeric" maxlength="3" placeholder="°C" style="width:80px;height:30px" aria-label="Température chantier (°C)"></div></div>
+    <div class="field" id="${p}-tw"><span class="lbl" id="${p}-twl">Température</span><div class="sapf"><input class="inp" id="${p}-temp" inputmode="numeric" maxlength="3" placeholder="°C" style="width:80px;height:30px" aria-label="Température chantier (°C)"></div></div>
   </div>
   <div id="${p}-norm" class="sub">
     <span class="lbl" id="${p}-norm-t" style="color:var(--orange)" hidden>+ classe de la norme pour ce produit</span>
@@ -180,6 +180,8 @@ function panelHTML(p){return `
   <div class="field"><span class="lbl">Liant</span><div class="chips" id="${p}-cim"></div></div>
   <div class="field" id="${p}-optw"><span class="lbl">Options</span><div class="chips" id="${p}-opt"></div>
     <div id="${p}-colw" hidden style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><label class="lbl" for="${p}-col">Référence colorant</label><input class="inp" id="${p}-col" autocomplete="off" placeholder="à saisir" style="width:130px;height:30px;font:500 13px var(--mono)"></div></div>`}
+// valeur chiffrée d'un produit spécial : température (°C) pour le BAG, résistance (MPa) pour le Chronolia
+const tU=P=>P&&(P.tu||(/chrono/i.test(P.n||'')?'MPa':'°C'));
 const blank=()=>({att:false,rt:'',cl:'',color:'',mix:[],mixT:'',spec:false,prod:'',variant:'',popt:[],temp:'',res:'',dmax:'',dman:false,frac:'',cons:'',exp:[],eqn:[],opts:[],cim:'',sap:''});
 const ST={fx:blank()};let CUR='fx';const UI={fx:false};// case « Produit spécial » cochée sans produit choisi
 const touch=()=>{};const aTouch=()=>{};
@@ -192,7 +194,7 @@ function after(p){$('fx-q').value=toShort(ST.fx);bChip=true;renderB()}
 // état du panneau -> texte court de saisie rapide (relu par parse)
 function toShort(A){const t=[];const P=A.spec?prodOf(A.prod):null;const nk=s=>norm(String(s)).replace(/\s+/g,'');
   if(A.att)t.push('att');
-  if(P){t.push((norm(P.k||'').split(/\s+/)[0])||nk(P.n));if(A.variant)t.push(nk(A.variant));(A.popt||[]).forEach(o=>t.push(nk(o)));if(A.rt)t.push('ret '+nk(A.rt));if(A.temp!==''&&A.temp!=null)t.push('t'+A.temp);(A.mix||[]).forEach(m=>t.push(String(m).split(' ')[0]));if(A.mixT&&/^sable\s+\S+/i.test(A.mixT.trim()))t.push('sable '+A.mixT.trim().split(/\s+/)[1])}
+  if(P){t.push((norm(P.k||'').split(/\s+/)[0])||nk(P.n));if(A.variant)t.push(nk(A.variant));(A.popt||[]).forEach(o=>t.push(nk(o)));if(A.rt)t.push('ret '+nk(A.rt));if(A.temp!==''&&A.temp!=null)t.push((tU(P)==='MPa'?'m':'t')+A.temp);(A.mix||[]).forEach(m=>t.push(String(m).split(' ')[0]));if(A.mixT&&/^sable\s+\S+/i.test(A.mixT.trim()))t.push('sable '+A.mixT.trim().split(/\s+/)[1])}
   if(A.res)t.push('c'+A.res.slice(1).split('/')[0]);
   if(P&&P.gm==='dD'){if(A.frac)t.push(String(A.frac).split(' ')[0])}
   else if(A.frac)t.push(String(A.frac).split(' ')[0]);
@@ -257,6 +259,7 @@ function renderPanel(p){CUR=p;const A=ST[p],$p=id=>$(p+'-'+id);
   $p('mixw').hidden=!(P&&P.mix);if(P&&P.mix){A.mix=A.mix||[];chipBtns($p('mix'),(CFG.gran||[]).filter(g=>g.f).map(fracLbl),v=>A.mix.includes(v),v=>A.mix=A.mix.includes(v)?A.mix.filter(x=>x!==v):A.mix.concat(v));if(document.activeElement!==$p('mixt'))$p('mixt').value=A.mixT||''}
   $p('rtw').hidden=!(P&&P.rt);if(P&&P.rt)chipBtns($p('rt'),splitL(P.rt),v=>A.rt===v,v=>A.rt=A.rt===v?'':v,'o');
   $p('tw').hidden=!(P&&P.temp);if(document.activeElement!==$p('temp'))$p('temp').value=A.temp;
+  {const mp=tU(P)==='MPa';$p('twl').textContent=mp?'Résistance':'Température';$p('temp').placeholder=mp?'MPa':'°C';$p('temp').setAttribute('aria-label',mp?'Résistance visée (MPa)':'Température chantier (°C)')}
   {const ok=okOpts(P);$p('opt').closest('.field').hidden=!ok.length;A.opts=A.opts.filter(o=>ok.includes(o))}
   {const on=A.opts.includes('Colorant');$p('colw').hidden=!on;if(!on)A.color='';if(document.activeElement!==$p('col'))$p('col').value=A.color||''}
   chipBtns($p('opt'),okOpts(P),v=>A.opts.includes(v),v=>A.opts=A.opts.includes(v)?A.opts.filter(x=>x!==v):A.opts.concat(v),'o');
@@ -288,7 +291,7 @@ const autoK=n=>{const w=norm(n).split(/\s+/);return [...new Set([w.map(x=>x.slic
 function vScore(v,w){const vw=norm(v).split(/\s+/);if(norm(v).replace(/\s+/g,'')===w)return 2;return vw.some(x=>x===w||(/\d/.test(x)&&/^\d+$/.test(w)&&x.replace(/\D/g,'')===w)||(w.length>=3&&!/^\d/.test(w)&&x.startsWith(w)))?1:0}
 function parse(txt){
   const f={att:false,color:'',mix:[],expW:{},cl:'',rt:'',dmin:'',spec:false,prod:'',variant:'',popt:[],temp:'',res:'',dmax:'',frac:'',cons:'',exp:[],opts:[],cim:'',sap:'',unk:[],toks:[],dflt:{}};
-  const words=norm(String(txt).replace(/(^|\s)à(?=\s)/g,' ')).replace(/(-?\d{1,2})\s*°\s*c?/g,' t$1 ').replace(/[·,;]/g,' ').split(/\s+/).filter(w=>w&&w!=='à')
+  const words=norm(String(txt).replace(/(^|\s)à(?=\s)/g,' ')).replace(/(-?\d{1,2})\s*°\s*c?/g,' t$1 ').replace(/(\d{1,3})\s*mpa\b/gi,' m$1 ').replace(/[·,;]/g,' ').split(/\s+/).filter(w=>w&&w!=='à')
     .flatMap(w=>{const m=/^([a-z]{3,})(\d{1,2})$/.exec(w);return m&&CFG.prods.some(p=>pWords(p).includes(m[1]))?[m[1],m[2]]:[w]});
   // 1. produit spécial : celui dont le plus de mots sont tapés (« agilia chape » > « agilia »), sinon une variante tapée seule (« nivel »)
   let P=null,best=0;for(const p of CFG.prods){const s=new Set(words.filter(w=>pWords(p).includes(w))).size;if(s>best){best=s;P=p}}
@@ -304,7 +307,8 @@ function parse(txt){
   words.forEach((w,i)=>{let k=used.has(i);const wasCol=colNext;colNext=false;const wasSable=sableNext;sableNext=false;const wasRet=retNext;retNext=false;
     if(k){}
     else if(P&&po.some(o=>norm(o)===w)){const o=po.find(o=>norm(o)===w);if(!f.popt.includes(o))f.popt.push(o);k=true}
-    else if(P&&P.temp&&/^t-?\d{1,2}$/.test(w)){f.temp=w.slice(1);k=true}
+    else if(P&&P.temp&&tU(P)==='MPa'&&/^m\d{1,3}$/.test(w)){f.temp=w.slice(1);k=true}
+    else if(P&&P.temp&&tU(P)!=='MPa'&&/^t-?\d{1,2}$/.test(w)){f.temp=w.slice(1);k=true}
     else if(rts.length&&/^(ret|retard|retarde)$/.test(w)){retNext=true;k=true}
     else if(rts.length&&(wasRet||!/^\d+$/.test(w))&&rtMatch(w)){f.rt=rtMatch(w);k=true}
     else if(wasCol&&!optsAll().some(o=>o[1].includes(w))){f.color=w.toUpperCase();k=true}
@@ -363,7 +367,7 @@ function cbList(title,all,on,key,extra){return `<div class="cfg-s"><span class="
 function cbList2(title,all,on,key,extra){return `<div class="cfg-s in"><span class="lbl">${title}</span><div class="chips">${all.map(v=>`<label class="cb ${on.includes(v)?'':'off'}"><input type="checkbox" data-k="${key}" data-v="${esc(v)}" ${on.includes(v)?'checked':''}>${esc(v)}</label>`).join('')}</div>${extra||''}</div>`}
 const linkEd=new Set();
 function prodCfg(p,i){const urls=splitL(p.url);
-  return `<div class="pcfg"><div class="pl1"><span class="pnum">${i+1}</span><input class="inp" data-pi="${i}" data-f="g" value="${esc(p.g||'')}" aria-label="Gamme" style="width:110px" title="Gamme"><input class="inp" data-pi="${i}" data-f="n" value="${esc(p.n)}" aria-label="Produit" style="flex:1;min-width:120px;font-weight:700"><select class="inp" data-pi="${i}" data-f="gm" aria-label="Granulométrie" style="height:30px;font-size:13px" title="Granulométrie demandée"><option value="" ${p.gm!=='dD'?'selected':''}>Dmax</option><option value="dD" ${p.gm==='dD'?'selected':''}>Dmin / Dmax</option></select><select class="inp" data-pi="${i}" data-f="norm" aria-label="Classe de la norme" style="height:30px;font-size:13px"><option value="" ${!p.norm?'selected':''}>Sans classe norme</option><option value="exp" ${p.norm==='exp'?'selected':''}>+ expositions seules</option><option value="res" ${p.norm==='res'?'selected':''}>+ classe, gravillon, expo</option><option value="full" ${p.norm==='full'?'selected':''}>+ classe, gravillon, consistance, expo</option></select><select class="inp" data-pi="${i}" data-f="chg" aria-label="Chargement des camions" style="height:30px;font-size:13px" title="Plein : camion chargé à sa capacité (8x4 7,5 m³). Fluide : jamais au maximum (8x4 7 m³, 4x2 3,5 m³, réglable dans Camions et pompes)">${(c=>`<option value="plein" ${c!=='fluide'?'selected':''}>Chargement plein</option><option value="fluide" ${c==='fluide'?'selected':''}>Chargement réduit (fluide)</option>`)(p.chg||(/chape/i.test(p.g||'')?'fluide':'plein'))}</select>
+  return `<div class="pcfg"><div class="pl1"><span class="pnum">${i+1}</span><input class="inp" data-pi="${i}" data-f="g" value="${esc(p.g||'')}" aria-label="Gamme" style="width:110px" title="Gamme"><input class="inp" data-pi="${i}" data-f="n" value="${esc(p.n)}" aria-label="Produit" style="flex:1;min-width:120px;font-weight:700"><select class="inp" data-pi="${i}" data-f="gm" aria-label="Granulométrie" style="height:30px;font-size:13px" title="Granulométrie demandée"><option value="" ${p.gm!=='dD'?'selected':''}>Dmax</option><option value="dD" ${p.gm==='dD'?'selected':''}>Dmin / Dmax</option></select><select class="inp" data-pi="${i}" data-f="norm" aria-label="Classe de la norme" style="height:30px;font-size:13px"><option value="" ${!p.norm?'selected':''}>Sans classe norme</option><option value="exp" ${p.norm==='exp'?'selected':''}>+ expositions seules</option><option value="res" ${p.norm==='res'?'selected':''}>+ classe, gravillon, expo</option><option value="full" ${p.norm==='full'?'selected':''}>+ classe, gravillon, consistance, expo</option></select>
     <span class="pacts">${urls.map((u,k)=>`<a class="lbl" data-pl="${i}" href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--orange)" title="Ouvrir · clic droit : modifier les liens">fiche${urls.length>1?' '+(k+1):''} ↗</a>`).join('')}<button type="button" class="x" data-pl="${i}" title="Modifier les liens des fiches" aria-label="Modifier les liens de ${esc(p.n)}">✎</button><button type="button" class="x" data-pd="${i}" title="Dupliquer ce produit" aria-label="Dupliquer ${esc(p.n)}">⧉</button><button type="button" class="x" data-px="${i}" title="Retirer" aria-label="Retirer ${esc(p.n)}">×</button></span></div>
     ${linkEd.has(i)?`<div class="pl2"><input class="inp" data-pi="${i}" data-f="url" value="${esc(p.url||'')}" placeholder="Liens des fiches, séparés par des virgules (https://…)" aria-label="Liens des fiches"></div>`:''}
     <div class="pl2"><input class="inp" data-pi="${i}" data-f="v" value="${esc(p.v||'')}" aria-label="Variantes" placeholder="Variantes"><input class="inp" data-pi="${i}" data-f="o" value="${esc(p.o||'')}" aria-label="Options du produit" placeholder="Options du produit (ex. ASP, SF2, Métal)"><input class="inp" data-pi="${i}" data-f="rt" value="${esc(p.rt||'')}" aria-label="Temps de retard" placeholder="Temps de retard (ex. 6 h, Journée)" style="flex:.7"><input class="inp" data-pi="${i}" data-f="dm" value="${esc(p.dm||'')}" aria-label="Gravillons permis" placeholder="Gravillons / Dmax permis (ex. 2/6, 4/6)" style="flex:.7"></div>

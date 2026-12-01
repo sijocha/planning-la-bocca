@@ -221,9 +221,8 @@ def test_chape_jamais_chargee_au_maximum(ouvrir):
     pg = ouvrir()
     assert pg.evaluate("()=>[capOf('','Cemexa C16'),capOf('2SP4','Cemexa C20'),capOf('','C25/30 D20 S4 XC1'),capOf('SP4','C25/30 D20 S4')]") == [7, 3.5, 7.5, 4]
     assert pg.evaluate("()=>genTours(20,capOf('','Cemexa C16')).map(t=>t.v)") == [7, 7, 6]
-    # Agilia : plein par défaut, réduit si on le règle dans Administration → Formules
+    # Agilia : plein par défaut ; chape réduite par défaut
     assert pg.evaluate("()=>[capOf('','Agilia MI Dallage SF2'),capOf('','Agilia Chape Nivel')]") == [7.5, 7]
-    assert pg.evaluate("()=>{const c=FX.defaults();c.prods.find(p=>p.n==='Agilia').chg='fluide';S.formcat=c;return capOf('','Agilia MI Dallage SF2')}") == 7
     # formule changée en chape : les tours pas encore chargés sont recalculés, le tour chargé reste
     r = pg.evaluate("()=>{const o=byId('o19');o.tours.forEach(t=>t.s=0);o.tours[0].s=1;const m=total(o),v0=o.tours[0].v;const f0=o.f;o.f='Cemexa C16';reCap(o,f0);return [total(o)===m,o.tours[0].v===v0&&o.tours[0].s===1,o.tours.slice(1).every(t=>t.v<=7)]}")
     assert r == [True, True, True]
@@ -505,3 +504,29 @@ def test_impression_pdf_noir_et_blanc(ouvrir):
         assert t in pdf
     assert b"0.071 0.631 0.314 rg" not in pdf      # plus de vert de remplissage (bulles chargées)
     assert pg.errs == []
+
+
+# ---------- m³ par camion dans la commande ----------
+def test_m3_par_camion(ouvrir):
+    pg = ouvrir()
+    jour(pg)
+    pg.evaluate("()=>openOrderForm(null)"); pg.wait_for_timeout(300)
+    pg.fill("#f-cl", "BATISUD"); pg.fill("#f-chn", "Résidence Les Oliviers"); pg.fill("#fx-q", "25 d20 s4 c1"); pg.fill("#f-m3", "20")
+    pg.fill("#f-mpc", "6"); pg.wait_for_timeout(100)
+    pg.evaluate("()=>document.getElementById('oform').requestSubmit()"); pg.wait_for_timeout(400)
+    o = pg.evaluate("()=>{const o=S.orders[S.orders.length-1];return [o.mpc,o.tours.map(t=>t.v),capO(o)]}")
+    assert o == [6, [6, 6, 6, 2], 6]
+    # indépendant du type de camion : SP4 n'y change rien
+    pg.evaluate("()=>{const o=S.orders[S.orders.length-1];o.cam='SP4';render(true)}")
+    assert pg.evaluate("()=>capO(S.orders[S.orders.length-1])") == 6
+    # vide = automatique
+    assert pg.evaluate("()=>capO({cam:'',f:'C25/30 D20 S4'})") == 7.5
+
+
+# ---------- Chronolia : résistance en MPa ----------
+def test_chronolia_mpa(ouvrir):
+    pg = ouvrir()
+    for q, f in (("chrono 6h m20", "Chronolia 6 h · 20 MPa"), ("chronolia 24 h 5 mpa", "Chronolia 24 h · 5 MPa")):
+        r = pg.evaluate(f"()=>FX.line({q!r})")
+        assert "MPa" in r and "°C" not in r, (q, r)
+    assert "°C" in pg.evaluate("()=>FX.line('bag beton t20')")
