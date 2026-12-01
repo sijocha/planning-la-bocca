@@ -4,6 +4,13 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 1er décembre 2026
 
+### Encadrés du haut : largeur réglable
+- Sur grand écran, une **tirette** entre deux encadrés (Planning camions, Journal de bord, Agrégats) : la glisser élargit l'un et rétrécit le voisin.
+- **Double-clic** sur la tirette : les trois reprennent la même largeur. Le réglage est gardé pour chaque utilisateur.
+
+### Sélection de texte : les panneaux ne se ferment plus
+- Sélectionner le texte d'une case (Administration, fiche commande…) en glissant jusqu'en dehors du panneau ne le ferme plus. Un vrai clic sur le fond le ferme toujours.
+
 ### Commande : m³ par camion
 - Nouvelle case **m³/cam.** à droite du [+] dans la quantité, pour **tous les bétons** : cubage chargé dans chaque camion pour cette commande, indépendamment du type de camion. Ex. 20 m³ à 6 m³/cam. → 6 + 6 + 6 + 2.
 - Vide = automatique (capacité du camion ; chapes réduites à 7 m³ en 8x4, 3,5 m³ en 4x2). La case montre la valeur automatique en gris.

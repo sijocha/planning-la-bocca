@@ -218,16 +218,31 @@ function convChips(iso,kind){const cv=S.convocs[iso]||{};return Object.keys(cv).
 const HEAD_2L=1180;   // en dessous : deux lignes (camions + journal, puis agrégats sur toute la largeur)
 const BOXES={ech:1,vie:1,agg:1},BOX_N={ech:'Planning camions',vie:'Journal de bord',agg:'Agrégats · ciments'};
 const meKey=()=>((prefs.user||{}).nom||'').trim().toLowerCase();
-function normL(L){const o=((L&&L.order)||[]).filter(k=>BOXES[k]);Object.keys(BOXES).forEach(k=>{if(!o.includes(k))o.push(k)});return {order:o,pos:L&&L.pos==='bottom'?'bottom':'top'}}
+function normL(L){const o=((L&&L.order)||[]).filter(k=>BOXES[k]);Object.keys(BOXES).forEach(k=>{if(!o.includes(k))o.push(k)});const w={};Object.keys(BOXES).forEach(k=>{const v=L&&L.w&&+L.w[k];w[k]=v>=.3&&v<=4?v:1});return {order:o,pos:L&&L.pos==='bottom'?'bottom':'top',w}}
 function layoutGet(){const u=(prefs.layouts||{})[meKey()];const c=S&&S.config&&S.config.layout;return Object.assign(normL(u||c),{src:u?'perso':c?'centrale':'defaut'})}
 function applyLayout(L){const hd=document.getElementById('head'),m=document.getElementById('main');if(!hd||!m)return;L=L||layoutGet();
   if(L.pos==='bottom'){if(m.nextElementSibling!==hd)m.after(hd)}else if(hd.nextElementSibling!==m)m.before(hd);
   hd.classList.toggle('at-bottom',L.pos==='bottom');
   const vide=k=>{const w=hd.querySelector(`.hb-w[data-box="${k}"]`);return !!(w&&w.classList.contains('hb-vide'))};const tout=Object.keys(BOXES).every(vide);
   hd.classList.toggle('tout-vide',tout);
-  hd.style.gridTemplateColumns=innerWidth>HEAD_2L?L.order.map(()=>'minmax(0,1fr)').join(' '):'';   // trois encadrés de même largeur
-  hd.querySelectorAll('.hb-w[data-box]').forEach(w=>{w.style.order=L.order.indexOf(w.dataset.box)})}
-function saveMyLayout(L){prefs.layouts=prefs.layouts||{};prefs.layouts[meKey()]={order:L.order.slice(),pos:L.pos};savePrefs()}
+  const wide=innerWidth>HEAD_2L;hd.style.gridTemplateColumns=wide?L.order.map(k=>`minmax(0,${L.w[k]}fr)`).join(' '):'';   // largeurs réglées par les tirettes (égales par défaut)
+  hd.querySelectorAll('.hb-w[data-box]').forEach(w=>{w.style.order=L.order.indexOf(w.dataset.box)});
+  hdGrips(hd,L,wide&&!hd.hidden&&!hd.classList.contains('tout-vide'))}
+// tirettes entre les encadrés : glisser pour élargir l'un et rétrécir le voisin ; double-clic = largeurs égales
+function hdGrips(hd,L,on){hd.querySelectorAll('.hd-grip').forEach(g=>g.remove());if(!on)return;
+  const W=L.order.map(k=>hd.querySelector(`.hb-w[data-box="${k}"]`));if(W.some(x=>!x))return;const hr=hd.getBoundingClientRect();
+  for(let i=0;i<W.length-1;i++){const a=W[i].getBoundingClientRect(),b=W[i+1].getBoundingClientRect();
+    const g=document.createElement('div');g.className='hd-grip';g.dataset.i=i;g.title='Glisser pour régler la largeur · double-clic : largeurs égales';
+    g.style.left=((a.right+b.left)/2-hr.left)+'px';g.style.top=(a.top-hr.top)+'px';g.style.height=a.height+'px';g.innerHTML='<span></span>';hd.appendChild(g);
+    g.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
+      const t=Date.now();if(t-(hdGrips.t||0)<400){hdGrips.t=0;const N=layoutGet();Object.keys(N.w).forEach(k=>N.w[k]=1);saveMyLayout(N);applyLayout(N);return}hdGrips.t=t;   // double-clic : largeurs égales
+      const N=layoutGet(),ka=N.order[i],kb=N.order[i+1];
+      const wa=W[i].getBoundingClientRect().width,wb=W[i+1].getBoundingClientRect().width,fa=N.w[ka],fb=N.w[kb],x0=e.clientX,per=(fa+fb)/(wa+wb);g.setPointerCapture(e.pointerId);g.classList.add('on');
+      const mv=ev=>{const dx=ev.clientX-x0;let na=fa+dx*per,nb=fb-dx*per;const mn=Math.max(.3,(fa+fb)*.2);if(na<mn){nb-=mn-na;na=mn}if(nb<mn){na-=mn-nb;nb=mn}N.w[ka]=Math.round(na*100)/100;N.w[kb]=Math.round(nb*100)/100;
+        hd.style.gridTemplateColumns=N.order.map(k=>`minmax(0,${N.w[k]}fr)`).join(' ')};
+      const up=()=>{g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);g.removeEventListener('pointercancel',up);saveMyLayout(N);applyLayout(N)};
+      g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up)})}}
+function saveMyLayout(L){prefs.layouts=prefs.layouts||{};prefs.layouts[meKey()]={order:L.order.slice(),pos:L.pos,w:Object.assign({},L.w||{})};savePrefs()}
 let hbDrag=null,hbSwallow=0;
 document.addEventListener('pointerdown',e=>{if(!view.hbOpen||!view.hbOpen.length)return;if(e.target.closest&&(e.target.closest('#head .hb')||e.target.closest('#pop')))return;document.querySelectorAll('#head .hb.open').forEach(h=>h.classList.remove('open'));view.hbOpen=[];if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#head'))document.activeElement.blur()},true);
 document.addEventListener('click',e=>{if(hbSwallow&&Date.now()-hbSwallow<400){e.stopPropagation();e.preventDefault()}hbSwallow=0},true);
@@ -252,7 +267,7 @@ function hbMove(e){const d=hbDrag;if(!d)return;d.g.style.left=(e.clientX-d.ox)+'
   const n=others.filter(x=>{const r=x.getBoundingClientRect();return r.left+r.width/2<e.clientX}).length;
   const o=d.L.order.filter(k=>k!==d.key);o.splice(n,0,d.key);
   const pos=e.clientY>innerHeight*.55?'bottom':'top';
-  if(o.join()!==d.L.order.join()||pos!==d.L.pos){d.L={order:o,pos};applyLayout(d.L)}
+  if(o.join()!==d.L.order.join()||pos!==d.L.pos){d.L={order:o,pos,w:d.L.w};applyLayout(d.L)}
   const r=hd.getBoundingClientRect();d.hint.innerHTML=`<span>${pos==='bottom'?'↓ Encadrés en bas de la page':'↑ Encadrés en haut de la page'}</span>`;
   Object.assign(d.hint.style,{left:r.left+'px',width:r.width+'px',top:(pos==='bottom'?r.top-4:r.bottom)+'px'})}
 function hbKey(e){if(e.key==='Escape'&&hbDrag){const d=hbDrag;d.L=normL({order:JSON.parse(d.from).o,pos:JSON.parse(d.from).p});d.cancel=true;hbEnd()}}
@@ -638,7 +653,7 @@ const AIDE=[
   ['tous','Lire une bulle de tour',`<p>En vue <b>Détaillé</b> et à l'impression, chaque bulle montre le <b>cubage chargé en haut</b> et la <b>plaque en bas</b>.</p><ul><li><b>Vert plein</b> : chargé · <b>contour</b> : prévu · <b>pointillé</b> : complément (moins qu'un camion plein).</li><li><b>Gris-vert</b> : chargé par une autre centrale (son nom en bas) · <b>bleu</b> : camion replacé.</li><li><b>Orange « ? / +1T »</b> : complément <b>prévu</b>, à confirmer (case [+] cochée à la saisie, ou noté depuis le [+] gris). Le chantier reste en cours tant qu'elle est là.</li><li><b>+</b> au bout des bulles : ajouter un tour. Le cubage est prérempli à un camion plein (7,5 m³ ou le maximum du camion) ; corrigez-le pour un complément.</li></ul>`],
   ['tous','Commentaires (pastilles)',`<ul><li><b>+ Info</b> sur la ligne : pastilles toutes prêtes ou texte libre. « Citybag 1er camion » et « Bétobag 1er camion » ne sont proposés que sur les chantiers avec pompe.</li><li>Clic sur une pastille pour la modifier ; <b>×</b> pour la supprimer (avec confirmation).</li></ul>`]]],
  ['Disposition de l\'écran',[
-  ['centraliste','Déplacer les trois encadrés du haut',`<p>Un encadré <b>vide</b> se replie (titre et boutons « + ») et laisse sa place aux autres ; quand les trois sont vides, la bande devient une ligne fine qui se déplie au survol.</p><ol><li><b>Rester appuyé</b> un instant sur le bord ou le titre d'un encadré (Planning camions, Journal de bord, Agrégats). Le contour devient orange.</li><li>Sans relâcher, glisser à gauche ou à droite des autres encadrés.</li><li>Glisser vers le bas de l'écran : <b>les trois encadrés passent ensemble en bas</b> de la page ; vers le haut, ils remontent.</li><li>Relâcher. La disposition est gardée pour vous. <b>Échap</b> pendant le geste annule.</li></ol><p>Les lignes du planning ne bougent jamais.</p>`],
+  ['centraliste','Déplacer les trois encadrés du haut',`<p>Un encadré <b>vide</b> se replie (titre et boutons « + ») et laisse sa place aux autres ; quand les trois sont vides, la bande devient une ligne fine qui se déplie au survol.</p><ol><li><b>Rester appuyé</b> un instant sur le bord ou le titre d'un encadré (Planning camions, Journal de bord, Agrégats). Le contour devient orange.</li><li>Sans relâcher, glisser à gauche ou à droite des autres encadrés.</li><li>Glisser vers le bas de l'écran : <b>les trois encadrés passent ensemble en bas</b> de la page ; vers le haut, ils remontent.</li><li>Relâcher. La disposition est gardée pour vous. <b>Échap</b> pendant le geste annule.</li></ol><p><b>Largeur</b> : sur grand écran, une <b>tirette</b> (petite barre verticale) sépare deux encadrés. Glissez-la à gauche ou à droite pour élargir l'un et rétrécir le voisin ; <b>double-clic</b> sur la tirette : les trois reprennent la même largeur. Réglage gardé pour vous.</p><p>Les lignes du planning ne bougent jamais.</p>`],
   ['tous','Ouvrir ou fermer ce mode d\'emploi',`<p>Il s'ouvre depuis le <b>badge du compte</b> → <b>Aide</b> → <b>Mode d'emploi</b> : un onglet s'ajoute au menu de gauche. Pour le fermer : <b>clic droit</b> sur l'onglet, ou <b>× Fermer l'onglet</b> en haut de cette page.</p><ul><li><b>? Qu'est-ce que c'est ?</b> (en haut de cette page, dans le badge du compte → Aide, ou la touche <b>?</b> du clavier) : touchez ensuite n'importe quel élément du planning (bulle, étiquette, bouton, encadré) : sa rubrique s'ouvre ici. Rien n'est modifié. Échap pour annuler.</li><li><b>Exemples à essayer</b> : cliquez dans l'exemple animé d'une rubrique, puis sur l'élément entouré d'orange pour passer à l'étape suivante, comme dans le vrai planning (rien n'est modifié). Après la dernière étape, un clic recommence.</li><li><b>◎ Montrer sur l'écran</b> (rubriques sans exemple) : retour au planning, l'élément est entouré en orange quelques secondes.</li><li>Les rubriques ouvertes restent ouvertes pendant que le planning se met à jour.</li></ul>`],
   ['centraliste','Réinitialiser la disposition',`<p><b>Badge du compte</b> → <b>Disposition des encadrés</b> :</p><ul><li><b>Réinitialiser la disposition</b> : revient à la disposition de la centrale (ou à celle par défaut).</li><li><b>Définir comme disposition de la centrale</b> : votre disposition devient celle de tous les centralistes qui n'ont pas la leur.</li></ul>`],
   ['centraliste','Réduire le menu de gauche',`<ul><li>Tirer le <b>bord droit</b> du menu pour l'élargir ou le réduire, jusqu'à des carrés avec icône et numéro.</li><li><b>Double-clic</b> sur ce bord : carrés ↔ menu normal. La taille est gardée.</li></ul>`],
@@ -1519,7 +1534,7 @@ document.addEventListener('mouseover',e=>{const p=e.target.closest&&e.target.clo
   requestAnimationFrame(()=>{const over=p.getBoundingClientRect().right-(innerWidth-12);if(over>0)p.style.transform=`translateX(${-over}px)`})});
 document.addEventListener('mouseout',e=>{const p=e.target.closest&&e.target.closest('.grid3>.panel.agg-p');if(!p||(e.relatedTarget&&p.contains(e.relatedTarget)))return;delete p.dataset.sh;p.style.transform=''});
 // clic commencé dans une fenêtre (ex. sélection de texte glissée jusqu'à l'extérieur) : ne ferme pas la fenêtre
-let downInPop=false;document.addEventListener('pointerdown',e=>{downInPop=!popEl.hidden&&popEl.contains(e.target)},true);
+let downInPop=false,downT=null;document.addEventListener('pointerdown',e=>{downInPop=!popEl.hidden&&popEl.contains(e.target);downT=e.target},true);
 function dayOf(el){const p=el.closest('[data-day]');return p?p.dataset.day:view.date}
 function learnFormule(f,sap){if(!f||attente(f))return;const k=S.formules.find(x=>x.f.toLowerCase()===f.toLowerCase());if(k){if(sap)k.sap=sap}else if(sap)S.formules.push({f,sap})}
 
@@ -1693,7 +1708,7 @@ function settingsPop(anchor){
    <section class="ps ps-sync"><div class="pop-l">Synchronisation et état</div><div class="sync-box">${syncDetail()}</div><button class="pop-b" data-pa="force">Forcer la synchronisation</button></section>`,
   {install(){const a=popAnchor;setTimeout(()=>installApp(a));return 'close'},notifs(){const a=popAnchor;setTimeout(()=>notifPop(a));return 'close'},journal(){setTimeout(()=>act('journal',document.querySelector('.top .me')||document.body,null,{}));return 'close'},aide(){prefs.aideOn=true;savePrefs();view.tab='aide';setTimeout(()=>render(true));return 'close'},aidepick(){setTimeout(()=>aidePickSet(true),50);return 'close'},
    'lay-reset'(){const k=meKey();const had=prefs.layouts&&prefs.layouts[k];if(had){delete prefs.layouts[k];savePrefs()}applyLayout();toast(had?'Disposition réinitialisée : '+(S.config&&S.config.layout?'celle de la centrale':'celle par défaut'):'Déjà sur la disposition de la centrale');return 'close'},
-   'lay-set'(){const L=layoutGet();S.config.layout={order:L.order.slice(),pos:L.pos};const k=meKey();if(prefs.layouts&&prefs.layouts[k]){delete prefs.layouts[k];savePrefs()}toast('Disposition de la centrale enregistrée pour tous les centralistes')},
+   'lay-set'(){const L=layoutGet();S.config.layout={order:L.order.slice(),pos:L.pos,w:Object.assign({},L.w)};const k=meKey();if(prefs.layouts&&prefs.layouts[k]){delete prefs.layouts[k];savePrefs()}toast('Disposition de la centrale enregistrée pour tous les centralistes')},
    moisclot(){setTimeout(()=>clotureMois(view.date));return 'close'},archive(){setTimeout(consulterArchive);return 'close'},print(){const a=popAnchor;setTimeout(()=>act('export',a,null,{}));return 'close'},force(){forceSync().then(()=>{const b=popEl.querySelector('.sync-box');if(b)b.innerHTML=syncDetail()});return 'keep'},cfg(){setTimeout(openConfig);return 'close'},cfgro(){setTimeout(()=>openConfig(null,{ro:true}));return 'close'},theme(el){prefs.theme=el.dataset.v;savePrefs();applyTheme()},who(){prefs.gate='';savePrefs();setTimeout(showGate);return 'close'},logout(){setTimeout(supaLogout);return 'close'},importer(){setTimeout(importerSauvegarde);return 'close'},verifsauv(){setTimeout(verifierSauvegarde);return 'close'}});
 }
 function openConfig(focus,opt){const ro=!!(opt&&opt.ro)||RO();
@@ -2965,7 +2980,8 @@ function boot(){
     const cf=e.target.closest('[data-cfg]');if(cf){cfgAction(cf);return}
     const a=e.target.closest('[data-act]');if(!a)return;
     const ac=a.dataset.act;
-    if(ac==='dr-close'||(ac==='dr-close-bg'&&e.target===a)){closeDrawer();return}
+    // fond du panneau : ne ferme que si le clic a commencé ET fini sur le fond (pas une sélection de texte qui déborde)
+    if(ac==='dr-close'||(ac==='dr-close-bg'&&e.target===a&&downT===a)){closeDrawer();return}
     if(ac==='dr-close-bg')return;
     if(a.tagName==='INPUT'&&a.type==='checkbox'&&ac!=='adj-on')return;
     const rowEl=a.closest('[data-id]');const o=rowEl?byId(rowEl.dataset.id):null;

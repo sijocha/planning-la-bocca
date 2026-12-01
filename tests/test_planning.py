@@ -339,6 +339,44 @@ def test_encadres_du_haut(ouvrir):
             assert max(x[0] for x in L) - min(x[0] for x in L) <= 2, (w, L)
 
 
+# ---------- tirettes : régler la largeur de chaque encadré du haut ----------
+def test_tirettes_largeur_encadres(ouvrir):
+    pg = ouvrir(w=1920, h=900)
+    jour(pg)
+    larg = "()=>[...document.querySelectorAll('#head .hb-w')].sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(e=>Math.round(e.getBoundingClientRect().width))"
+    assert pg.locator("#head .hd-grip").count() == 2
+    a = pg.evaluate(larg)
+    g = pg.locator("#head .hd-grip").first.bounding_box()
+    x, y = g["x"] + g["width"] / 2, g["y"] + g["height"] / 2
+    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 150, y, steps=6); pg.mouse.up(); pg.wait_for_timeout(200)
+    b = pg.evaluate(larg)
+    assert b[0] > a[0] + 100 and b[1] < a[1] - 100 and abs(b[2] - a[2]) <= 3, (a, b)
+    assert pg.evaluate("()=>layoutGet().w.ech") > 1.2    # gardé pour l'utilisateur
+    pg.evaluate("()=>render(true)"); pg.wait_for_timeout(200)
+    assert abs(pg.evaluate(larg)[0] - b[0]) <= 3          # survit au re-rendu
+    pg.locator("#head .hd-grip").first.dblclick(); pg.wait_for_timeout(200)
+    c = pg.evaluate(larg)
+    assert max(c) - min(c) <= 3, c                         # double-clic : largeurs égales
+    pg2 = ouvrir(w=1100, h=900); jour(pg2)
+    assert pg2.locator("#head .hd-grip").count() == 0      # deux lignes : pas de tirettes
+    assert pg.errs == [] and pg2.errs == []
+
+
+# ---------- sélectionner du texte dans un panneau ne le ferme pas ----------
+def test_selection_texte_ne_ferme_pas_le_panneau(ouvrir):
+    pg = ouvrir(w=1440, h=900)
+    pg.evaluate("()=>openConfig()"); pg.wait_for_timeout(400)
+    assert not pg.evaluate("()=>drawerEl.hidden")
+    inp = pg.locator("#drawer input[type=text], #drawer input:not([type])").first
+    bx = inp.bounding_box()
+    pg.mouse.move(bx["x"] + 5, bx["y"] + bx["height"] / 2); pg.mouse.down()
+    pg.mouse.move(5, bx["y"] + bx["height"] / 2, steps=8); pg.mouse.up(); pg.wait_for_timeout(300)
+    assert not pg.evaluate("()=>drawerEl.hidden")
+    pg.mouse.click(5, 450); pg.wait_for_timeout(300)        # un vrai clic sur le fond ferme toujours
+    assert pg.evaluate("()=>drawerEl.hidden")
+    assert pg.errs == []
+
+
 # ---------- tech labo : consulte, ajoute une info, demande ; ne modifie rien ----------
 def test_labo_ne_modifie_aucune_commande(ouvrir):
     pg = ouvrir("labo")
