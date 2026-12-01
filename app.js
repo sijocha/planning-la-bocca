@@ -70,39 +70,22 @@ const CFG=()=>(typeof S!=='undefined'&&S&&S.config&&S.config.camions)?S.config:C
 const AG=()=>(CFG().agence&&CFG().agence.length)?CFG().agence:AG0;
 const AGGL=()=>(CFG().agg&&CFG().agg.length)?CFG().agg:AGG;
 const CARRL=()=>(CFG().carr&&CFG().carr.length)?CFG().carr:CARRS;
-/* Liants : ciments, additions (laitier, filler…) et autres liants (anhydrite…), réglés dans l'Administration.
-   Les ciments du catalogue des formules en font partie d'office ; on peut en ajouter d'autres, même hors formulation. */
-const LIA_CAT=[['ciment','Ciments'],['addition','Additions minérales'],['additif','Additifs'],['autre','Autres liants']],LIA_1={ciment:'Ciment',addition:'Addition minérale',additif:'Additif',autre:'Autre liant'};
-const LIA_TY={ciment:['CEM I','CEM II/A','CEM II/B','CEM II/C','CEM III/A','CEM III/B','CEM III/C','CEM IV','CEM V','CEM VI','Ciment prompt','Ciment alumineux','Autre ciment'],
-  additif:['ADDCEM','Additif ciment','Autre additif'],
-  addition:['Laitier','Filler calcaire','Filler siliceux','Cendres volantes','Fumée de silice','Métakaolin','Autre addition'],
-  autre:['Anhydrite','Chaux hydraulique','Chaux aérienne','Liant routier','Autre liant']};
-function liaGuess(n){const s=String(n||'').toLowerCase();
-  if(/filler/.test(s))return {cat:'addition',ty:/silic/.test(s)?'Filler siliceux':'Filler calcaire'};if(/laitier/.test(s))return {cat:'addition',ty:'Laitier'};
-  if(/cendre/.test(s))return {cat:'addition',ty:'Cendres volantes'};if(/fum[ée]e/.test(s))return {cat:'addition',ty:'Fumée de silice'};if(/m[ée]takaolin/.test(s))return {cat:'addition',ty:'Métakaolin'};
-  if(/addcem|adsem|additif/.test(s))return {cat:'additif',ty:/addcem|adsem/.test(s)?'ADDCEM':'Additif ciment'};
-  if(/anhydrite/.test(s))return {cat:'autre',ty:'Anhydrite'};if(/chaux/.test(s))return {cat:'autre',ty:'Chaux hydraulique'};
-  const m=/cem\s*(vi|iv|v|i{1,3})\b(?:\s*\/\s*([abc]))?/i.exec(s);if(m){const t='CEM '+m[1].toUpperCase()+(m[2]?'/'+m[2].toUpperCase():'');return {cat:'ciment',ty:LIA_TY.ciment.includes(t)?t:''}}
-  return {cat:'ciment',ty:''}}
-const liaStore=()=>{const c=CFG();if(Array.isArray(c.liants))return c.liants;return ((c.cim&&c.cim.length)?c.cim:CIMENTS).map(n=>Object.assign({n},liaGuess(n)))};
+/* Liants : réglés dans Administration › Formules (nom, saisie rapide, type). Le type donne la catégorie (// Ciments, // Additions minérales…). */
 function fxCims(){try{if(!window.FX)return [];FX.setCfg(fxCat());return (FX.getCfg().cims||[]).filter(c=>c&&c.n)}catch(e){return []}}
-function liants(){const L=liaStore().map(x=>Object.assign({},x));const F=fxCims();
-  const FT={add:{cat:'addition'},adj:{cat:'additif'}};F.slice().reverse().forEach(c=>{const ex=L.find(x=>x.n.toLowerCase()===c.n.toLowerCase());if(ex)ex.fx=1;else L.unshift(Object.assign({n:c.n,fx:1},liaGuess(c.n),FT[c.t]||{}))});
-  L.forEach(x=>{if(!LIA_TY[x.cat])x.cat='ciment';const f=F.find(c=>c.n.toLowerCase()===x.n.toLowerCase());if(f&&FT[f.t])x.cat=FT[f.t].cat;else if(f&&x.cat!=='ciment'&&!f.t)x.cat='ciment';if(f&&(f.t||'base')==='base'&&F.indexOf(f)===F.findIndex(c=>(c.t||'base')==='base'))x.base=1});
-  return L}
+const fxTypes=()=>{try{return window.FX?FX.types():[]}catch(e){return []}};
+function liants(){const T=fxTypes();return fxCims().map(c=>{const t=T.find(x=>x.k===(c.t||'base'))||T[0]||{l:'',g:'Ciments'};return {n:c.n,ty:t.l,cat:t.g||'Autres liants'}})}
+// anciens liants notés à part (avant décembre) : repris une fois dans le catalogue des formules
+function liaMigrate(){if(RO()||!window.FX||!S.config||S.config.liaMig)return;const old=Array.isArray(S.config.liants)?S.config.liants:(S.config.cim||[]).map(n=>({n}));
+  FX.setCfg(fxCat());const cf=FX.getCfg();const has=n=>cf.cims.some(c=>c.n.toLowerCase()===String(n).toLowerCase());let k=0;
+  old.forEach(x=>{if(!x||!x.n||has(x.n))return;const s=x.n.toLowerCase();const t=x.cat==='addition'||/filler|laitier|cendre|fum[ée]e|kaolin/.test(s)?'add':x.cat==='additif'||/ad+[cs]em|additif/.test(s)?'adj':x.cat==='autre'||/anhydrite|chaux/.test(s)?'autre':/sr\s*pm|srpm/.test(s)?'srpm':/\bpm\b/.test(s)?'pm':'base';cf.cims.push({n:x.n,k:'',t});k++});
+  if(k)S.formcat=cf;S.config.liaMig=1;commit()}
 const CIML=()=>liants().map(x=>x.n);
 // besoin du jour, d'après les commandes : liant de la formule (le liant de base si rien n'est précisé), nombre de commandes et m³
 function liaBesoin(iso){const m={};if(!window.FX)return m;ordersOn(iso).filter(o=>statut(o)!=='annulee').forEach(o=>{let c='';try{c=FX.parse(o.f||'').cim||''}catch(e){}if(!c)return;const k=c.toLowerCase();m[k]=m[k]||{n:0,m3:0};m[k].n++;m[k].m3+=total(o)});return m}
-function liaOpts(iso,cur){const B=liaBesoin(iso),L=liants();const lab=x=>{const b=B[x.n.toLowerCase()];return x.n+(x.ty?' · '+x.ty:'')+(b?` — ${b.n} cde${b.n>1?'s':''} · ${fmt(Math.round(b.m3*10)/10)} m³`:'')};
-  const g=LIA_CAT.map(([k,t])=>({t,o:L.filter(x=>x.cat===k).sort((a,b)=>(B[b.n.toLowerCase()]?1:0)-(B[a.n.toLowerCase()]?1:0)).map(x=>[x.n,lab(x)])})).filter(x=>x.o.length);
+function liaOpts(iso,cur){const B=liaBesoin(iso),L=liants();const lab=x=>{const b=B[x.n.toLowerCase()];return x.n+(b?` — ${b.n} cde${b.n>1?'s':''} · ${fmt(Math.round(b.m3*10)/10)} m³`:'')};
+  const G=[...new Set(((window.FX&&FX.groups())||[]).concat(L.map(x=>x.cat)))];
+  const g=G.map(t=>({t,o:L.filter(x=>x.cat===t).sort((a,b)=>(B[b.n.toLowerCase()]?1:0)-(B[a.n.toLowerCase()]?1:0)).map(x=>[x.n,lab(x)])})).filter(x=>x.o.length);
   if(cur&&!L.some(x=>x.n.toLowerCase()===String(cur).toLowerCase()))g.push({t:'Hors liste',o:[[cur,cur]]});return g}
-function liaAdmin(){const L=liants();const tyS=(x,i)=>`<select class="inp" data-lia="${i}" data-f="ty" aria-label="Type de ${esc(x.n)}"><option value="">Type…</option>${LIA_TY[x.cat].map(t=>`<option ${x.ty===t?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
-  const catS=(x,i)=>`<select class="inp" data-lia="${i}" data-f="cat" aria-label="Catégorie de ${esc(x.n)}">${LIA_CAT.map(([k,t])=>`<option value="${k}" ${x.cat===k?'selected':''}>${LIA_1[k]}</option>`).join('')}</select>`;
-  return LIA_CAT.map(([k,t])=>{const R=L.map((x,i)=>[x,i]).filter(([x])=>x.cat===k);return `<div class="lia-g"><span class="lbl">// ${t}</span>${R.length?R.map(([x,i])=>`<div class="lia-r" data-lia-n="${esc(x.n)}"><b>${esc(x.n)}</b>${x.fx?`<span class="lia-fx" title="Ciment du catalogue des formules (réglé dans Formules)">${x.base?'Base · ':''}formulation</span>`:''}${catS(x,i)}${tyS(x,i)}${x.fx?'<span></span>':`<button type="button" class="x" data-lia-del="${i}" aria-label="Retirer ${esc(x.n)}">×</button>`}</div>`).join(''):'<p class="muted lia-v">Aucun.</p>'}</div>`}).join('')
-   +`<form class="inline-f lia-f" data-cfgform="liants"><input id="cf-ln2" placeholder="Nom (ex. Laitier, ADDCEM, CEM I 52,5 N)" aria-label="Nom du liant"><select id="cf-lc2" aria-label="Catégorie">${LIA_CAT.map(([k])=>`<option value="${k}">${LIA_1[k]}</option>`).join('')}</select><select id="cf-lt2" aria-label="Type"><option value="">Type…</option>${LIA_TY.ciment.map(t=>`<option>${esc(t)}</option>`).join('')}</select><button class="btn sm">Ajouter</button></form>
-   <p class="muted" style="font-size:12.5px;margin:6px 0 0">Dans les agrégats, <b>+ Liant</b> propose cette liste, rangée par catégorie, avec le besoin du jour d'après les commandes (nombre et m³). Les ciments du catalogue des formules y sont d'office ; ajoutez ici les autres, même s'ils ne servent pas en formulation.</p>`}
-// enregistre la liste des liants (catégorie et type des ciments de formulation compris)
-function liaSave(L){if(!S.config)S.config=CONFIG0();S.config.liants=L.map(x=>{const y={n:x.n,cat:x.cat,ty:x.ty||''};return y});commit()}
 function learnList(k,v,def){v=String(v||'').trim();if(!v)return;if(!S.config)S.config=CONFIG0();if(!S.config[k])S.config[k]=def.slice();if(!S.config[k].some(x=>x.toLowerCase()===v.toLowerCase()))S.config[k].push(v)}
 function camParse(cam){const m=/^\s*(\d*)\s*(.*)$/.exec(cam||'');const rest=(m&&m[2]||'').trim().toLowerCase();const k=CFG().camions.find(c=>c.t.toLowerCase()===rest);return {n:m&&m[1]?+m[1]:'',t:k?k.t:(rest?rest.toUpperCase():CFG().camions[0].t)}}
 // chargement réduit : réglé par produit spécial (Administration → Formules : « Chargement plein / réduit ») ; chapes réduites par défaut
@@ -689,7 +672,7 @@ const AIDE=[
   ['tous','Centrale fermée ou en panne',`<p><b>Fermée</b> : clic sur l'état (<b>Ouverte</b>) dans le Journal de bord → Fermée, puis <b>Quand</b> (journée, matin, après-midi ou horaires) et la cause.</p><p><b>Panne</b> : même fenêtre → Panne, avec les heures et la cause. La panne s'ajoute comme une <b>case rouge</b> sous l'état de la centrale (plusieurs pannes possibles dans la journée) :</p><ul><li><b>Terminée</b> : la centrale repart ; la case se ferme et l'heure de fin est notée.</li><li><b>×</b> : annule une panne notée par erreur.</li></ul><p>Pendant une fermeture ou une panne, les commandes du créneau passent en rouge et le centraliste peut <b>replacer les tours dans une autre centrale</b>. Le commercial voit le même rouge.</p>`],
   ['tous','État de la formule',`<p>Dans la commande, sous la formule, choisissez son état :</p><ul><li><b>Formule faite</b> : tout est saisi.</li><li><b>En attente</b> : pas encore d'infos, on avance ; la formule peut rester vide.</li><li><b>Compo · labo</b> : la composition manque, une <b>demande part au labo</b>.</li><li><b>Produit commercial · labo + commercial</b> : le produit commercial manque (et donc la compo), la demande part <b>au labo et au commercial</b>.</li></ul><p>Sur la ligne, un repère <b>EN ATTENTE</b>, <b>COMPO LABO</b> ou <b>PRODUIT À CRÉER</b> s'affiche à côté de la formule. Clic dessus : changer l'état. Le labo, lui, clique pour <b>proposer la formule</b> ; quand le centraliste l'applique, la formule passe en « faite » et les demandes sont closes. Ces commandes sont aussi dans « À surveiller ».</p>`],
   ['centraliste','Infos préfabriquées',`<p>Les infos proposées en un clic dans « Infos sur la ligne » (Appeler avant départ, Bétobag 1er camion…) se règlent dans <b>Administration › Infos préfabriquées</b> : <b>×</b> pour retirer celles qui ne servent pas, <b>Ajouter</b> pour les vôtres. « Revenir à la liste d'origine » remet la liste livrée avec le planning.</p>`],
-  ['centraliste','Agrégats et ciments',`<ul><li>Une ligne par <b>semi</b> : clic sur son nom pour mettre le prénom du chauffeur, l'heure, une remarque.</li><li>Une ligne par <b>liant</b> (ciment, laitier, filler, anhydrite…) avec ses livraisons et leur heure.</li><li><b>[+ Liant]</b> : on <b>choisit</b> le liant dans la liste, rangée en <b>Ciments</b>, <b>Additions</b> et <b>Autres liants</b>. À côté de chaque liant : le besoin du jour d'après les commandes (« 5 cdes · 118,5 m³ ») ; le plus demandé est proposé en premier.</li><li>La liste se règle dans <b>Administration › Liants</b> : nom, catégorie et type exact (CEM II/A, laitier, filler calcaire…). Les ciments des formules y sont d'office ; ajoutez les autres (laitier, ADDCEM, anhydrite…) même s'ils ne servent pas en formulation.</li><li>En bas de l'encadré : <b>[+ Semi]</b> pour une nouvelle semi, <b>[+ Liant]</b> pour un nouveau liant (choisi dans la liste, puis l'heure : 6 h à 22 h, toutes les 30 min). Le <b>[+]</b> au bout d'une ligne ajoute le produit suivant demandé au chauffeur, ou une livraison de ce liant.</li><li><b>Stabilo</b> = reçu : clic sur un produit ou une livraison, il est surligné comme au stabilo sur la feuille. Nouveau clic pour l'enlever.</li><li>Clic sur le nom d'un liant pour le <b>modifier ou le supprimer</b> ; clic long sur un produit pour changer le produit ou la carrière, ou le supprimer.</li><li>Au repos, l'encadré montre la dernière semi reçue ; <b>au survol, il s'agrandit</b> et tout s'affiche, même avec 5 ou 6 tours et plusieurs liants. La fenêtre de saisie reste ouverte quand on tape ou sélectionne du texte.</li><li>Page <b>03 Agrégats</b> : la semaine entière, à remplir la veille, y compris un samedi ou un dimanche ouvert.</li></ul>`],
+  ['centraliste','Agrégats et ciments',`<ul><li>Une ligne par <b>semi</b> : clic sur son nom pour mettre le prénom du chauffeur, l'heure, une remarque.</li><li>Une ligne par <b>liant</b> (ciment, laitier, filler, anhydrite…) avec ses livraisons et leur heure.</li><li><b>[+ Liant]</b> : on <b>choisit</b> le liant dans la liste, rangée par catégorie (<b>Ciments</b>, <b>Additions minérales</b>, <b>Additifs</b>, <b>Autres liants</b>). À côté de chaque liant : le besoin du jour d'après les commandes (« 5 cdes · 118,5 m³ ») ; le plus demandé est proposé en premier.</li><li>La liste se règle dans <b>Administration › Formules › Liants</b> : nom, saisie rapide et type (BASE, SR, SR PM, ADDITION MINERALE, ADDITIF, AUTRE LIANT). Le type range le liant dans sa catégorie ; types et catégories se renomment sous la liste.</li><li>En bas de l'encadré : <b>[+ Semi]</b> pour une nouvelle semi, <b>[+ Liant]</b> pour un nouveau liant (choisi dans la liste, puis l'heure : 6 h à 22 h, toutes les 30 min). Le <b>[+]</b> au bout d'une ligne ajoute le produit suivant demandé au chauffeur, ou une livraison de ce liant.</li><li><b>Stabilo</b> = reçu : clic sur un produit ou une livraison, il est surligné comme au stabilo sur la feuille. Nouveau clic pour l'enlever.</li><li>Clic sur le nom d'un liant pour le <b>modifier ou le supprimer</b> ; clic long sur un produit pour changer le produit ou la carrière, ou le supprimer.</li><li>Au repos, l'encadré montre la dernière semi reçue ; <b>au survol, il s'agrandit</b> et tout s'affiche, même avec 5 ou 6 tours et plusieurs liants. La fenêtre de saisie reste ouverte quand on tape ou sélectionne du texte.</li><li>Page <b>03 Agrégats</b> : la semaine entière, à remplir la veille, y compris un samedi ou un dimanche ouvert.</li></ul>`],
   ['centraliste','Adjuvants',`<p>Page <b>05 Adjuvants</b> : les commandes et livraisons des 3 dernières semaines, et le tableau de l'année.</p>`],
   ['centraliste','Raccourcis',`<p>Page <b>06 Raccourcis</b> : sites et formulaires utiles (agrégats, pompe, SP4, bon de pompe, accidents…), rangés par thème. Ils se modifient dans Administration → Raccourcis.</p>`]]],
  ['Notifications',[
@@ -1535,7 +1518,7 @@ function act(a,el,o,e){
     case 'semi-tadd':{const d=dayOf(el);return semiTourPop(el,d,i,null)}
     case 'semi-ed':{const d=dayOf(el);const x=day(d).semis[i];return formPop(el,'Semi',[{k:'nom',label:'Nom affiché (Semi 1 ou prénom du chauffeur)',val:x.nom},{k:'ch',label:'Prénom du chauffeur',val:x.ch||''},{k:'h',label:'Heure de départ',type:'time',val:x.h,step:900},{k:'note',label:'Remarque (provenance particulière…)',val:x.note||''},{k:'rep',label:'Reporter au lendemain',type:'check',val:false},{k:'del',label:'Supprimer cette semi',type:'check',val:false}],
       v=>{const L=day(d).semis;if(v.del)return confirmPop(null,'Supprimer '+x.nom+' ?','La semi et ses tours du jour.','Oui, supprimer',()=>{day(d).semis.splice(day(d).semis.indexOf(x),1)},true);Object.assign(x,{nom:v.nom||x.nom,ch:v.ch,h:v.h||x.h,note:v.note});if(v.rep){L.splice(i,1);const nd=step(d,1);x.tours.forEach(t=>t.s=0);x.note=(x.note?x.note+' · ':'')+'reporté du '+dayShort(d).toLowerCase();day(nd).semis.push(x);toast('Semi reportée au '+dayShort(nd))}})}
-    case 'cim-add':{const d=dayOf(el);const G=liaOpts(d);if(!G.length){toast('Ajoutez d\'abord vos liants dans Administration › Liants');return}
+    case 'cim-add':{const d=dayOf(el);const G=liaOpts(d);if(!G.length){toast('Ajoutez d\'abord vos liants dans Administration › Formules');return}
       const B=liaBesoin(d),first=(G.flatMap(g=>g.o).find(([n])=>B[n.toLowerCase()])||G[0].o[0])[0];
       return formPop(el,'Livraison de liant',[{k:'prod',label:'Liant',type:'select',groups:G,val:first},{k:'hs',label:'Heure prévue',type:'select',opts:H30(),val:'07:00'}],
       v=>{if(!v.prod){toast('Choisissez le liant');return 'keep'}const hs=[v.hs];const L=day(d).ciments;const ex=L.find(c=>c.prod.toLowerCase()===v.prod.toLowerCase());if(ex)hs.forEach(h=>ex.rec.push({h,s:0}));else L.push({prod:v.prod,rec:hs.map(h=>({h,s:0}))});sortCim(ex||L[L.length-1])})}
@@ -1789,8 +1772,6 @@ function openConfig(focus,opt){const ro=!!(opt&&opt.ro)||RO();
       <div class="q" id="cfg-infos"><div class="ql">Infos<small>Un clic à la saisie</small></div><div>${list('infos',PCOM(),x=>esc(x))}
         <form class="inline-f" data-cfgform="infos"><input id="cf-in" placeholder="Nouvelle info (ex. Appeler avant départ)" aria-label="Nouvelle info préfabriquée"><button class="btn sm">Ajouter</button></form>
         <p class="muted" style="font-size:12.5px;margin:6px 0 0">Retirez celles qui ne servent pas (×), ajoutez les vôtres. Une info qui finit par « : » (ex. « Chef de chantier : ») se complète à la saisie.${Array.isArray(c.infos)?' <button type="button" class="lnk" data-cfg="infos0">Revenir à la liste d\'origine</button>':''}</p></div></div>
-      <h3 class="adm-g" id="adm-liants"><span>Liants</span><small>Ciments, additions et autres liants proposés dans les agrégats</small></h3>
-      <div class="q" id="cfg-liants"><div class="ql">Liants<small>Catégorie · type exact</small></div><div>${liaAdmin()}</div></div>
       <h3 class="adm-g" id="adm-liens"><span>Raccourcis</span><small>Liens utiles, par thème</small></h3>
       <div class="q" id="cfg-liens"><div class="ql">Raccourcis<small>Par thème</small></div><div>
         ${[...new Set((S.liens||[]).map(l=>l.cat))].map(cat=>`<div class="cfg-th"><span class="lbl">// ${esc(cat)}</span><div class="cfg-l">${(S.liens||[]).map((l,i)=>l.cat!==cat?'':`<span class="chip ${l.u?'':'warn'}" title="${esc(l.u||'Lien à renseigner')}"><button type="button" class="lk-ed" data-cfg="lien" data-i="${i}">${esc(l.n)}</button><button type="button" class="x" data-cfg="del" data-k="liens" data-i="${i}" aria-label="Retirer">×</button></span>`).join('')}</div></div>`).join('')}
@@ -1799,7 +1780,7 @@ function openConfig(focus,opt){const ro=!!(opt&&opt.ro)||RO();
 `;
   const ce=ro||role()==='centraliste'||role()==='commercial'||isAdmin();   // réglages de la centrale ; lecture seule : consultation
   const adm=!ro&&isAdmin()&&MODE==='shared'&&SB;
-  const navH=[...(adm?[['adm-acces','Accès'],['adm-erreurs','Erreurs']]:[]),...(ro?[]:[['adm-formules','Formules']]),...(ce?[['adm-camions','Camions et pompes'],['adm-agence','Agence'],['adm-infos','Infos préfabriquées'],['adm-liants','Liants'],['adm-liens','Raccourcis']]:[])].map(([h,t])=>`<a href="#${h}" data-adm="${h}">${t}</a>`).join('');
+  const navH=[...(adm?[['adm-acces','Accès'],['adm-erreurs','Erreurs']]:[]),...(ro?[]:[['adm-formules','Formules']]),...(ce?[['adm-camions','Camions et pompes'],['adm-agence','Agence'],['adm-infos','Infos préfabriquées'],['adm-liens','Raccourcis']]:[])].map(([h,t])=>`<a href="#${h}" data-adm="${h}">${t}</a>`).join('');
   drawerEl.innerHTML=`<div class="scrim" data-act="dr-close-bg"><div class="drawer wide ${ro?'cfg-ro':''}" role="dialog" aria-label="Administration · catalogue de la centrale">
     <div class="dr-h"><h2>${ro?'Réglages de la centrale <span class="adm-h">· consultation</span>':'Administration <span class="adm-h">· catalogue de la centrale</span>'}</h2><button type="button" class="ib" data-act="dr-close" aria-label="Fermer">×</button></div>
     <div class="dr-b">
@@ -1813,7 +1794,7 @@ function openConfig(focus,opt){const ro=!!(opt&&opt.ro)||RO();
   drawerEl.hidden=false;
   if(adm){accesLoad();errLoad()}
   if(ro)drawerEl.querySelectorAll('.cfg-ro input,.cfg-ro select,.cfg-ro textarea').forEach(i=>{i.disabled=true});
-  {const el=drawerEl.querySelector('#fx-adm');if(el&&window.FX){FX.setCfg(fxCat());FX.admin(el,{onSave:cf=>{S.formcat=cf;commit()}})}}
+  {const el=drawerEl.querySelector('#fx-adm');if(el&&window.FX){liaMigrate();FX.setCfg(fxCat());FX.admin(el,{onSave:cf=>{S.formcat=cf;commit()}})}}
   drawerEl.querySelectorAll('[data-adm]').forEach(a=>a.onclick=e=>{e.preventDefault();const t=drawerEl.querySelector('#'+a.dataset.adm);if(t)t.scrollIntoView({block:'start',behavior:'smooth'})});
   if(focus){const t=drawerEl.querySelector('#'+focus);if(t)t.scrollIntoView({block:'start'})}
 }
@@ -1875,8 +1856,6 @@ function cfgSubmit(f){const k=f.dataset.cfgform;const c=S.config;
   if(k==='carr'){learnList('carr',f.querySelector('#cf-r').value.trim().toUpperCase(),CARRS)}
   if(k==='cim'){learnList('cim',f.querySelector('#cf-m').value,CIMENTS)}
   if(k==='infos'){const v=f.querySelector('#cf-in').value.trim();if(!v)return;c.infos=Array.isArray(c.infos)?c.infos:P_COMMENT.slice();if(c.infos.some(x=>x.toLowerCase()===v.toLowerCase())){toast('Cette info existe déjà');return}c.infos.push(v)}
-  if(k==='liants'){const n=f.querySelector('#cf-ln2').value.trim();if(!n){toast('Indiquez le nom du liant');return}const L=liants();if(L.some(x=>x.n.toLowerCase()===n.toLowerCase())){toast('Ce liant existe déjà');return}
-    L.push({n,cat:f.querySelector('#cf-lc2').value,ty:f.querySelector('#cf-lt2').value});liaSave(L);openConfig();render(true);setTimeout(()=>{const x=drawerEl.querySelector('#cf-ln2');if(x)x.focus();const g=drawerEl.querySelector('#cfg-liants');if(g)g.scrollIntoView({block:'nearest'})},20);return}
   if(k==='agence'){const v=f.querySelector('#cf-a').value.trim();if(!v)return;c.agence=c.agence||AG0.slice();if(!c.agence.includes(v))c.agence.push(v)}
   if(k==='liens'){const n=f.querySelector('#cf-ln').value.trim();let u=f.querySelector('#cf-lu').value.trim();const cat=f.querySelector('#cf-lc').value.trim()||'Commandes';if(!n){toast('Indiquez le nom du raccourci');return}if(u&&!/^https?:\/\//i.test(u))u='https://'+u;S.liens=(S.liens||[]).concat([{n,u,cat}]);commit();openConfig();render(true);setTimeout(()=>{const x=drawerEl.querySelector('#cf-ln');if(x)x.focus()},20);return}
   if(k==='fourn'){const v=f.querySelector('#cf-f').value.trim();if(!v)return;if(!c.fourn.includes(v))c.fourn.push(v)}
@@ -3099,11 +3078,3 @@ function boot(){
 }
 let suppressClick=false;
 if(typeof document!=='undefined'&&document.getElementById('main'))boot();
-/* Administration › Liants : catégorie, type, suppression */
-drawerEl.addEventListener('change',e=>{const t=e.target;
-  if(t.id==='cf-lc2'){const ty=drawerEl.querySelector('#cf-lt2');if(ty)ty.innerHTML='<option value="">Type…</option>'+(LIA_TY[t.value]||[]).map(x=>`<option>${esc(x)}</option>`).join('');return}
-  if(t.dataset&&t.dataset.lia!=null){const L=liants(),x=L[+t.dataset.lia];if(!x)return;if(t.dataset.f==='cat'){x.cat=t.value;if(!LIA_TY[x.cat].includes(x.ty))x.ty=''}else x.ty=t.value;
-    const top=drawerEl.querySelector('.dr-b,.drawer-b')||drawerEl;const sc=top.scrollTop;liaSave(L);openConfig();render(true);
-    setTimeout(()=>{const b=drawerEl.querySelector('.dr-b,.drawer-b')||drawerEl;b.scrollTop=sc;const r=drawerEl.querySelector(`.lia-r[data-lia-n="${CSS.escape(x.n)}"] select[data-f="${t.dataset.f}"]`);if(r)r.focus({preventScroll:true})},20)}});
-drawerEl.addEventListener('click',e=>{const b=e.target.closest('[data-lia-del]');if(!b)return;e.preventDefault();e.stopPropagation();const L=liants(),x=L[+b.dataset.liaDel];if(!x||x.fx)return;
-  confirmPop(b,'Retirer ce liant ?',x.n+' ne sera plus proposé dans les agrégats (les livraisons déjà notées restent).','Oui, retirer',()=>{L.splice(+b.dataset.liaDel,1);liaSave(L);setTimeout(()=>{openConfig();const g=drawerEl.querySelector('#cfg-liants');if(g)g.scrollIntoView({block:'nearest'})})},true)},true);
