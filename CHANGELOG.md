@@ -4,6 +4,15 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 1er décembre 2026
 
+### Réglages simplifiés (soir)
+- **Liants** : [+ Liant] et [+ Type] sur la même ligne ; dessous, deux colonnes : **Type de liant** (une case par type, chacune avec sa croix) et **Liant imposé par exposition**. Un type encore utilisé par un liant ne se supprime pas (message).
+- **Gravillons de la centrale** : texte retiré, **Dmax par défaut retiré** (le Dmax se choisit pour chaque formule). La case « Provenance (carrière) » de chaque gravillon remplace la liste « Carrières / Provenances » de l'Agence, retirée ; les semis proposent ces provenances.
+- **Consistances** : plus de valeur par défaut (aucune consistance cochée d'office) ; texte retiré.
+- Textes retirés : Camions centrale, Infos préfabriquées.
+- Textes généralisés : « la centrale » au lieu du nom de la centrale.
+- Encadrés du haut deux fois plus hauts quand la journée est vide.
+- **Erreurs** : correction d'un plantage quand on ouvrait une commande avant la fin du chargement ; le bouton devient « Copier le code d'erreur ».
+
 ### État de la formule, relié au labo
 - En cliquant sur la **formule** d'une commande : l'état se change en haut de la fenêtre (ex. « Formule faite » quand le labo ou le commercial l'a faite), et la proposition du labo s'applique d'un bouton.
 - Dans la commande, sous la formule : **Formule faite**, **En attente** (pas encore d'infos, la formule peut rester vide), **Compo · labo** (demande envoyée au labo) ou **Produit commercial · labo + commercial** (demande envoyée aux deux).

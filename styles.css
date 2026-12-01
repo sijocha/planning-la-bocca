@@ -1712,7 +1712,7 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: default; }
 #head .hb-w.hb-vide .hb-body { display: none; }
 #head .hb-w.hb-vide .hb { gap: 6px; }
 #head .hb-w.hb-vide .hb-add { border-top: 0; padding-top: 0; margin-top: auto; flex-wrap: wrap; white-space: normal; }
-#head.tout-vide { --headH: 46px; }
+#head.tout-vide { --headH: 92px; }
 #head.tout-vide .hb-w.hb-vide .hb { flex-direction: row; align-items: center; padding: 6px 10px; }
 #head.tout-vide .hb-w.hb-vide .hb-h { flex: none; }
 #head.tout-vide .hb-w.hb-vide .hb-h .chip { display: none; }
@@ -2042,3 +2042,4 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 .fst-r{height:auto!important;overflow:visible!important}
 .fst-r label{height:auto!important;display:inline-flex!important}
 .pf-fst{flex:none}
+#head.tout-vide .hb-w.hb-vide .hb{align-items:flex-start!important;padding-top:10px!important}

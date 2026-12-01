@@ -153,3 +153,9 @@
 .fxw .ctypes{display:grid;grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
 .fxw .ct-r{display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:6px;align-items:center}
 @media (max-width:640px){.fxw .ctypes{grid-auto-flow:row;grid-template-rows:none!important}}
+/* Liants : type de liant | liant imposé par exposition */
+.fxw .lia2{margin-top:10px}
+.fxw .lia2 .ctypes{display:flex!important;flex-direction:column;gap:4px;grid-template-rows:none!important}
+.fxw .lia2 .ct-r{grid-template-columns:minmax(0,1fr) 28px}
+.fxw .lia2 .ct-r .inp{height:30px}
+.fxw .lia2.two-c{grid-template-columns:minmax(180px,300px) minmax(0,1fr)}
