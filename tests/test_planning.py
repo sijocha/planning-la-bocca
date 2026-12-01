@@ -377,6 +377,28 @@ def test_selection_texte_ne_ferme_pas_le_panneau(ouvrir):
     assert pg.errs == []
 
 
+# ---------- liants : réglés dans l'Administration, choisis dans les agrégats ----------
+def test_liants_administration_et_agregats(ouvrir):
+    pg = ouvrir(w=1440, h=900); jour(pg)
+    pg.evaluate("()=>openConfig()"); pg.wait_for_timeout(300)
+    assert pg.locator("#cfg-liants .lia-fx").count() >= 1            # ciments des formules d'office
+    pg.fill("#cf-ln2", "Laitier X"); pg.select_option("#cf-lc2", "addition"); pg.select_option("#cf-lt2", "Laitier")
+    pg.click("[data-cfgform=liants] button"); pg.wait_for_timeout(300)
+    assert {"n": "Laitier X", "cat": "addition", "ty": "Laitier"} in pg.evaluate("()=>S.config.liants")
+    pg.locator('.lia-r[data-lia-n="FILLER"] select[data-f=ty]').select_option("Filler siliceux"); pg.wait_for_timeout(300)
+    assert pg.evaluate("()=>S.config.liants.find(x=>x.n==='FILLER').ty") == "Filler siliceux"
+    pg.evaluate("()=>closeDrawer()"); pg.wait_for_timeout(200)
+    pg.click("#head [data-act=cim-add]"); pg.wait_for_timeout(300)
+    G = pg.evaluate("()=>[...popEl.querySelectorAll('optgroup')].map(g=>[g.label,[...g.children].map(o=>o.textContent)])")
+    assert [g[0] for g in G] == ["Ciments", "Additions"]
+    assert "cde" in G[0][1][0]                                       # besoin du jour d'après les commandes, en premier
+    assert any("Laitier X" in o for o in G[1][1])
+    pg.select_option("#pf0", "Laitier X")
+    pg.evaluate("()=>popEl.querySelector('form').requestSubmit()"); pg.wait_for_timeout(300)
+    assert pg.evaluate("()=>day(view.date).ciments.map(c=>c.prod)") == ["Laitier X"]
+    assert pg.errs == []
+
+
 # ---------- tech labo : consulte, ajoute une info, demande ; ne modifie rien ----------
 def test_labo_ne_modifie_aucune_commande(ouvrir):
     pg = ouvrir("labo")

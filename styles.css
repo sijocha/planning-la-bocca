@@ -2021,3 +2021,14 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 .hd-grip{position:absolute;width:12px;margin-left:-6px;z-index:5;cursor:col-resize;display:grid;place-items:center;touch-action:none}
 .hd-grip span{display:block;width:4px;height:34px;border-radius:2px;background:var(--line-strong);transition:background .15s,height .15s}
 .hd-grip:hover span,.hd-grip.on span{background:var(--orange);height:50px}
+/* Administration › Liants */
+.lia-g{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.lia-r{display:grid;grid-template-columns:minmax(110px,1.2fr) auto minmax(110px,.9fr) minmax(130px,1fr) 28px;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid var(--line)}
+.lia-r b{font:600 13.5px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lia-r select{height:30px;min-width:0}
+.lia-fx{font:500 11px var(--mono);color:var(--orange);border:1px solid currentColor;border-radius:4px;padding:1px 5px;white-space:nowrap}
+.lia-r:not(:has(.lia-fx)) b{grid-column:span 2}
+.lia-v{margin:2px 0;font-size:12.5px}
+.lia-f select{height:32px}
+@media (max-width:700px){.lia-r{grid-template-columns:1fr 1fr 28px}.lia-r b{grid-column:1/-1!important}.lia-fx{grid-column:1/-1;justify-self:start}}
+@media (max-width:700px){.lia-f{flex-wrap:wrap}.lia-f #cf-ln2{flex:1 1 100%}.lia-f select{flex:1 1 40%}}

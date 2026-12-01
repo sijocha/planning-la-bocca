@@ -4,6 +4,12 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 1er décembre 2026
 
+### Liants : ciments, additions et autres liants
+- Nouvelle rubrique **Administration › Liants** : chaque liant a une **catégorie** (Ciment, Addition, Autre liant) et un **type exact** choisi dans un menu (CEM I à CEM VI, laitier, filler calcaire ou siliceux, cendres volantes, anhydrite, chaux…).
+- Les ciments du catalogue des formules y figurent d'office (repère « formulation ») ; on ajoute les autres même s'ils ne servent pas en formulation.
+- Dans les agrégats, **+ Liant** ne demande plus de taper le nom : on **choisit** dans la liste, rangée par catégorie.
+- Lien avec les commandes : à côté de chaque liant, le besoin du jour d'après les formules commandées (nombre de commandes et m³) ; le plus demandé est proposé en premier.
+
 ### Encadrés du haut : largeur réglable
 - Sur grand écran, une **tirette** entre deux encadrés (Planning camions, Journal de bord, Agrégats) : la glisser élargit l'un et rétrécit le voisin.
 - **Double-clic** sur la tirette : les trois reprennent la même largeur. Le réglage est gardé pour chaque utilisateur.
