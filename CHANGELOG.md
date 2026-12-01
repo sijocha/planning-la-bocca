@@ -15,7 +15,7 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ### Liants : un seul réglage, dans Formules
 - **Administration › Formules › Liants** : une ligne par liant, **[nom] [saisie rapide] [type] [×]**, rangée par catégorie (// Ciments, // Additions minérales, // Additifs, // Autres liants).
-- Le **type** se choisit dans un menu : **BASE, SR, SR PM, ADDITION MINERALE, ADDITIF, AUTRE LIANT**. Sous la liste, « Types du menu déroulant » permet de renommer chaque type, de changer sa catégorie ou d'en ajouter. BASE, SR et SR PM gardent leur rôle pour les expositions.
+- Le **type** se choisit dans un menu : **BASE, SR, SR PM, ADDITION MINERALE, ADDITIF, AUTRE LIANT**. Sous la liste, « Types du menu déroulant » : une case par type, sur deux colonnes ; on renomme, on ajoute (+ Type) ou on supprime (×). BASE, SR et SR PM se gardent (rôle pour les expositions) ; un type ajouté forme sa propre catégorie.
 - La rubrique séparée « Administration › Liants » est retirée ; les liants qui y étaient notés sont repris automatiquement dans Formules.
 - **Fiche commande** : la phrase sur les essais de performance (NF P 18-424/425) n'apparaît plus avec XF2, XF3, XF4.
 - **Fiche commande** : le liant de la formule se choisit dans un menu déroulant (ciments seulement).

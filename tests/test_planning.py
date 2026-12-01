@@ -394,6 +394,11 @@ def test_liants_administration_et_agregats(ouvrir):
     # type renommé sous la liste
     pg.locator("#fx-adm [data-tl='4']").fill("ADJUVANT CIMENT"); pg.locator("#fx-adm [data-tl='4']").dispatch_event("change"); pg.wait_for_timeout(300)
     assert pg.evaluate("()=>FX.types().find(t=>t.k==='adj').l") == "ADJUVANT CIMENT"
+    assert pg.locator("#fx-adm .ctypes input").count() == 6 and pg.locator("#fx-adm .ctypes [data-tg]").count() == 0   # une case par type
+    pg.click("#fxc-add-t"); pg.wait_for_timeout(300)
+    assert pg.locator("#fx-adm .ctypes input").count() == 7
+    pg.locator("#fx-adm .ctypes .ct-r:last-child .x").click(); pg.wait_for_timeout(300)
+    assert pg.locator("#fx-adm .ctypes input").count() == 6
     pg.evaluate("()=>closeDrawer()"); pg.wait_for_timeout(200)
     pg.click("#head [data-act=cim-add]"); pg.wait_for_timeout(300)
     G = pg.evaluate("()=>[...popEl.querySelectorAll('optgroup')].map(g=>[g.label,[...g.children].map(o=>o.textContent)])")
