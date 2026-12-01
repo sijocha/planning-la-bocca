@@ -530,3 +530,14 @@ def test_chronolia_mpa(ouvrir):
         r = pg.evaluate(f"()=>FX.line({q!r})")
         assert "MPa" in r and "°C" not in r, (q, r)
     assert "°C" in pg.evaluate("()=>FX.line('bag beton t20')")
+
+
+def test_option_bqa_sur_tous_les_betons(ouvrir):
+    pg = ouvrir()
+    for q, f in (("25 d20 s4 c1 bqa", "C25/30 D20 S4 XC1 · BQA"), ("agilia bqa", "Agilia · BQA"), ("cem16 bqa", "Cemexa C16 · BQA"), ("25 d20 s4 tuyau", "C25/30 D20 S4 · BQA")):
+        assert pg.evaluate(f"()=>FX.line({q!r})") == f, q
+    # pompe BQA : l'alerte « BQA requise » disparaît quand la formule porte l'option
+    pg.evaluate("()=>{const o=byId('o19');o.pompe={t:'BQA',f:'BST',bon:false};o.f='C25/30 D20 S4 XC2';view.date=o.date;render(true)}")
+    assert "BQA requise" in pg.evaluate("()=>watchItems(view.date).join(' ')")
+    pg.evaluate("()=>{byId('o19').f='C25/30 D20 S4 XC2 · BQA';render(true)}")
+    assert "BQA requise" not in pg.evaluate("()=>watchItems(view.date).join(' ')")

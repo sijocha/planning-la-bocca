@@ -10,6 +10,10 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - Le réglage « Chargement plein / réduit » par produit spécial est retiré : c'est maintenant la commande qui décide.
 - Les tours déjà chargés ne bougent pas ; une modification du m³/cam. par le commercial apparaît dans « avant → après ».
 
+### Option BQA sur tous les bétons
+- **BQA** (béton pour pompe à tuyaux) devient une option de formule disponible sur **tous les bétons**, normés et produits spéciaux (même ceux qui limitent leurs options). Saisie rapide : « bqa » ou « tuyau » → « C25/30 D20 S4 XC1 · BQA ».
+- L'alerte « BQA requise » (pompe BQA prévue mais formule sans BQA) disparaît dès que l'option est ajoutée.
+
 ### Chronolia : résistance en MPa
 - La température est remplacée par la **résistance visée** : **m20**, **m5**, **mXX** (ou « 20 MPa ») dans la saisie rapide. « chrono 6h m20 » → Chronolia 6 h · 20 MPa. Le BAG garde la température (t20 → 20 °C).
 

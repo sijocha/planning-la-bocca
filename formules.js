@@ -36,7 +36,7 @@ function reqHtml(f){const r=req(f.exp,f.dmax);if(!r)return '';const cv=coveredIn
   const ax=f.exp.filter(x=>NF[x]&&NF[x][3]);
   const incl=Object.entries(cv).filter(([c,k])=>c!=='X0').map(([c])=>c).sort((a,b)=>EXP_ALL.indexOf(a)-EXP_ALL.indexOf(b));
   return (ax.length?`<div class="rappel"><b>Entraîneur d'air</b> obligatoire pour ${esc(ax.join(', '))} : air ≥ ${r.air} %${ax.some(x=>x==='XF3'||x==='XF4')?' · granulats non gélifs (NF P 18-545)':''}. Les essais de performance (NF P 18-424/425) peuvent remplacer la teneur en air.</div>`:'')}
-const OPT_BASE=[['Retardé',['ret','retard','retarde','retardé']],['Accéléré',['acc','accel','accelere','accéléré']],['HM',['hm','hydrofuge','hydro-fuge']]];
+const OPT_BASE=[['Retardé',['ret','retard','retarde','retardé']],['Accéléré',['acc','accel','accelere','accéléré']],['HM',['hm','hydrofuge','hydro-fuge']],['BQA',['bqa','tuyau','tuyaux']]];   // BQA : béton pour pompe à tuyaux
 // options générales : retardé, accéléré, hydrofuge, puis les fibres de la centrale, puis colorant (avec sa référence)
 const optsAll=()=>OPT_BASE.concat((CFG.fibres||[]).filter(f=>f.n).map(f=>[f.n,[...new Set([norm(f.n)].concat(norm(f.k||'').split(/\s+/)).filter(Boolean))]])).concat([['Colorant',['col','colorant','colore']]]);
 
@@ -213,7 +213,7 @@ function fromParse(g){const labs=(CFG.gran||[]).map(fracLbl);const P=g.spec?prod
     cons:g.dflt.c?'':g.cons,exp:g.expDef?[]:g.exp.slice(),eqn:eqs,opts:g.opts||[],cim:g.autoPM||g.cim===baseCim()?'':g.cim,sap:''}}
 const prodOf=n=>CFG.prods.find(p=>p.n===n);
 // options générales (Retardé, Accéléré, FPP) permises pour un produit ; non renseigné = toutes
-const okOpts=P=>{const all=optsAll().map(o=>o[0]);return P&&P.go!=null?splitL(P.go).filter(o=>all.includes(o)):all};
+const okOpts=P=>{const all=optsAll().map(o=>o[0]);return P&&P.go!=null?[...new Set(splitL(P.go).filter(o=>all.includes(o)).concat(['BQA']))]:all};   // BQA possible sur tous les bétons
 // gravillons permis pour un produit (ex. Projeté : 2/6, 4/6) ; sinon ceux de la centrale
 const dListP=P=>P&&P.dm?[...new Set(splitL(P.dm).map(x=>/\//.test(x)?dOf(x):'D'+fr(+String(x).replace(/^d/i,'').replace(',','.'))).filter(Boolean))].sort((a,b)=>dNum(a)-dNum(b)):dList();
 const dDefP=P=>P&&P.dm?dListP(P)[0]:CFG.dDef;
