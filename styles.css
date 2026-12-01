@@ -2035,3 +2035,10 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 #f-fst-w .fst-r label{display:inline-flex!important;height:auto!important}
 #f-fst-w .fst-r span{display:inline-flex!important;align-items:center;min-height:30px;height:auto!important;line-height:1.2!important;white-space:normal}
 #f-fst-w>p{clear:both}
+.pf-flabo{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 8px;margin:0 0 6px;border:1px solid #5b3fa8;background:color-mix(in srgb,#5b3fa8 8%,transparent);font-size:13px}
+.pf-fst{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.pf-fst .fst-r{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+.pf-fst .fst-r span{display:inline-flex!important;align-items:center;min-height:28px;line-height:1.2!important}
+.fst-r{height:auto!important;overflow:visible!important}
+.fst-r label{height:auto!important;display:inline-flex!important}
+.pf-fst{flex:none}

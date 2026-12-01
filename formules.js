@@ -35,7 +35,7 @@ function reqHtml(f){const r=req(f.exp,f.dmax);if(!r)return '';const cv=coveredIn
   const ci=r.ci.map(c=>c==='PM'?'ciment PM':c==='sels'?'ciment SR/PM/ES si sels de déverglaçage':'ciment selon FD P 18-011 (PM/ES si sulfates)');
   const ax=f.exp.filter(x=>NF[x]&&NF[x][3]);
   const incl=Object.entries(cv).filter(([c,k])=>c!=='X0').map(([c])=>c).sort((a,b)=>EXP_ALL.indexOf(a)-EXP_ALL.indexOf(b));
-  return (ax.length?`<div class="rappel"><b>Entraîneur d'air</b> obligatoire pour ${esc(ax.join(', '))} : air ≥ ${r.air} %${ax.some(x=>x==='XF3'||x==='XF4')?' · granulats non gélifs (NF P 18-545)':''}. Les essais de performance (NF P 18-424/425) peuvent remplacer la teneur en air.</div>`:'')}
+  return (ax.length?`<div class="rappel"><b>Entraîneur d'air</b> obligatoire pour ${esc(ax.join(', '))} : air ≥ ${r.air} %${ax.some(x=>x==='XF3'||x==='XF4')?' · granulats non gélifs (NF P 18-545)':''}.</div>`:'')}
 const OPT_BASE=[['Retardé',['ret','retard','retarde','retardé']],['Accéléré',['acc','accel','accelere','accéléré']],['HM',['hm','hydrofuge','hydro-fuge']],['BQA',['bqa','tuyau','tuyaux']]];   // BQA : béton pour pompe à tuyaux
 // options générales : retardé, accéléré, hydrofuge, puis les fibres de la centrale, puis colorant (avec sa référence)
 const optsAll=()=>OPT_BASE.concat((CFG.fibres||[]).filter(f=>f.n).map(f=>[f.n,[...new Set([norm(f.n)].concat(norm(f.k||'').split(/\s+/)).filter(Boolean))]])).concat([['Colorant',['col','colorant','colore']]]);

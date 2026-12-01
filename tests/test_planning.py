@@ -348,7 +348,9 @@ def test_tirettes_largeur_encadres(ouvrir):
     a = pg.evaluate(larg)
     g = pg.locator("#head .hd-grip").first.bounding_box()
     x, y = g["x"] + g["width"] / 2, g["y"] + g["height"] / 2
-    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 150, y, steps=6); pg.mouse.up(); pg.wait_for_timeout(200)
+    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 150, y, steps=6)
+    assert pg.locator("#head .hd-grip").first.bounding_box()["x"] > g["x"] + 100   # la tirette suit la souris
+    pg.mouse.up(); pg.wait_for_timeout(200)
     b = pg.evaluate(larg)
     assert b[0] > a[0] + 100 and b[1] < a[1] - 100 and abs(b[2] - a[2]) <= 3, (a, b)
     assert pg.evaluate("()=>layoutGet().w.ech") > 1.2    # gardé pour l'utilisateur
@@ -395,7 +397,7 @@ def test_liants_administration_et_agregats(ouvrir):
     pg.evaluate("()=>closeDrawer()"); pg.wait_for_timeout(200)
     pg.click("#head [data-act=cim-add]"); pg.wait_for_timeout(300)
     G = pg.evaluate("()=>[...popEl.querySelectorAll('optgroup')].map(g=>[g.label,[...g.children].map(o=>o.textContent)])")
-    assert G[0][0] == "Ciments" and "cde" in G[0][1][0]
+    assert G[0][0] == "Ciments" and all("cde" not in o for g in G for o in g[1])   # que les liants
     assert any(g[0] == "Additions minérales" and "LAITIER X" in g[1] for g in G)
     pg.select_option("#pf0", "LAITIER X")
     pg.evaluate("()=>popEl.querySelector('form').requestSubmit()"); pg.wait_for_timeout(300)
@@ -419,6 +421,19 @@ def test_etat_formule_et_demandes(ouvrir):
     # en attente : formule vide acceptée
     pg.evaluate("()=>openOrderForm()"); pg.wait_for_timeout(500)
     assert pg.evaluate("()=>document.querySelector('input[name=f-fst]:checked').value") == "ok"
+    assert pg.errs == []
+
+
+def test_etat_formule_depuis_la_formule(ouvrir):
+    pg = ouvrir(w=1440, h=900); jour(pg)
+    oid = pg.evaluate("()=>{const o=S.orders.find(o=>o.date===view.date&&o.kind==='cmd');o.fst='compo';o.fLabo={f:'C25/30 D20 S4 XC1',by:'LABO'};render(true);return o.id}")
+    pg.click(f"#row-{oid} [data-act=formule]"); pg.wait_for_timeout(400)
+    assert pg.locator("#pop .pf-flabo [data-pa=flabo]").count() == 1      # proposition du labo, à appliquer
+    pg.locator("#pop input[name=pf-fst][value=ok]").check(force=True)
+    pg.click("#pop form.pf-fx button[type=submit]", force=True); pg.wait_for_timeout(300)
+    if not pg.evaluate("()=>popEl.hidden"):
+        pg.click("#pop .btn.primary, #pop [data-pa=ok]", force=True); pg.wait_for_timeout(300)
+    assert pg.evaluate(f"()=>byId('{oid}').fst") == "ok"
     assert pg.errs == []
 
 

@@ -5,6 +5,7 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 ## 1er décembre 2026
 
 ### État de la formule, relié au labo
+- En cliquant sur la **formule** d'une commande : l'état se change en haut de la fenêtre (ex. « Formule faite » quand le labo ou le commercial l'a faite), et la proposition du labo s'applique d'un bouton.
 - Dans la commande, sous la formule : **Formule faite**, **En attente** (pas encore d'infos, la formule peut rester vide), **Compo · labo** (demande envoyée au labo) ou **Produit commercial · labo + commercial** (demande envoyée aux deux).
 - Sur la ligne, un repère **EN ATTENTE**, **COMPO LABO** ou **PRODUIT À CRÉER** à côté de la formule ; clic pour changer l'état. Le labo clique pour proposer la formule ; une fois appliquée, la formule passe en « faite » et les demandes sont closes.
 - Ces commandes figurent dans « À surveiller » et sur l'impression.
@@ -16,11 +17,13 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - **Administration › Formules › Liants** : une ligne par liant, **[nom] [saisie rapide] [type] [×]**, rangée par catégorie (// Ciments, // Additions minérales, // Additifs, // Autres liants).
 - Le **type** se choisit dans un menu : **BASE, SR, SR PM, ADDITION MINERALE, ADDITIF, AUTRE LIANT**. Sous la liste, « Types du menu déroulant » permet de renommer chaque type, de changer sa catégorie ou d'en ajouter. BASE, SR et SR PM gardent leur rôle pour les expositions.
 - La rubrique séparée « Administration › Liants » est retirée ; les liants qui y étaient notés sont repris automatiquement dans Formules.
+- **Fiche commande** : la phrase sur les essais de performance (NF P 18-424/425) n'apparaît plus avec XF2, XF3, XF4.
 - **Fiche commande** : le liant de la formule se choisit dans un menu déroulant (ciments seulement).
-- **Agrégats** : **+ Liant** se choisit dans la liste, rangée par catégorie, avec le besoin du jour d'après les commandes (nombre de commandes et m³).
+- **Agrégats** : **+ Liant** se choisit dans la liste, rangée par catégorie (seulement les noms des liants ; le plus demandé par les commandes du jour est proposé en premier).
 
 ### Encadrés du haut : largeur réglable
 - Sur grand écran, une **tirette** entre deux encadrés (Planning camions, Journal de bord, Agrégats) : la glisser élargit l'un et rétrécit le voisin.
+- La tirette suit la souris pendant le glissement.
 - **Double-clic** sur la tirette : les trois reprennent la même largeur. Le réglage est gardé pour chaque utilisateur.
 
 ### Sélection de texte : les panneaux ne se ferment plus
