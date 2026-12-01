@@ -1816,7 +1816,7 @@ async function errLoadImpl(){const box=document.getElementById('err-box');if(!bo
     <div class="err-a"><button type="button" class="btn sm" id="err-copy">Copier le code d'erreur</button><button type="button" class="btn sm" id="err-clear">Tout effacer</button></div>`;
   const c=box.querySelector('#err-copy');if(c)c.onclick=()=>{const t=[...g.values()].map(x=>`${x.n}× ${x.msg}\n  ${[...x.v].join(', ')} · ${x.ex.vue||''} · ${x.ex.appareil||''}\n  ${x.ex.src||''}\n${(x.ex.pile||'').split('\n').slice(0,6).map(l=>'    '+l).join('\n')}`).join('\n\n');
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copié : collez-le dans la conversation avec Claude'),()=>toast('Copie impossible'))};
-  const k=box.querySelector('#err-clear');if(k)k.onclick=()=>confirmPop(k,'Effacer toutes les erreurs ?','Elles ne seront plus visibles ici.','Oui, effacer',async()=>{const {error}=await SB.from('erreurs').delete().gt('id',0);toast(error?'Non effacé : '+error.message:'Erreurs effacées');errLoad()});
+  const k=box.querySelector('#err-clear');if(k)k.onclick=e=>{e.stopPropagation();confirmPop(k,'Effacer toutes les erreurs ?','Elles ne seront plus visibles ici.','Oui, effacer',async()=>{const {error}=await SB.from('erreurs').delete().gt('id',0);toast(error?'Non effacé : '+error.message:'Erreurs effacées');errLoad()})};
 }
 async function accesLoad(){const box=document.getElementById('acces-box');if(!box)return;
   const [a,p]=await Promise.all([SB.from('autorisations').select('email,nom,role,actif,cree_le').order('nom'),SB.from('profils').select('email,cree_le')]);

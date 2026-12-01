@@ -340,6 +340,16 @@ def test_encadres_du_haut(ouvrir):
 
 
 # ---------- tirettes : régler la largeur de chaque encadré du haut ----------
+def test_effacer_erreurs_garde_la_confirmation(ouvrir):
+    pg = ouvrir(w=1440, h=900); jour(pg)
+    pg.evaluate("""()=>{ME={email:'a@x',nom:'A',role:'admin',actif:true};const q={select:()=>q,gte:()=>q,order:()=>q,limit:async()=>({data:[{at:new Date().toISOString(),msg:'TypeError: x',nom:'A',n:1}],error:null}),delete:()=>({gt:async()=>({error:null})})};SB={from:()=>q,rpc:async()=>({data:null})};openConfig();if(!document.getElementById('err-box')){const b=document.createElement('div');b.id='err-box';drawerEl.querySelector('.dr-body,.drawer-b,section,div').appendChild(b)}errLoad()}""")
+    pg.wait_for_timeout(600)
+    assert pg.locator("#err-clear").count() == 1
+    pg.locator("#err-clear").scroll_into_view_if_needed(); pg.click("#err-clear"); pg.wait_for_timeout(300)
+    assert not pg.evaluate("()=>popEl.hidden")            # la confirmation reste ouverte
+    assert pg.errs == []
+
+
 def test_glisser_encadre_apres_tirette(ouvrir):
     pg = ouvrir(w=1920, h=900); jour(pg)
     # largeurs réglées puis déplacement d'un encadré : pas de plantage
