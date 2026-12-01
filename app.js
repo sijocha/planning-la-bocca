@@ -329,14 +329,14 @@ function headHTML(iso){
       <div class="hb-add"><button class="chip add" data-act="ech-add" data-v="Renfort" data-court="+ Renf.">+ Renfort</button><button class="chip add" data-act="ech-add" data-v="Détachement" data-court="+ Détach.">+ Détachement</button><button class="chip add" data-act="ech-add" data-v="Camion absent" data-court="+ Absent">+ Absent</button></div>
     </div></div>
     <div class="hb-w ${vVie?'hb-vide':''}" data-box="vie"><div class="hb" data-act="hb">
-      <div class="hb-h"><span class="lbl" title="Rester appuyé sur le bord ou le titre pour déplacer">// Journal de bord</span>${etChip}</div>
-      <div class="hb-body">${pannesLine}
+      <div class="hb-h"><span class="lbl" title="Rester appuyé sur le bord ou le titre pour déplacer">// Journal de bord</span></div>
+      <div class="hb-body">${etChip?`<div class="chips et-l">${etChip}</div>`:''}${pannesLine}
       ${dd.presents.length?`<div class="chips">${dd.presents.map((p,i)=>`<span class="chip ${p.rempl?'warn':''}" title="${p.rempl?'Remplaçant':'Centraliste'}"><b>${esc(p.n)}</b><small>${esc(p.pl)}${p.rempl?' · remplaçant':''}</small>${role()==='centraliste'?chipX('pres-x',i,p.n):''}</span>`).join('')}</div>`:''}
       ${dd.passation.length?`<div class="chips">${dd.passation.map((p,i)=>`<button class="chip ${p.on?'on':''}" data-act="pass" data-i="${i}" title="Posé par ${esc(p.by||'?')} · clic : fait / à faire">${esc(p.t)}<small>${esc(p.by||'')}</small><span class="x" data-act="pass-x" data-i="${i}" role="button" aria-label="Retirer">×</span></button>`).join('')}</div>`:''}
       ${dd.events.length||dd.labo.length?`<div class="chips">${dd.events.map((e,i)=>`<span class="chip ${e.k==='prod'?'prod':'dash'}">${e.h?`<b>${esc(hm(e.h))}</b> `:''}${esc(e.t)}${chipX('ev-x',i,e.t)}</span>`).join('')}${dd.labo.map((l,i)=>`<span class="chip ok">Labo ${esc(hm(l.h))} · ${esc(l.t)}${chipX('labo-x',i,l.t)}</span>`).join('')}</div>`:''}
       ${!dd.presents.length&&!dd.passation.length&&!dd.events.length&&!dd.labo.length?'<span class="muted">Rien de noté.</span>':''}
       </div>
-      <div class="hb-add">${role()==='centraliste'?'<button class="chip add" data-act="pres-add">+ Présent</button>':''}<button class="chip add" data-act="pass-add">+ Passation</button><button class="chip add" data-act="ev-add">+ Événement</button><button class="chip add" data-act="prod-chg">+ Changement produit</button><button class="chip add" data-act="labo-add">+ RDV labo</button></div>
+      <div class="hb-add">${role()==='centraliste'?'<button class="chip add" data-act="pres-add" data-court="+ Prés.">+ Présent</button>':''}<button class="chip add" data-act="pass-add" data-court="+ Pass.">+ Passation</button><button class="chip add" data-act="ev-add" data-court="+ Évén.">+ Événement</button><button class="chip add" data-act="prod-chg" data-court="+ Prod.">+ Changement produit</button><button class="chip add" data-act="labo-add" data-court="+ Labo">+ RDV labo</button></div>
     </div></div>
     <div class="hb-w agg ${vAgg?'hb-vide':''}" data-box="agg"><div class="hb" data-act="hb" data-day="${iso}">
       <div class="hb-h"><span class="lbl" title="Rester appuyé sur le bord ou le titre pour déplacer">// Agrégats · ciments</span></div>
@@ -874,7 +874,7 @@ function aideMontrer(t){const r=AIDE_CIBLES.find(([,...ts])=>ts.includes(t));if(
     setTimeout(place,350);const fin=()=>{el.classList.remove('aide-spot');tip.remove();removeEventListener('scroll',place,true)};addEventListener('scroll',place,true);setTimeout(fin,4500)},80)}
 function liensHTML(){
   const L=S.liens||[];const cats=[...new Set(L.map(l=>l.cat))];
-  return `<div class="sec-h"><h2>Raccourcis</h2><p>Les sites et formulaires de la centrale à portée de clic, utiles pour un remplaçant.</p>${role()==='centraliste'?'<button class="btn sm" data-act="liens-cfg">Modifier dans les réglages</button>':''}</div>
+  return `<div class="sec-h lk-h"><h2>Raccourcis</h2><p>Les sites et formulaires de la centrale à portée de clic, utiles pour un remplaçant.</p>${role()==='centraliste'?'<button class="btn sm" data-act="liens-cfg">Modifier dans les réglages</button>':''}</div>
   <div class="aide lk-list">${cats.map(c=>`<section class="aide-g"><h3>${esc(c)}</h3>${L.map((l,i)=>{if(l.cat!==c)return '';let host='';try{host=l.u?new URL(l.u).hostname.replace(/^www\./,''):''}catch(_){}
       return l.u?`<a class="lk-r" href="${esc(l.u)}" target="_blank" rel="noopener"><span>${esc(l.n)}</span><small>${esc(host)}</small><i aria-hidden="true">↗</i></a>`:`<div class="lk-r nourl"><span>${esc(l.n)}</span><small>lien à renseigner${role()==='centraliste'?' dans les réglages':''}</small></div>`}).join('')}</section>`).join('')||'<p class="muted">Aucun raccourci pour l\'instant.</p>'}</div>`;
 }

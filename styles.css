@@ -2043,3 +2043,18 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 .fst-r label{height:auto!important;display:inline-flex!important}
 .pf-fst{flex:none}
 #head.tout-vide .hb-w.hb-vide .hb{align-items:flex-start!important;padding-top:10px!important}
+/* Journal de bord : boutons d'ajout en haut à droite (comme camions et agrégats), état de la centrale sous le titre */
+#head .hb-w[data-box="vie"] .hb-add{position:absolute!important;top:5px;right:8px;border-top:0;padding:0;margin:0!important;background:none;flex-wrap:nowrap!important;gap:4px;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important;max-width:none}
+#head .hb-w[data-box="vie"] .hb-add .chip{height:20px;font-size:12px;padding:0 6px}
+#head .hb-w[data-box="vie"] .hb-h{padding-right:440px;min-width:0}
+#head .hb-w[data-box="vie"] .et-l{margin:0 0 2px}
+@container (max-width:760px){#head .hb-w[data-box="vie"] .hb-add{gap:3px}#head .hb-w[data-box="vie"] .hb-add .chip{font-size:0;padding:0 4px}#head .hb-w[data-box="vie"] .hb-add .chip::before{content:attr(data-court);font-size:11px}#head .hb-w[data-box="vie"] .hb-h{padding-right:285px}}
+/* Raccourcis : bouton aligné à droite des cases */
+.sec-h.lk-h{max-width:880px}
+.sec-h.lk-h .btn{margin-left:auto}
+/* journée vide : titres lisibles, boutons d'ajout entiers */
+#head.tout-vide .hb-w.hb-vide .hb-h{flex:1 1 auto!important;min-width:0}
+#head.tout-vide .hb-w.hb-vide[data-box="ech"] .hb-add,#head.tout-vide .hb-w.hb-vide[data-box="agg"] .hb-add{overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important;margin:0!important}
+.sec-h.lk-h{flex-wrap:nowrap;align-items:center}
+.sec-h.lk-h h2{flex:none}.sec-h.lk-h p{flex:1 1 auto;min-width:0}.sec-h.lk-h .btn{flex:none}
+@media (max-width:640px){.sec-h.lk-h{flex-wrap:wrap}}

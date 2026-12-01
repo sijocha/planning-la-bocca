@@ -11,6 +11,8 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - Textes retirés : Camions centrale, Infos préfabriquées.
 - Textes généralisés : « la centrale » au lieu du nom de la centrale.
 - Encadrés du haut deux fois plus hauts quand la journée est vide.
+- **Journal de bord** : boutons d'ajout en haut à droite, comme Planning camions et Agrégats ; l'état de la centrale (Ouverte, panne…) passe sous le titre.
+- **Raccourcis** : le bouton « Modifier dans les réglages » est aligné à droite des cases.
 - **Erreurs** : correction d'un plantage quand on ouvrait une commande avant la fin du chargement ; le bouton devient « Copier le code d'erreur ».
 
 ### État de la formule, relié au labo
