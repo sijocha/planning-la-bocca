@@ -2056,3 +2056,6 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 .sec-h.lk-h{flex-wrap:nowrap;align-items:center}
 .sec-h.lk-h h2{flex:none}.sec-h.lk-h p{flex:1 1 auto;min-width:0}.sec-h.lk-h .btn{flex:none}
 @media (max-width:640px){.sec-h.lk-h{flex-wrap:wrap}}
+#head .sl.fit .s-t.old{display:inline-flex!important}
+#head .sl.fit .s-more{display:none!important}
+#drawer.re .scrim,#drawer.re .drawer{animation:none!important}

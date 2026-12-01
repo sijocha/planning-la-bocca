@@ -4,6 +4,12 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 1er décembre 2026
 
+### Fenêtres plus stables
+- **Administration** : après un ajout ou une modification, le panneau se met à jour sur place, sans rejouer son animation d'ouverture ni remonter en haut (plus d'effet de « rechargement »). Dans Formules, la case active et la position sont gardées.
+- Sélectionner du texte ne ferme plus le menu « Plus » sur téléphone, ni les résultats de recherche.
+- **Formules › Expositions** : la case « Couvertures supplémentaires » est retirée ; les couvertures suivent le tableau NA.F.1.
+- **Agrégats** : les tours déjà reçus d'une semi restent affichés tant qu'il y a la place sur la ligne ; le « +N » n'apparaît que si elle est pleine.
+
 ### Fiabilité
 - **Camions et pompes** sur une ligne de commande : la case ne s'agrandit plus en relief au survol ; si le texte est coupé (…), il s'affiche en entier dans la bulle d'aide.
 - **Erreurs** : « Tout effacer » ouvre bien sa confirmation (elle se refermait aussitôt).

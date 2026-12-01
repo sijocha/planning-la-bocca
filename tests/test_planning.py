@@ -350,6 +350,27 @@ def test_effacer_erreurs_garde_la_confirmation(ouvrir):
     assert pg.errs == []
 
 
+def test_administration_mise_a_jour_sans_rechargement(ouvrir):
+    pg = ouvrir(w=1440, h=900); jour(pg)
+    pg.evaluate("()=>openConfig()"); pg.wait_for_timeout(500)
+    avant = pg.evaluate("()=>{const d=document.querySelector('#drawer .drawer');d.scrollTop=400;return d.scrollTop}"); pg.wait_for_timeout(100)
+    pg.evaluate("()=>openConfig()"); pg.wait_for_timeout(100)
+    r = pg.evaluate("()=>{const d=document.querySelector('#drawer .drawer');return [d.scrollTop,getComputedStyle(d).animationName,drawerEl.classList.contains('re')]}")
+    assert avant > 300 and abs(r[0] - avant) <= 40 and r[1] == "none" and r[2]          # même position, pas de nouvelle animation
+    pg.evaluate("()=>closeDrawer()"); pg.evaluate("()=>openConfig()"); pg.wait_for_timeout(50)
+    assert not pg.evaluate("()=>drawerEl.classList.contains('re')")   # vraie ouverture : animation normale
+    assert pg.errs == []
+
+
+def test_semi_tours_recus_visibles_si_place(ouvrir):
+    for w, fit in ((1920, True), (1100, True)):
+        pg = ouvrir(w=w, h=900); jour(pg)
+        pg.evaluate("()=>{const d=day(view.date);d.semis=[{nom:'Semi 1',h:'07:00',tours:[{prod:'0/4L',carr:'CALLAS',s:1},{prod:'0/4L',carr:'CALLAS',s:1},{prod:'6/20',carr:'CALLAS',s:0}]}];render(true)}"); pg.wait_for_timeout(300)
+        assert pg.evaluate("()=>[...document.querySelectorAll('#head .sl:not(.cim) .s-t')].filter(x=>x.offsetParent).length") == 3
+        assert pg.locator("#head .sl:not(.cim) .s-more").evaluate("e=>getComputedStyle(e).display") == "none"
+        assert pg.errs == []
+
+
 def test_glisser_encadre_apres_tirette(ouvrir):
     pg = ouvrir(w=1920, h=900); jour(pg)
     # largeurs réglées puis déplacement d'un encadré : pas de plantage

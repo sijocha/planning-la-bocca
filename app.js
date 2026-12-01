@@ -253,7 +253,10 @@ function applyLayout(L){const hd=document.getElementById('head'),m=document.getE
   hd.classList.toggle('tout-vide',tout);
   const wide=innerWidth>HEAD_2L;hd.style.gridTemplateColumns=wide?L.order.map(k=>`minmax(0,${L.w[k]}fr)`).join(' '):'';   // largeurs réglées par les tirettes (égales par défaut)
   hd.querySelectorAll('.hb-w[data-box]').forEach(w=>{w.style.order=L.order.indexOf(w.dataset.box)});
-  hdGrips(hd,L,wide&&!hd.hidden&&!hd.classList.contains('tout-vide'))}
+  hdGrips(hd,L,wide&&!hd.hidden&&!hd.classList.contains('tout-vide'));semiFit()}
+// agrégats : les tours déjà reçus restent visibles tant qu'il y a la place sur la ligne (sinon « +N »)
+function semiFit(){document.querySelectorAll('#head .hb-w[data-box="agg"] .sl').forEach(sl=>{const ts=sl.querySelector('.s-ts');if(!ts||!ts.querySelector('.s-t.old'))return;
+  sl.classList.add('fit');const ok=ts.scrollWidth<=ts.clientWidth+1&&ts.scrollHeight<=ts.clientHeight+1;if(!ok)sl.classList.remove('fit')})}
 // tirettes entre les encadrés : glisser pour élargir l'un et rétrécir le voisin ; double-clic = largeurs égales
 function hdGrips(hd,L,on){hd.querySelectorAll('.hd-grip').forEach(g=>g.remove());if(!on)return;
   const W=L.order.map(k=>hd.querySelector(`.hb-w[data-box="${k}"]`));if(W.some(x=>!x))return;const hr=hd.getBoundingClientRect();
@@ -1114,7 +1117,7 @@ function navMore(el){
     <button class="sheet-me" data-me="1"><i class="sheet-av">${esc(String(who||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</i><span><b>${esc(who||'Mon compte')}</b><small>${esc(ROLE_NOM[(ME&&ME.role)||'']||'')} · compte et réglages</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="sheet-list" ${navRest.length?'':'hidden'}>${navRest.map(([k,l])=>`<button class="sheet-it ${k===view.tab?'on':''}" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${NAV_IC[k]||''}</svg><span>${esc(l)}</span>${k==='chat'&&nChat?`<i class="n">${nChat}</i>`:''}<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div></div>`;
   document.body.appendChild(sc);el.classList.add('open');
-  sc.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-me]')){closeSheet();setTimeout(()=>{settingsPop(el);popEl.classList.add('as-sheet','sheet-scroll');popEl.insertAdjacentHTML('afterbegin','<div class="sheet-grab" role="button" aria-label="Fermer"></div>');popEl.scrollTop=0;document.documentElement.classList.add('sheet-open');if(!popEl._drag){popEl._drag=1;sheetDrag(popEl,popEl,closePop,()=>popEl.classList.contains('as-sheet'))}popEl.querySelector('.sheet-grab').onclick=()=>closePop()},200);return}const it=e.target.closest('.sheet-it');if(it){const v=it.dataset.v;closeSheet();setTimeout(()=>act(v==='chat'?'chat':'tab',{dataset:{v}},null,{}),60);return}if(e.target===sc)closeSheet()});
+  sc.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-me]')){closeSheet();setTimeout(()=>{settingsPop(el);popEl.classList.add('as-sheet','sheet-scroll');popEl.insertAdjacentHTML('afterbegin','<div class="sheet-grab" role="button" aria-label="Fermer"></div>');popEl.scrollTop=0;document.documentElement.classList.add('sheet-open');if(!popEl._drag){popEl._drag=1;sheetDrag(popEl,popEl,closePop,()=>popEl.classList.contains('as-sheet'))}popEl.querySelector('.sheet-grab').onclick=()=>closePop()},200);return}const it=e.target.closest('.sheet-it');if(it){const v=it.dataset.v;closeSheet();setTimeout(()=>act(v==='chat'?'chat':'tab',{dataset:{v}},null,{}),60);return}if(e.target===sc&&downT===sc)closeSheet()});
   // glisser vers le bas pour fermer (sans déclencher l'actualisation de la page)
   const sh=sc.querySelector('.sheet');sheetDrag(sh,sh,closeSheet);
   sc.addEventListener('touchmove',e=>{if(e.target===sc)e.preventDefault()},{passive:false});
@@ -1188,6 +1191,10 @@ function renderChrome(){
    Popover générique
    ===================================================================== */
 const popEl=document.getElementById('pop'),drawerEl=document.getElementById('drawer');
+/* panneau déjà ouvert qu'on remet à jour (Administration après un ajout…) : pas de nouvelle animation d'ouverture, même position de défilement */
+{const ih=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+ Object.defineProperty(drawerEl,'innerHTML',{configurable:true,get(){return ih.get.call(this)},set(h){const re=!this.hidden&&!!h;const old=re&&this.querySelector('.drawer');const st=old?old.scrollTop:0,lab=old&&old.getAttribute('aria-label');
+   this.classList.toggle('re',re);ih.set.call(this,h);if(old){const n=this.querySelector('.drawer');if(n&&n.getAttribute('aria-label')===lab)n.scrollTop=st}}})}
 let popH={},popAnchor=null;
 function openPop(anchor,html,handlers){
   document.querySelectorAll('.hb.pop-hold').forEach(h=>h.classList.remove('open','pop-hold'));{const hb=anchor&&anchor.closest&&anchor.closest('.hb');if(hb)hb.classList.add('open','pop-hold')}
@@ -3014,7 +3021,7 @@ function boot(){
     if(pa&&popEl.contains(pa)&&pa.tagName!=='FORM'){e.preventDefault();runPop(pa);return}
     if(!popEl.hidden&&!popEl.contains(e.target)){if(downInPop){downInPop=false;return}closePop()}
     if(popEl.contains(e.target))return;
-    const qres=document.getElementById('qres');if(!qres.hidden&&!e.target.closest('.search'))qres.hidden=true;
+    const qres=document.getElementById('qres');if(!qres.hidden&&!e.target.closest('.search')&&!(downT&&downT.closest&&downT.closest('.search')))qres.hidden=true;
     const cf=e.target.closest('[data-cfg]');if(cf){cfgAction(cf);return}
     const a=e.target.closest('[data-act]');if(!a)return;
     const ac=a.dataset.act;
