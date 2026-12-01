@@ -4,76 +4,41 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 1er décembre 2026
 
-### Fenêtres plus stables
-- **Administration** : après un ajout ou une modification, le panneau se met à jour sur place, sans rejouer son animation d'ouverture ni remonter en haut (plus d'effet de « rechargement »). Dans Formules, la case active et la position sont gardées.
-- Sélectionner du texte ne ferme plus le menu « Plus » sur téléphone, ni les résultats de recherche.
-- **Formules › Expositions** : la case « Couvertures supplémentaires » est retirée ; les couvertures suivent le tableau NA.F.1.
-- **Agrégats** : les tours déjà reçus d'une semi restent affichés tant qu'il y a la place sur la ligne ; le « +N » n'apparaît que si elle est pleine.
+### Commandes
+- **Reporter au…** (menu ⋯ d'une commande, puis le jour) :
+  - rien de chargé : **toute la commande** passe au jour choisi, même heure ;
+  - des tours déjà chargés : ils restent sur leur jour, et **la suite** devient une commande le jour choisi.
+  - **Pompe** : on confirme que la même pompe et le même fournisseur sont réservés pour le nouveau jour ; sinon la pompe repasse « à réserver » et l'alerte « Pompe à réserver » s'affiche.
+  - Jour fermé, clôturé ou week-end sans journée : avertissement avant de reporter. Ouvert au centraliste et au commercial (report à valider par le centraliste, comme une modification) ; une ligne est notée au journal.
+- **État de la formule** (sous la formule, et en haut de la fenêtre Formule) : **Formule faite**, **En attente** (pas encore d'infos, la formule peut rester vide), **Compo · labo** (demande au labo) ou **Produit commercial · labo + commercial** (demande aux deux). Repère **EN ATTENTE**, **COMPO LABO** ou **PRODUIT À CRÉER** sur la ligne ; le labo propose la formule, qui s'applique d'un bouton et ferme les demandes. Ces commandes figurent dans « À surveiller » et sur l'impression.
+- **m³/cam.** à droite du [+] dans la quantité, pour tous les bétons : cubage chargé par camion pour cette commande (vide = automatique). Remplace le réglage « chargement plein / réduit » par produit spécial.
+- **Formules** : option **BQA** (pompe à tuyaux) sur tous les bétons ; **Chronolia** en résistance (m20, m5 → 20 MPa) au lieu de la température ; le liant se choisit dans un menu déroulant ; la phrase sur les essais NF P 18-424/425 n'apparaît plus avec XF2, XF3, XF4 ; plus de Dmax ni de consistance cochés d'office.
+- **Infos préfabriquées** réglables dans l'Administration (retirer, ajouter, revenir à la liste d'origine) ; toutes sont proposées à la saisie.
 
-### Fiabilité
-- **Camions et pompes** sur une ligne de commande : la case ne s'agrandit plus en relief au survol ; si le texte est coupé (…), il s'affiche en entier dans la bulle d'aide.
-- **Erreurs** : « Tout effacer » ouvre bien sa confirmation (elle se refermait aussitôt).
-- Correction d'un plantage en déplaçant un encadré du haut après avoir réglé sa largeur avec la tirette.
-- Mise en ligne : une pause et une seconde tentative automatiques quand GitHub ne trouve pas le paquet du site (incident passager vu deux fois).
+### Planning
+- **Encadrés du haut** : une **tirette** entre deux encadrés règle leur largeur (elle suit la souris ; double-clic : largeurs égales ; gardé pour chaque utilisateur). Deux fois plus hauts quand la journée est vide.
+- **Journal de bord** : boutons d'ajout en haut à droite comme les deux autres encadrés ; l'état de la centrale passe sous le titre.
+- **Agrégats** : **+ Liant** se choisit dans la liste rangée par catégorie (le plus demandé du jour en premier) ; les tours déjà reçus restent affichés tant qu'il y a la place (« +N » seulement si la ligne est pleine).
+- **Camions et pompes** sur une ligne : plus de case agrandie au survol ; texte complet dans la bulle d'aide s'il est coupé.
+- **Raccourcis** : bouton « Modifier dans les réglages » aligné à droite ; **Adjuvants** : texte d'introduction retiré.
 
-### Liants plus lisibles
-- **Type de liant** en colonne à gauche, avec les mêmes boutons × que les autres réglages ; les liants (// Ciments, // Additions minérales, // Additifs, // Autres liants) à droite, en lignes plus serrées.
-- **Liant imposé par exposition** : sur toute la largeur, en 3 lignes ; chaque case propose « — », « PM » ou « SR PM ».
+### Administration
+- **Liants** (Formules › Liants) : un seul réglage. À gauche, **Type de liant** (BASE, SR, SR PM, ADDITION MINERALE, ADDITIF, AUTRE LIANT : on renomme, ajoute, supprime) ; à droite, une ligne par liant **[nom] [saisie rapide] [type] [×]**, rangée par catégorie (// Ciments, // Additions minérales, // Additifs, // Autres liants) ; dessous, **Liant imposé par exposition** sur 3 lignes (—, PM, SR PM). Les liants notés ailleurs auparavant sont repris automatiquement.
+- **Gravillons** : une case **Provenance (carrière)** par gravillon remplace la liste « Carrières / Provenances » de l'Agence ; les semis proposent ces provenances. « Dmax par défaut » retiré.
+- **Expositions** : « Couvertures supplémentaires » retirée, les couvertures suivent le tableau NA.F.1.
+- Textes d'explication retirés (camions, gravillons, consistances, infos) ; « la centrale » au lieu du nom de la centrale dans les textes.
+- **Erreurs** : bouton « Copier le code d'erreur » ; « Tout effacer » garde sa confirmation ouverte.
+
+### Stabilité
+- Sélectionner du texte ne ferme plus aucune fenêtre (Administration, fiche commande, menu « Plus » sur téléphone, résultats de recherche) ; un vrai clic sur le fond la ferme toujours.
+- L'Administration se met à jour sur place après un ajout ou une modification, sans rejouer son ouverture ni remonter en haut (fin de l'effet de « rechargement »).
+- Corrections de plantages : commande ouverte avant la fin du chargement ; encadré déplacé après réglage de sa largeur.
+- **Mise en ligne** : pause et seconde tentative automatiques quand GitHub ne trouve pas le paquet du site.
 
 ### Nettoyage
-- **Adjuvants** : texte d'introduction retiré.
-- **Code** : fonctions, réglages et styles qui ne servaient plus retirés (anciens écrans, anciennes listes, blocs désactivés). Aucun changement visible.
-- **Supabase** : nouveau script **18_nettoyage.sql**. Il retire les tables du premier schéma (clients, chantiers, formules, camions, commandes, tours, planning camions, journal, opérateurs), vides et jamais utilisées depuis que tout passe par « documents », ainsi que leurs fonctions ; il resserre deux réglages signalés par Supabase. Il s'arrête de lui-même si une de ces tables contenait une ligne. L'Administration le signale tant qu'il n'est pas passé.
-- **GitHub** : README à jour (tables réellement utilisées, script 18) ; le mode d'emploi de l'Administration suit les nouveaux réglages.
-
-### Réglages simplifiés (soir)
-- **Liants** : [+ Liant] et [+ Type] sur la même ligne ; dessous, deux colonnes : **Type de liant** (une case par type, chacune avec sa croix) et **Liant imposé par exposition**. Un type encore utilisé par un liant ne se supprime pas (message).
-- **Gravillons de la centrale** : texte retiré, **Dmax par défaut retiré** (le Dmax se choisit pour chaque formule). La case « Provenance (carrière) » de chaque gravillon remplace la liste « Carrières / Provenances » de l'Agence, retirée ; les semis proposent ces provenances.
-- **Consistances** : plus de valeur par défaut (aucune consistance cochée d'office) ; texte retiré.
-- Textes retirés : Camions centrale, Infos préfabriquées.
-- Textes généralisés : « la centrale » au lieu du nom de la centrale.
-- Encadrés du haut deux fois plus hauts quand la journée est vide.
-- **Journal de bord** : boutons d'ajout en haut à droite, comme Planning camions et Agrégats ; l'état de la centrale (Ouverte, panne…) passe sous le titre.
-- **Raccourcis** : le bouton « Modifier dans les réglages » est aligné à droite des cases.
-- **Erreurs** : correction d'un plantage quand on ouvrait une commande avant la fin du chargement ; le bouton devient « Copier le code d'erreur ».
-
-### État de la formule, relié au labo
-- En cliquant sur la **formule** d'une commande : l'état se change en haut de la fenêtre (ex. « Formule faite » quand le labo ou le commercial l'a faite), et la proposition du labo s'applique d'un bouton.
-- Dans la commande, sous la formule : **Formule faite**, **En attente** (pas encore d'infos, la formule peut rester vide), **Compo · labo** (demande envoyée au labo) ou **Produit commercial · labo + commercial** (demande envoyée aux deux).
-- Sur la ligne, un repère **EN ATTENTE**, **COMPO LABO** ou **PRODUIT À CRÉER** à côté de la formule ; clic pour changer l'état. Le labo clique pour proposer la formule ; une fois appliquée, la formule passe en « faite » et les demandes sont closes.
-- Ces commandes figurent dans « À surveiller » et sur l'impression.
-
-### Infos préfabriquées dans l'Administration
-- Nouvelle rubrique **Administration › Infos préfabriquées** : retirer celles qui ne servent pas, ajouter les vôtres, ou revenir à la liste d'origine. Toutes sont proposées à la saisie de la commande.
-
-### Liants : un seul réglage, dans Formules
-- **Administration › Formules › Liants** : une ligne par liant, **[nom] [saisie rapide] [type] [×]**, rangée par catégorie (// Ciments, // Additions minérales, // Additifs, // Autres liants).
-- Le **type** se choisit dans un menu : **BASE, SR, SR PM, ADDITION MINERALE, ADDITIF, AUTRE LIANT**. Sous la liste, « Types du menu déroulant » : une case par type, sur deux colonnes ; on renomme, on ajoute (+ Type) ou on supprime (×). BASE, SR et SR PM se gardent (rôle pour les expositions) ; un type ajouté forme sa propre catégorie.
-- La rubrique séparée « Administration › Liants » est retirée ; les liants qui y étaient notés sont repris automatiquement dans Formules.
-- **Fiche commande** : la phrase sur les essais de performance (NF P 18-424/425) n'apparaît plus avec XF2, XF3, XF4.
-- **Fiche commande** : le liant de la formule se choisit dans un menu déroulant (ciments seulement).
-- **Agrégats** : **+ Liant** se choisit dans la liste, rangée par catégorie (seulement les noms des liants ; le plus demandé par les commandes du jour est proposé en premier).
-
-### Encadrés du haut : largeur réglable
-- Sur grand écran, une **tirette** entre deux encadrés (Planning camions, Journal de bord, Agrégats) : la glisser élargit l'un et rétrécit le voisin.
-- La tirette suit la souris pendant le glissement.
-- **Double-clic** sur la tirette : les trois reprennent la même largeur. Le réglage est gardé pour chaque utilisateur.
-
-### Sélection de texte : les panneaux ne se ferment plus
-- Sélectionner le texte d'une case (Administration, fiche commande…) en glissant jusqu'en dehors du panneau ne le ferme plus. Un vrai clic sur le fond le ferme toujours.
-
-### Commande : m³ par camion
-- Nouvelle case **m³/cam.** à droite du [+] dans la quantité, pour **tous les bétons** : cubage chargé dans chaque camion pour cette commande, indépendamment du type de camion. Ex. 20 m³ à 6 m³/cam. → 6 + 6 + 6 + 2.
-- Vide = automatique (capacité du camion ; chapes réduites à 7 m³ en 8x4, 3,5 m³ en 4x2). La case montre la valeur automatique en gris.
-- Le réglage « Chargement plein / réduit » par produit spécial est retiré : c'est maintenant la commande qui décide.
-- Les tours déjà chargés ne bougent pas ; une modification du m³/cam. par le commercial apparaît dans « avant → après ».
-
-### Option BQA sur tous les bétons
-- **BQA** (béton pour pompe à tuyaux) devient une option de formule disponible sur **tous les bétons**, normés et produits spéciaux (même ceux qui limitent leurs options). Saisie rapide : « bqa » ou « tuyau » → « C25/30 D20 S4 XC1 · BQA ».
-- L'alerte « BQA requise » (pompe BQA prévue mais formule sans BQA) disparaît dès que l'option est ajoutée.
-
-### Chronolia : résistance en MPa
-- La température est remplacée par la **résistance visée** : **m20**, **m5**, **mXX** (ou « 20 MPa ») dans la saisie rapide. « chrono 6h m20 » → Chronolia 6 h · 20 MPa. Le BAG garde la température (t20 → 20 °C).
+- Code, styles et textes qui ne servaient plus retirés (aucun changement visible).
+- **Supabase** : script **18_nettoyage.sql** (passé) : tables du premier schéma, vides et jamais utilisées, et leurs fonctions retirées ; deux réglages de sécurité resserrés.
+- **GitHub** : README à jour ; mode d'emploi aligné sur les nouveaux réglages.
 
 ## 28 novembre 2026
 

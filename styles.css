@@ -2059,3 +2059,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 #head .sl.fit .s-t.old{display:inline-flex!important}
 #head .sl.fit .s-more{display:none!important}
 #drawer.re .scrim,#drawer.re .drawer{animation:none!important}
+.rep-f{display:flex;flex-direction:column;gap:8px;max-width:420px}
+.rep-w{margin:0;padding:6px 8px;border:1px solid var(--bad,#c62828);color:var(--bad-ink,#b71c1c);font-size:13px}
+.rep-p{display:flex;flex-direction:column;gap:4px;padding:6px 8px;border:1px solid var(--line-strong);font-size:13px}
+.rep-p .ck{display:flex;gap:6px;align-items:flex-start;line-height:1.3}

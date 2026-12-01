@@ -371,6 +371,25 @@ def test_semi_tours_recus_visibles_si_place(ouvrir):
         assert pg.errs == []
 
 
+def test_reporter_commande(ouvrir):
+    pg = ouvrir(w=1440, h=900); jour(pg)
+    d = pg.evaluate("()=>{let d=view.date;for(let i=0;i<10;i++){d=addDays(d,1);if(!isWE(d))return d}}")
+    # rien de chargé : toute la commande change de jour, la pompe repasse à réserver
+    oid = pg.evaluate("()=>{const o=S.orders.find(o=>o.date===view.date&&o.kind==='cmd'&&!TR(o).some(t=>t.s));o.pompe={t:'36',f:'Fica',ml:0,bon:true,resa:'ok'};return o.id}")
+    pg.evaluate(f"()=>reportPop(document.getElementById('row-{oid}'),'{oid}','{d}')"); pg.wait_for_timeout(300)
+    assert pg.locator("#pop input[name=rep-p]").count() == 2
+    pg.evaluate("()=>popEl.querySelector('form.rep-f').requestSubmit()"); pg.wait_for_timeout(300)
+    assert pg.evaluate(f"()=>[byId('{oid}').date,byId('{oid}').pompe.resa]") == [d, "todo"]
+    # des tours chargés : la suite devient une commande le jour choisi
+    oid2 = pg.evaluate("()=>{const o=S.orders.find(o=>o.date===view.date&&o.kind==='cmd'&&TR(o).length>1);o.tours.forEach(t=>t.s=0);o.tours[0].s=1;return o.id}")
+    n0 = pg.evaluate("()=>S.orders.length")
+    pg.evaluate(f"()=>reportPop(document.getElementById('row-{oid2}'),'{oid2}','{d}')"); pg.wait_for_timeout(300)
+    pg.evaluate("()=>popEl.querySelector('form.rep-f').requestSubmit()"); pg.wait_for_timeout(300)
+    r = pg.evaluate(f"()=>{{const o=byId('{oid2}'),n=S.orders.find(x=>x.suite==='{oid2}');return [S.orders.length,o.tours.length,n&&n.date,n&&n.tours.every(t=>!t.s)]}}")
+    assert r[0] == n0 + 1 and r[1] == 1 and r[2] == d and r[3]
+    assert pg.errs == []
+
+
 def test_glisser_encadre_apres_tirette(ouvrir):
     pg = ouvrir(w=1920, h=900); jour(pg)
     # largeurs réglées puis déplacement d'un encadré : pas de plantage
