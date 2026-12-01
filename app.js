@@ -2,7 +2,7 @@
 /* =====================================================================
    Planning La Bocca — démo
    ===================================================================== */
-const LS_DATA='planning-bocca-local-v1', LS_PREF='planning-bocca-prefs-v1';
+const LS_PREF='planning-bocca-prefs-v1';
 function lsGet(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -17,8 +17,6 @@ const PLAQUES=[{c:'7656',p:''},{c:'V955',p:''},{c:'EF',p:'EF-507-VT'},{c:'EE',p:
 const plDisp=p=>(p&&p.p&&!/^n°\s*de\s*parc/i.test(p.p))?p.p:(p?p.c:'');
 const EXT0=[{c:'FK218',p:'FK-218-QM · SP4 loueur'},{c:'HD470',p:'HD-470-LS · SP4 loueur'}];
 const AG0=['Grasse','Nice','Vallauris','Tourrettes'];
-const FOURN=['Lafarge','Fica','BST','GCA'];
-const TAILLES=['17','20','24','26','28','32','36','42','47','52','BQA'];
 const PCOM=()=>{const c=S&&S.config;return c&&Array.isArray(c.infos)?c.infos:P_COMMENT};
 const pPre=o=>PCOM().filter(t=>(o&&o.pompe)||!/citybag|b[ée]tobag/i.test(t));
 const P_COMMENT=['Prendre 1 journée','Appeler avant départ','Appeler chaque camion','Attendre le client','Bétobag 1er camion','1er camion ferme pour escalier','Formule … en premier','Chef de chantier : ','Retard 1 h','Vidange longue 45 min+','Prévoir 1 h 30 par rotation','Accès difficile'];
@@ -81,7 +79,6 @@ function liaMigrate(){if(RO()||!window.FX||!S.config||S.config.liaMig)return;con
   FX.setCfg(fxCat());const cf=FX.getCfg();const has=n=>cf.cims.some(c=>c.n.toLowerCase()===String(n).toLowerCase());let k=0;
   old.forEach(x=>{if(!x||!x.n||has(x.n))return;const s=x.n.toLowerCase();const t=x.cat==='addition'||/filler|laitier|cendre|fum[ée]e|kaolin/.test(s)?'add':x.cat==='additif'||/ad+[cs]em|additif/.test(s)?'adj':x.cat==='autre'||/anhydrite|chaux/.test(s)?'autre':/sr\s*pm|srpm/.test(s)?'srpm':/\bpm\b/.test(s)?'pm':'base';cf.cims.push({n:x.n,k:'',t});k++});
   if(k)S.formcat=cf;S.config.liaMig=1;commit()}
-const CIML=()=>liants().map(x=>x.n);
 // besoin du jour, d'après les commandes : liant de la formule (le liant de base si rien n'est précisé), nombre de commandes et m³
 function liaBesoin(iso){const m={};if(!window.FX)return m;ordersOn(iso).filter(o=>statut(o)!=='annulee').forEach(o=>{let c='';try{c=FX.parse(o.f||'').cim||''}catch(e){}if(!c)return;const k=c.toLowerCase();m[k]=m[k]||{n:0,m3:0};m[k].n++;m[k].m3+=total(o)});return m}
 function liaOpts(iso,cur){const B=liaBesoin(iso),L=liants();const lab=x=>x.n;
@@ -629,7 +626,7 @@ function adjHTML(){
   let year='';
   if(view.adjYear){const y=D(view.date).getUTCFullYear();let d=mondayOf(y+'-01-04');const rows=[];for(let i=0;i<53;i++){const k=weekKey(d);if(!k.startsWith(String(y)))break;rows.push(k);d=addDays(d,7)}
     year=`<div class="tbl-wrap" style="margin-top:10px"><table class="year"><tbody>${rows.map(k=>`<tr class="${k===wk?'cur':''}"><td>S${esc(k.split('-S')[1])}</td><td>${(S.adjuvants[k]||[]).map(a=>esc(a.t)+(a.on?' ✓':'')).join(' · ')||'<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div>`}
-  return `<div class="sec-h"><h2>Commande d'adjuvants</h2><p>Comme le tableau Velléda, semaine par semaine. Validée = reçue.</p><button class="btn sm" data-act="adj-year">${view.adjYear?'Masquer le tableau de l\'année':'Tableau de l\'année'}</button></div>
+  return `<div class="sec-h"><h2>Commande d'adjuvants</h2><button class="btn sm" data-act="adj-year">${view.adjYear?'Masquer le tableau de l\'année':'Tableau de l\'année'}</button></div>
   <div class="grid3">${keys.map(panel).join('')}</div>${year}`;
 }
 
@@ -658,7 +655,7 @@ const AIDE=[
   ['tous','Saisir la formule (saisie rapide)',`<p>Section <b>Quoi</b> de la commande : une case <b>Formule</b> (large) et une case <b>Code SAP</b> (8 chiffres, facultatif).</p><ul><li>Taper comme dit le client : <b>25 20 s4 c1</b> = C25/30 D20 S4 XC1. Ce qui n'est pas dit prend la valeur de la centrale (D20, S4).</li><li><b>BQA</b> (béton pour pompe à tuyaux) : option possible sur <b>tous les bétons</b>, normés ou spéciaux : taper « bqa » (ou « tuyau »). Une pompe BQA sans cette option dans la formule déclenche l'alerte « BQA requise ».</li><li><b>Chronolia</b> : résistance visée en MPa avec <b>m20</b>, <b>m5</b>… (ou « 20 MPa ») : « chrono 6h m20 » → Chronolia 6 h · 20 MPa.</li><li><b>c16, c20, c30…</b> = toujours une <b>résistance</b> (C16/20, C20/25, C30/37). Chape Cemexa : <b>cem16</b> ou <b>cem20</b> (ou « cemexa c20 »).</li><li>Expositions sans le X : c1 = XC1, f1 = XF1, d2 = XD2, a1 = XA1 ; <b>xs1</b> pour XS (s1 = consistance). Une seule classe par formule : celle qui couvre les autres (XF1 couvre XC1 à XC4 et XD1).</li><li>Options : <b>ret</b> retardé, <b>acc</b> accéléré, <b>hm</b> hydrofuge, <b>fpp</b> fibres, <b>col pp152</b> colorant (référence tapée à chaque fois), <b>pm</b> liant PM.</li><li>Produits spéciaux : nom ou 3 lettres, puis variante (<b>agi mi plancher sf2</b>, <b>chr 15 10°</b>, <b>nivel</b>, <b>bag mortier ret 6 12°</b>, <b>des</b> désactivé, <b>hydro 4/6</b>, <b>bc3 f1</b>, <b>proj</b>…).</li><li><b>att</b> : produit en attente (badge ATT sur la ligne).</li><li><b>Tab</b> reprend une formule déjà commandée par le client.</li><li>On peut aussi composer avec les <b>cases</b> sous la saisie : Produit spécial, Produit en att., résistance, Dmax, consistance, exposition, liant, options. La saisie se réécrit toute seule.</li><li>Le liant <b>PM / SR PM</b> se met tout seul quand l'exposition l'impose (XS, XA…). Alertes non bloquantes en jaune (résistance trop faible ou bien au-dessus du minimum de l'exposition, Dmax hors centrale…). Rappel orange <b>entraîneur d'air</b> pour XF2 à XF4.</li><li>Un mot non reconnu : la formule est gardée telle quelle.</li></ul>`],
   ['centraliste','Erreurs du planning',`<p>Si le planning plante chez quelqu'un (téléphone ou PC), le message technique est envoyé automatiquement : prénom, rôle, heure, version, écran, appareil. <b>Aucune donnée de commande ni de client.</b> Hors connexion, l'erreur attend sur l'appareil et part au retour du réseau.</p><ul><li>Comptes admin : badge du compte → Centrale → Administration → <b>Erreurs</b>. Une ligne par erreur différente, avec le nombre de fois et qui l'a eue ; clic pour le détail.</li><li>À l'ouverture du planning, un message prévient s'il y a de nouvelles erreurs.</li><li><b>Copier le code d'erreur</b> : copie le détail, à coller dans la conversation pour la correction. <b>Tout effacer</b> une fois corrigé.</li><li>Les erreurs de plus de 30 jours s'effacent toutes seules.</li></ul>`],
   ['centraliste','Sauvegardes : vérifier et restaurer',`<p>Chaque nuit, le planning est sauvegardé dans un dépôt GitHub privé : un fichier par mois (<b>planning-AAAA-MM.json</b>, réécrit chaque nuit) et <b>listes.json</b> (clients, chantiers, demandes, réglages, catalogue). Le journal de bord, le chat et la liste des accès n'y sont pas.</p><ul><li><b>Vérifier une sauvegarde (sans rien changer)</b> (badge du compte → Sauvegarde, comptes admin) : choisir les fichiers téléchargés depuis GitHub. Un rapport compare la sauvegarde au planning actuel, mois par mois (identiques, modifiées depuis, ajoutées depuis, absentes), puis <b>Consulter la sauvegarde</b> pour la voir comme un planning. Rien n'est modifié.</li><li><b>Restaurer une sauvegarde</b> : le ou les fichiers d'un mois seuls → seuls ces mois sont remis, le reste ne bouge pas. Les fichiers des mois + listes.json → tout le planning est remplacé. Une confirmation est demandée.</li><li>Les changements faits depuis la sauvegarde de la nuit sont perdus pour les mois remis : vérifier d'abord.</li></ul>`],
-  ['tous','Administration · catalogue de la centrale',`<p>Menu du compte (ou <b>Plus</b> sur téléphone) → <b>Centrale</b> → <b>Administration</b>. Ouvert au centraliste et au commercial.</p><ul><li><b>Formules</b> : gravillons de la centrale (le Dmax proposé en découle), résistances, consistances, chlorures (désactivés par défaut), expositions et couvertures (calculées depuis le tableau NA.F.1), liants (chacun Base, PM ou SR PM), liant imposé par exposition, fibres, produits spéciaux (gamme, variantes, options permises, gravillons permis, Dmax ou Dmin/Dmax, température, temps de retard, lien vers la fiche ; ⧉ pour dupliquer).</li><li><b>Camions et pompes</b>, <b>Fournisseurs</b>, <b>Agence</b>, <b>Raccourcis</b> : centraliste et commercial. <b>Accès</b> : comptes admin. Le labo et la lecture seule consultent sans modifier.</li><li>Les changements valent pour tous les postes.</li></ul>`],
+  ['tous','Administration · catalogue de la centrale',`<p>Menu du compte (ou <b>Plus</b> sur téléphone) → <b>Centrale</b> → <b>Administration</b>. Ouvert au centraliste et au commercial.</p><ul><li><b>Formules</b> : gravillons de la centrale avec leur provenance (carrière proposée pour les semis ; le Dmax proposé en découle), résistances, consistances, chlorures, expositions et couvertures (calculées depuis le tableau NA.F.1), liants (nom, saisie rapide, type de liant), types de liant, liant imposé par exposition, fibres, produits spéciaux (gamme, variantes, options permises, gravillons permis, Dmax ou Dmin/Dmax, température, temps de retard, lien vers la fiche ; ⧉ pour dupliquer).</li><li><b>Camions et pompes</b>, <b>Fournisseurs</b>, <b>Agence</b>, <b>Raccourcis</b> : centraliste et commercial. <b>Accès</b> : comptes admin. Le labo et la lecture seule consultent sans modifier.</li><li>Les changements valent pour tous les postes.</li></ul>`],
   ['tous','Modifier, dupliquer, annuler une commande',`<ul><li>Menu <b>⋯</b> au bout de la ligne : <b>Modifier la commande</b>, <b>Dupliquer…</b> sur d'autres dates, statut (automatique, en attente, en cours, terminée, annulée), supprimer.</li><li>Statut passé à la main en <b>Terminée</b> ou <b>Annulée</b> : le complément prévu est retiré et plus aucun complément n'est proposé.</li><li><b>Clic droit sur le cubage</b> (appui long sur téléphone, centraliste) : changer le cubage demandé et cocher « Et plus » si le client veut un complément. Affichage <b>7,5/7,5+</b> avec complément, <b>7,5/7,5</b> sans. Les tours déjà chargés ne bougent pas, les autres sont recalculés.</li><li>Clic sur la <b>formule</b> pour la changer : la nouvelle formule est <b>confirmée</b> avant d'être appliquée. Le code SAP s'affiche au survol.</li><li>Après chaque action (bulle chargée, statut, info retirée, commande enregistrée…), le message en bas propose <b>Annuler</b> pendant 6 secondes : tout revient comme avant.</li><li>Annuler ou supprimer une commande demande une <b>confirmation</b>. Les commandes annulées ne se voient qu'en vue Détaillé.</li><li>Tours et compléments (ajouter, charger une bulle) : <b>centraliste uniquement</b>. Le commercial et le labo les voient.</li></ul>`],
   ['centraliste','Valider une commande du commercial',`<p>Les commandes du commercial arrivent dans la bande rouge <b>« À valider »</b> en haut du jour, et dans la ligne À surveiller.</p><ol><li>Les modifier si besoin.</li><li><b>Valider</b> → confirmation → la commande prend sa place au planning.</li></ol><p>Une modification faite ensuite par le commercial est marquée <b>« Modif. à valider »</b> : la fenêtre de validation montre <b>ce qui a changé</b> (avant → après : jour, heure, cubage, formule, chantier, camion, pompe…). Si le commercial revient à la version validée, il n'y a plus rien à valider.</p>`],
   ['tous','Formule en attente : proposition du labo',`<ul><li>Une commande dont la formule est <b>en attente</b> (labo ou commercial) apparaît dans la page À traiter.</li><li>Le <b>labo</b> clique sur la formule et <b>propose</b> la sienne : elle s'affiche à côté, avec le badge <b>LABO</b>. La formule de la commande ne change pas.</li><li>Le <b>centraliste</b> ou le <b>commercial</b> clique sur le badge LABO → <b>appliquer</b> en un clic (avec confirmation). Ils sont prévenus par notification.</li></ul>`],
@@ -1405,7 +1402,7 @@ function act(a,el,o,e){
   if(o&&!['focus','pills-all','map','menu'].includes(a)&&closedStop(o.date))return;
   if(!o&&/^(semi|cim|s-)/.test(a||'')){const dd=el.closest&&el.closest('[data-day]');if(dd&&closedStop(dd.dataset.day))return}
   if(o&&a!=='focus'&&a!=='pills-all'&&lockStop(o.id))return;
-  const D_=view.date;const i=+el.dataset.i;
+  const i=+el.dataset.i;
   switch(a){
     case 'prev':return go(view.mode==='semaine'&&view.tab==='planning'?addDays(mondayOf(view.date),-7):step(view.date,-1));
     case 'next':return go(view.mode==='semaine'&&view.tab==='planning'?addDays(mondayOf(view.date),7):step(view.date,1));
@@ -2093,18 +2090,6 @@ function gateDay(){gateOnline();
   const sy=document.getElementById('g2-sync');if(sy)sy.textContent=ok?'en direct':'en cours';
 }
 // Prénoms des personnes autorisées (Supabase), puis ceux déjà utilisés sur cet appareil
-async function gateNoms(){
-  const out=[];const seen=new Set();
-  const add=(n,r)=>{const p=gPrenom(n);if(!p)return;const k=p.toLowerCase();if(seen.has(k)){if(r){const x=out.find(y=>y.p.toLowerCase()===k);if(x&&!x.r)x.r=r}return}seen.add(k);out.push({p,r:r||''})};
-  (prefs.recents||[]).forEach(n=>add(n));
-  if(prefs.user&&prefs.user.nom)add(prefs.user.nom);
-  let rows=null;
-  try{const r=await SB.rpc('prenoms_poste');if(!r.error&&Array.isArray(r.data))rows=r.data.map(x=>({n:x.prenom,r:x.role}))}catch(e){}
-  if(!rows&&isAdmin()){try{const r=await SB.from('autorisations').select('nom,email,role,actif').eq('actif',true);if(!r.error&&r.data)rows=r.data.map(x=>({n:x.nom||x.email,r:x.role}))}catch(e){}}
-  if(ME)add(ME.nom||ME.email,ME.role);
-  (rows||[]).filter(x=>x.r!=='lecture').sort((a,b)=>String(a.n).localeCompare(String(b.n),'fr')).forEach(x=>add(x.n,x.r));
-  return out;
-}
 // prénom attribué au compte (liste des accès) : seul choix possible pour un compte qui n'est pas admin
 const gAssigned=()=>gPrenom((ME&&(ME.nom||ME.email))||'');
 function gatePeople(list){
@@ -2498,7 +2483,7 @@ function pdfHatch(doc,x,y,w,h,o){o=o||{};const step=o.step||1.4,r=o.r||0,g=o.gra
   doc.setDrawColor(g,g,g);doc.setLineWidth(o.lw||.12);for(let t=-h;t<w;t+=step)doc.line(x+t,y+h,x+t+h,y);doc.restoreGraphicsState()}
 function dayPage(doc,d,k,part,big,nParts){
   const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=7,fs=(big?9.4:6.9)*k;
-  const GREEN=[18,161,80],OR=[255,77,0],INK=[21,21,21],MUTE=[105,105,100];
+  const INK=[21,21,21],MUTE=[105,105,100];
   const t=totals(d),dt=D(d);
   // en-tête sur une seule ligne : date en gras + infos
   const hs=big?17:14;doc.setTextColor(...INK);doc.setFont('helvetica','bold');doc.setFontSize(hs);
@@ -2645,7 +2630,7 @@ window.addEventListener('error',ev=>{if(ev.target&&ev.target!==window&&ev.target
 window.addEventListener('unhandledrejection',ev=>{const r=ev.reason;errNote(r&&r.message?(r.name||'Error')+': '+r.message:String(r),'',r&&r.stack)});
 window.addEventListener('online',()=>errFlush());
 /* État de la base Supabase (comptes admin) : scripts supabase/ pas encore exécutés → avertissement */
-const BASE_V=17;let BASE_ETAT=null;const BASE_F={"01": "01_structure.sql", "02": "02_roles.sql", "03": "03_documents.sql", "04": "04_droits.sql", "05": "05_concurrence.sql", "06": "06_prenoms_poste.sql", "07": "07_catalogue_formules.sql", "08": "08_temps_reel_prive.sql", "09": "09_verrous.sql", "10": "10_notifications.sql", "11": "11_rappel_pompes.sql", "12": "12_journee_cloturee.sql", "13": "13_reglages_commercial.sql", "14": "14_etat_base.sql", "15": "15_erreurs.sql", "16": "16_labo.sql", "17": "17_push_abonner.sql"};
+const BASE_V=18;let BASE_ETAT=null;const BASE_F={"01": "01_structure.sql", "02": "02_roles.sql", "03": "03_documents.sql", "04": "04_droits.sql", "05": "05_concurrence.sql", "06": "06_prenoms_poste.sql", "07": "07_catalogue_formules.sql", "08": "08_temps_reel_prive.sql", "09": "09_verrous.sql", "10": "10_notifications.sql", "11": "11_rappel_pompes.sql", "12": "12_journee_cloturee.sql", "13": "13_reglages_commercial.sql", "14": "14_etat_base.sql", "15": "15_erreurs.sql", "16": "16_labo.sql", "17": "17_push_abonner.sql", "18": "18_nettoyage.sql"};
 async function baseCheck(){if(!isAdmin()||!SB)return;
   try{const r=await SB.rpc('etat_base');
     if(r.error){BASE_ETAT={manque:[String(BASE_V)],inconnu:true}}else if(r.data){BASE_ETAT={manque:(r.data.manque||[]).concat(r.data.version<BASE_V?[String(BASE_V)]:[])}}

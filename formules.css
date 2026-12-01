@@ -84,8 +84,8 @@
 .fxw .prod{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,1.3fr) minmax(0,1fr) 28px;gap:6px;align-items:center}
 .fxw .prod .inp{height:30px;font:500 13.5px var(--mono)}
 .fxw .prod .x{height:30px;border:1px solid var(--line2);background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.fxw .prod-h{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,1.3fr) minmax(0,1fr) 28px;gap:6px}
-@media (max-width:640px){.fxw .prod,.fxw .prod-h{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px}.fxw .prod>.inp:nth-child(3),.fxw .prod-h>span:nth-child(3){display:none}.fxw .prod>span{grid-column:1/-1;order:5}}
+
+@media (max-width:640px){.fxw .prod{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px}.fxw .prod>.inp:nth-child(3){display:none}.fxw .prod>span{grid-column:1/-1;order:5}}
 .fxw .gw>span{width:auto;font-size:10.5px}
 .fxw .grp.gw{grid-template-columns:70px minmax(0,1fr)}
 .fxw .pcfg{display:flex;flex-direction:column;gap:6px;padding:10px 10px 10px 12px;border:1px solid var(--line2);border-left:4px solid var(--ink);margin-top:8px;background:var(--panel)}
@@ -101,7 +101,7 @@
 .fxw .pcfg .x{height:30px;border:1px solid var(--line2);background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .fxw .qrow{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:6px}
 .fxw .qin.qsap{font-size:16px;text-align:center;letter-spacing:.06em}
-.fxw .qin.qsm{height:42px;font-size:16px;border-width:1.5px}
+
 .fxw .togs{display:flex;gap:6px;flex-wrap:wrap}
 .fxw .togs .tog{flex:1 1 150px;padding:7px 9px;font-size:13.5px;text-transform:uppercase;letter-spacing:.03em}
 .fxw .panel{display:flex;flex-direction:column;gap:10px}
@@ -123,8 +123,8 @@
 .fxw #q-help code{font-size:12px}
 @media (max-width:640px){.fxw .panel.rows .field{grid-template-columns:minmax(0,1fr)}.fxw .panel.rows .field>:not(.lbl){grid-column:1}.fxw .panel.rows .field>.lbl{padding-top:0}.fxw .qrow{grid-template-columns:minmax(0,1fr) 104px}}
 /* intégration au planning */
-.fx-det>summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--ink)}
-.fx-det[open]>summary{margin-bottom:8px}
+
+
 .fl>.fxw{margin-top:4px;font-weight:400}
 #oform .fxw .qin{height:46px;font-size:18px}
 #oform .fxw .qrow{grid-template-columns:minmax(0,1fr) 118px}
@@ -137,10 +137,10 @@
 .fxw .covbox{padding:8px 10px;background:color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid var(--line)}
 .fxw .covl{font-size:12px;line-height:1.55;margin:4px 0 0}
 .fxw .lbl.sub2{margin-top:10px}
-.fxw .prods.cims .prod,.fxw .prods.cims .prod-h{grid-template-columns:minmax(110px,1fr) 96px minmax(max-content,auto) 28px}
+.fxw .prods.cims .prod{grid-template-columns:minmax(110px,1fr) 96px minmax(max-content,auto) 28px}
 .fxw .prods.cims .prod>span{flex-wrap:nowrap}
 .fxw .prods.cims .cb{white-space:nowrap;padding:3px 6px 3px 5px}
-@media (max-width:800px){.fxw .two-c{grid-template-columns:minmax(0,1fr)}.fxw .prods.cims .prod,.fxw .prods.cims .prod-h{grid-template-columns:minmax(0,1fr) 90px 28px}.fxw .prods.cims .prod>span{grid-column:1/-1;order:5;flex-wrap:wrap}}
+@media (max-width:800px){.fxw .two-c{grid-template-columns:minmax(0,1fr)}.fxw .prods.cims .prod{grid-template-columns:minmax(0,1fr) 90px 28px}.fxw .prods.cims .prod>span{grid-column:1/-1;order:5;flex-wrap:wrap}}
 /* menus déroulants : type de liant (administration) et liant de la formule */
 .fxw .ct-sel{height:30px;min-width:120px;font:500 13px var(--mono)}
 .fxw .fx-cim{height:34px;max-width:260px;font:500 13.5px var(--mono)}

@@ -4,6 +4,12 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 1er décembre 2026
 
+### Nettoyage
+- **Adjuvants** : texte d'introduction retiré.
+- **Code** : fonctions, réglages et styles qui ne servaient plus retirés (anciens écrans, anciennes listes, blocs désactivés). Aucun changement visible.
+- **Supabase** : nouveau script **18_nettoyage.sql**. Il retire les tables du premier schéma (clients, chantiers, formules, camions, commandes, tours, planning camions, journal, opérateurs), vides et jamais utilisées depuis que tout passe par « documents », ainsi que leurs fonctions ; il resserre deux réglages signalés par Supabase. Il s'arrête de lui-même si une de ces tables contenait une ligne. L'Administration le signale tant qu'il n'est pas passé.
+- **GitHub** : README à jour (tables réellement utilisées, script 18) ; le mode d'emploi de l'Administration suit les nouveaux réglages.
+
 ### Réglages simplifiés (soir)
 - **Liants** : [+ Liant] et [+ Type] sur la même ligne ; dessous, deux colonnes : **Type de liant** (une case par type, chacune avec sa croix) et **Liant imposé par exposition**. Un type encore utilisé par un liant ne se supprime pas (message).
 - **Gravillons de la centrale** : texte retiré, **Dmax par défaut retiré** (le Dmax se choisit pour chaque formule). La case « Provenance (carrière) » de chaque gravillon remplace la liste « Carrières / Provenances » de l'Agence, retirée ; les semis proposent ces provenances.

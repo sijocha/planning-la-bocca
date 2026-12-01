@@ -28,13 +28,10 @@ function req(exp,dmax){if(!exp.length)return null;let r={res:'',ec:null,li:0,air
 const BCI={BC1:['couche d\'assises','C8/10 à C16/20','< 1,3'],BC2:['couche d\'assises','C20/25','1,7'],BC3:['couche d\'assises','C25/30','2,0'],BC4:['couche de roulement','C30/37','2,4'],BC5:['couche de roulement','C35/45','2,7'],BC6:['couche de roulement routière et aéroportuaire','C40/50','3,3']};
 function infoHtml(f){const b=f.spec&&BCI[f.variant];return (b?`<div><span class="lbl">NF P 98-170</span> ${esc(f.variant+' : '+b[0]+' · équivalent '+b[1]+' · fendage '+b[2]+' MPa')}</div>`:'')+reqHtml(f)}
 // désignation normalisée NF EN 206+A2/CN (art. 11 et NA.11) : classe, exposition(s) (F), Dmax, consistance, chlorures, liant
-function desig(f){if(!(f.res||f.exp.length))return '';const cv=coveredIn(f.exp);const ex=sortExp(f.exp.filter(x=>!cv[x])).map(x=>x+' (F)').join(' ');
-  const b=f.spec&&BCI[f.variant];return ['BPS NF EN 206+A2/CN',f.res||(b?b[1].split(' ').pop()+' ('+f.variant+')':'C?'),ex,f.dmin?'Dinf '+f.dmin+' · Dsup '+f.dmax.slice(1):f.dmax?'Dmax '+f.dmax.slice(1):'',f.cons||(f.popt||[]).filter(o=>/^S[FR]\d/.test(o)).join(' '),CFG.clOn?f.cl||'':'',f.cim?'liant '+f.cim:''].filter(Boolean).join(' · ')}
-function reqHtml(f){const r=req(f.exp,f.dmax);if(!r)return '';const cv=coveredIn(f.exp),allC=[...new Set(f.exp.concat(Object.keys(cv)))];
+function reqHtml(f){const r=req(f.exp,f.dmax);if(!r)return '';const cv=coveredIn(f.exp);
   const parts=[r.res?'≥ '+r.res:'',r.ec!=null?'E/C ≤ '+fr(r.ec.toFixed(2)):'','liant ≥ '+r.li+' kg/m³'+(f.dmax&&f.dmax!=='D20'?' ('+f.dmax+')':''),''].filter(Boolean);
   const ci=r.ci.map(c=>c==='PM'?'ciment PM':c==='sels'?'ciment SR/PM/ES si sels de déverglaçage':'ciment selon FD P 18-011 (PM/ES si sulfates)');
   const ax=f.exp.filter(x=>NF[x]&&NF[x][3]);
-  const incl=Object.entries(cv).filter(([c,k])=>c!=='X0').map(([c])=>c).sort((a,b)=>EXP_ALL.indexOf(a)-EXP_ALL.indexOf(b));
   return (ax.length?`<div class="rappel"><b>Entraîneur d'air</b> obligatoire pour ${esc(ax.join(', '))} : air ≥ ${r.air} %${ax.some(x=>x==='XF3'||x==='XF4')?' · granulats non gélifs (NF P 18-545)':''}.</div>`:'')}
 const OPT_BASE=[['Retardé',['ret','retard','retarde','retardé']],['Accéléré',['acc','accel','accelere','accéléré']],['HM',['hm','hydrofuge','hydro-fuge']],['BQA',['bqa','tuyau','tuyaux']]];   // BQA : béton pour pompe à tuyaux
 // options générales : retardé, accéléré, hydrofuge, puis les fibres de la centrale, puis colorant (avec sa référence)
@@ -77,7 +74,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // chaque liant a un seul type : base, PM ou SR PM ; le premier liant de base est celui des formules courantes
 const cT=c=>c.t||'base';
 // types de liant (menu déroulant) : nom et catégorie personnalisables ; base, pm et srpm gardent leur rôle pour les expositions
-const CT_ROLE=['base','pm','srpm'],CT_G={base:'Ciments',pm:'Ciments',srpm:'Ciments',add:'Additions minérales',adj:'Additifs',autre:'Autres liants'};
+const CT_G={base:'Ciments',pm:'Ciments',srpm:'Ciments',add:'Additions minérales',adj:'Additifs',autre:'Autres liants'};
 const CTS=()=>(Array.isArray(CFG.ctypes)?CFG.ctypes:CFG0.ctypes);
 const ctOf=c=>CTS().find(t=>t.k===cT(c))||CFG0.ctypes.find(t=>t.k===cT(c))||{k:cT(c),l:cT(c)};
 const ctGof=t=>CT_G[t.k]||t.l;   // catégorie : celle du type livré, sinon le nom du type ajouté
@@ -227,8 +224,6 @@ const dListP=P=>P&&P.dm?[...new Set(splitL(P.dm).map(x=>/\//.test(x)?dOf(x):'D'+
 const dDefP=P=>P&&P.dm?dListP(P)[0]:CFG.dDef;
 const fracsP=(P,d)=>{const g=fracsOf(d);if(!(P&&P.dm))return g;const al=splitL(P.dm).filter(x=>/\//.test(x)).map(x=>x.replace(/\s/g,''));return al.length?g.filter(x=>al.includes(x.f.replace(/\s/g,''))):g};
 // béton désactivé : toujours avec fibres (le premier type de fibres permis)
-const fibNames=()=>(CFG.fibres||[]).map(f=>f.n).filter(Boolean);
-const fibreAuto=P=>fibNames().find(n=>okOpts(P).includes(n));
 // liant PM : celui coché « PM » dans l'administration ; expositions qui l'imposent : réglage de la centrale (XS2/XS3 imposés par NA.F.1)
 const pmCim=()=>CFG.cims.find(c=>cT(c)==='pm')||CFG.cims.find(c=>cT(c)==='srpm');
 const srpmCim=()=>CFG.cims.find(c=>cT(c)==='srpm');
@@ -239,7 +234,6 @@ const needLevel=exp=>(exp||[]).map(reqOf).reduce((a,b)=>RANKL[b]>RANKL[a]?b:a,''
 const pmNeed=exp=>(exp||[]).filter(x=>reqOf(x));
 const cimFor=lv=>lv==='SRPM'?(srpmCim()||null):(pmCim()||srpmCim()||null);
 const cimOK=(n,lv)=>{if(!lv)return true;const c=CFG.cims.find(c=>c.n===n);const t=c?cT(c):'base';return lv==='SRPM'?t==='srpm':(t==='pm'||t==='srpm')};
-const isPM=n=>cimOK(n,'PM');
 function renderPanel(p){CUR=p;const A=ST[p],$p=id=>$(p+'-'+id);
   const P=A.spec?prodOf(A.prod):null;
   $p('specw').hidden=!A.spec;$p('spec').checked=A.spec;$p('norm').hidden=A.spec&&!(P&&P.norm);$p('consw').hidden=!!(A.spec&&P&&P.norm!=='full');{const eo=!!(A.spec&&P&&P.norm==='exp');$p('resw').hidden=eo;$p('dmaxw').hidden=eo&&!(P&&(P.dm||P.gm==='dD'));if(A.spec&&P&&!P.norm&&(P.dm||P.gm==='dD')){$p('norm').hidden=false;$p('resw').hidden=true;$p('consw').hidden=true;$p('exp').closest('.field').hidden=true}else $p('exp').closest('.field').hidden=false}
@@ -279,11 +273,6 @@ function renderPanel(p){CUR=p;const A=ST[p],$p=id=>$(p+'-'+id);
   $p('last').querySelectorAll('button').forEach(b=>b.onclick=()=>{aTouch();const g=parse(last[+b.dataset.i]);{const labs=(CFG.gran||[]).map(fracLbl);A.mix=(g.mix||[]).filter(x=>labs.includes(x));A.mixT=(g.mix||[]).filter(x=>!labs.includes(x)).join(' + ')}Object.assign(A,{att:g.att,spec:g.spec,prod:g.prod,variant:g.variant,popt:g.popt,temp:g.temp,res:g.res,dmax:g.dflt.d?'':g.dmax,dman:!!(g.dmax&&!dList().includes(g.dmax)),frac:g.frac||'',cons:g.dflt.c?'':g.cons,exp:g.exp,opts:g.opts,cim:g.cim===baseCim()?'':g.cim});after(p)})}
   $p('att').checked=!!A.att;
 }
-function aObj(A){A=A||ST.a;const o=autoPM(Object.assign(aObj0(A),{att:!!A.att}));if(A.att&&!A.spec&&!A.res&&!A.exp.length&&!A.dmax&&!A.cons&&!A.dman){o.dmax='';o.cons='';o.frac=''}return o}
-function aObj0(A){const o=aObj00(A);const P=A.spec?prodOf(A.prod):null;if(P&&P.gm==='dD'){const fr0=String(A.frac||'').split(' ')[0];const m=fr0.replace(',','.').match(/^([\d.]+)\/([\d.]+)$/);o.frac='';o.dflt.d=false;if(m){o.dmin=fr(+m[1]);o.dmax='D'+fr(+m[2]);o.dlab=A.frac}else{o.dmax='';o.dmin=''}}if(P&&P.mix){o.mix=(A.mix||[]).concat(A.mixT&&A.mixT.trim()?[A.mixT.trim()]:[]);const ds=(A.mix||[]).map(x=>dOf(x.split(' ')[0])).filter(Boolean).sort((a,b)=>dNum(b)-dNum(a));if(ds.length&&!A.dmax&&!A.dman){o.dmax=ds[0];o.dflt.d=false;o.frac=''}}
-  if(P&&P.expMin&&!o.exp.length){o.exp=[P.expMin];o.expDef=true}return o}
-function aObj00(A){const P=A.spec?prodOf(A.prod):null;const NE=!A.spec||!!(P&&P.norm),N=NE&&!(P&&P.norm==='exp'),NC=!A.spec||!!(P&&P.norm==='full');const any=!A.spec||A.res||A.exp.length||!!(P&&(P.expMin||P.mix));const DM=!!(P&&P.dm);
-  return {cl:CFG.clOn&&N&&any?(A.cl||CFG.clDef):'',color:A.opts.includes('Colorant')?(A.color||''):'',spec:A.spec,prod:A.prod,variant:A.variant,popt:A.popt,temp:P&&P.temp?A.temp:'',rt:P&&P.rt?(A.rt||''):'',res:N?A.res:'',dmax:(N&&any)||DM?(A.dman?A.dmax:(A.dmax||dDefP(P))):'',frac:(N&&any)||DM?A.frac:'',cons:NC&&any?(A.cons||CFG.cDef):'',exp:NE?A.exp:[],opts:A.opts,cim:A.cim||baseCim(),sap:A.sap.trim(),dflt:{d:!A.dmax&&!A.dman&&!DM,c:!A.cons},eqn:NE?(A.eqn||[]).map(x=>x+' → '+eqMap()[x]):[]}}
 function bindPanel(){['fx'].forEach(p=>{const $p=id=>$(p+'-'+id),A=()=>ST[p];
   $p('att').onchange=e=>{touch(p);A().att=e.target.checked;after(p)};
   $p('spec').onchange=e=>{touch(p);UI[p]=e.target.checked;A().spec=e.target.checked;if(!A().spec){A().prod='';A().variant='';A().popt=[]}after(p)};
@@ -361,7 +350,6 @@ function renderB(){
   const w=warnOf(f);$('fx-warn').hidden=!w;$('fx-warn').textContent=w;$('fx-nf').innerHTML=$('fx-q').value.trim()?infoHtml(f):'';
   // propositions : dernières formules du client qui contiennent ce qui est tapé
   const cl=LAST;const nv=norm(v).trim();
-  const typedFmt=norm(fmt(f));
   suggL=cl.filter(s=>!nv||norm(s).includes(nv)||nv.split(/\s+/).every(t=>norm(s).replace(/[\/·]/g,' ').split(/\s+/).some(x=>x.startsWith(t)||x.replace(/^[cd]/,'').startsWith(t)))).slice(0,4);
   if(sel>=suggL.length)sel=0;
   $('fx-sugg').innerHTML=suggL.map((s,i)=>`<button type="button" role="option" class="${i===sel?'on':''}" aria-selected="${i===sel}" data-i="${i}"><span class="fx"><span class="norm">${esc(s)}</span></span><small>déjà commandée</small></button>`).join('');
@@ -401,8 +389,6 @@ function renderCfg(){
   b.querySelectorAll('[data-gi]').forEach(i=>i.onchange=()=>{CFG.gran[+i.dataset.gi][i.dataset.f]=i.value.trim();done()});
   b.querySelectorAll('[data-gx]').forEach(x=>x.onclick=()=>{CFG.gran.splice(+x.dataset.gx,1);done()});
   $('fxc-add-g').onclick=()=>{CFG.gran.push({f:'',o:''});done()};
-  if(0)b.querySelectorAll('[data-rmd]').forEach(x=>x.onclick=e=>{e.preventDefault();if(CFG.dmax.length<=1)return;CFG.dmax=CFG.dmax.filter(v=>v!==x.dataset.rmd);if(CFG.dDef===x.dataset.rmd)CFG.dDef=CFG.dmax[0];done()});
-  if(0)$('fxc-add-d-b').onclick=()=>{let v=$('fxc-add-d').value.trim().toUpperCase().replace('.',',');if(!v)return;if(!v.startsWith('D'))v='D'+v;if(!CFG.dmax.includes(v))CFG.dmax.push(v);CFG.dmax.sort((a,b)=>parseFloat(a.slice(1).replace(',','.'))-parseFloat(b.slice(1).replace(',','.')));done()};
   b.querySelectorAll('[data-ci]').forEach(i=>i.onchange=()=>{CFG.cims[+i.dataset.ci][i.dataset.f]=i.value.trim();done(true)});
   b.querySelectorAll('[data-pmx]').forEach(i=>i.onchange=()=>{CFG.cimReq=CFG.cimReq||{};if(i.value)CFG.cimReq[i.dataset.pmx]=i.value;else delete CFG.cimReq[i.dataset.pmx];done()});
   b.querySelectorAll('[data-ct]').forEach(i=>i.onchange=()=>{CFG.cims[+i.dataset.ct].t=i.value;done()});

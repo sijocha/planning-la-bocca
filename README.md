@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/sijocha/planning-la-bocca/actions/workflows/tests.yml/badge.svg)](https://github.com/sijocha/planning-la-bocca/actions/workflows/tests.yml)
 
-Planning des livraisons de béton de la centrale de Cannes La Bocca.
+Planning des livraisons de béton d'une centrale (aujourd'hui : Cannes La Bocca).
 
 - Lien : https://sijocha.github.io/planning-la-bocca/
 - Accès : connexion avec un compte Google. Seules les adresses inscrites dans la liste des accès de la centrale peuvent ouvrir le planning ; une adresse absente de la liste ne voit rien.
@@ -32,7 +32,7 @@ Scripts SQL qui ont créé la base, dans l'ordre : structure, rôles et règles 
 
 ## Dossier `supabase/`, scripts à exécuter dans l'ordre (SQL Editor)
 
-01 à 06 : structure, rôles, droits, concurrence, prénoms du poste · 07 : catalogue des formules (commercial) · 08 : temps réel réservé aux membres · 09 : verrou des commandes · 10 : notifications · 11 : rappel des bons de pompe · 12 : journée clôturée réservée au centraliste · 13 : réglages de la centrale ouverts au commercial · 14 : état de la base (le planning signale aux admins les scripts pas encore exécutés) · 15 : erreurs du planning chez les utilisateurs (lisibles par les admins, effacées après 30 jours) · 16 : le tech labo ne modifie aucune commande (ajout d'info et proposition de formule seulement) · 17 : activer les notifications sur un appareil déjà abonné avec un autre compte. La fonction `functions/notifs/index.ts` se déploie dans Edge Functions (nom `notifs`, « Verify JWT » désactivé).
+01 à 06 : structure, rôles, droits, concurrence, prénoms du poste · 07 : catalogue des formules (commercial) · 08 : temps réel réservé aux membres · 09 : verrou des commandes · 10 : notifications · 11 : rappel des bons de pompe · 12 : journée clôturée réservée au centraliste · 13 : réglages de la centrale ouverts au commercial · 14 : état de la base (le planning signale aux admins les scripts pas encore exécutés) · 15 : erreurs du planning chez les utilisateurs (lisibles par les admins, effacées après 30 jours) · 16 : le tech labo ne modifie aucune commande (ajout d'info et proposition de formule seulement) · 17 : activer les notifications sur un appareil déjà abonné avec un autre compte · 18 : nettoyage (retire les tables du premier schéma, vides et jamais utilisées, et la fonction des prénoms du poste). La fonction `functions/notifs/index.ts` se déploie dans Edge Functions (nom `notifs`, « Verify JWT » désactivé).
 
 ## Dossier `vendor/`
 
@@ -58,9 +58,11 @@ Copie figée de la bibliothèque Supabase (supabase-js 2.119.0, licence MIT). La
 | `profils` | Comptes connectés : nom, rôle, actif |
 | `autorisations` | Liste des adresses autorisées et leur rôle |
 | `historique` | Trace de chaque modification de commande (avant / après, auteur, date) |
-| `operateurs` | Centralistes du poste partagé |
+| `verrous` | Commande en cours de modification (une personne à la fois) |
+| `erreurs` | Plantages du planning chez les utilisateurs (30 jours) |
+| `push_abonnements`, `push_config` | Notifications sur les téléphones |
 
-Les autres tables créées par `01_structure.sql` (commandes, clients, chantiers, camions, tours…) **ne sont pas utilisées** par la page : tout passe par `documents`. Ne pas y écrire.
+Les tables du premier schéma (`01_structure.sql` : commandes, clients, chantiers, camions, tours, opérateurs…) sont retirées par `18_nettoyage.sql` : tout passe par `documents`.
 
 ## Tests automatiques
 

@@ -243,7 +243,7 @@ def test_etat_de_la_base(ouvrir):
             return [BASE_ETAT.manque,baseHTML().replace(/<[^>]*>/g,'')]}}""")
     assert res["ok"][0] == [] and "à jour" in res["ok"][1]
     assert res["13"][0] == ["13"] and "13_reglages_commercial.sql" in res["13"][1]
-    assert res["absent"][0] == ["17"] and "17_push_abonner.sql" in res["absent"][1]
+    assert res["absent"][0] == [str(BASE_V := pg.evaluate("()=>BASE_V"))] and sql[-1] in res["absent"][1]
     # pas d'appel pour un compte non admin
     assert pg.evaluate("async()=>{ME={email:'c@x',nom:'C',role:'centraliste',actif:true};let n=0;SB={rpc:async()=>{n++;return {data:null}}};await baseCheck();return n}") == 0
 

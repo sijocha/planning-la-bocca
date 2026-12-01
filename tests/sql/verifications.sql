@@ -88,7 +88,7 @@ reset role;
 drop trigger documents_cloture on public.documents;
 set role authenticated;
 select pg_temp.verifier((public.etat_base()->'manque') = '["08","12"]'::jsonb, 'état de la base : 12 retiré détecté');
-select pg_temp.verifier((public.etat_base()->>'version') = '17', 'état de la base : version 17');
+select pg_temp.verifier((public.etat_base()->>'version') = '18', 'état de la base : version 18');
 
 -- ---------- 15 : erreurs du planning ----------
 set test.uid='00000000-0000-0000-0000-0000000000a1';
@@ -140,3 +140,7 @@ select pg_temp.verifier((select par from public.push_abonnements where endpoint=
 update public.push_abonnements set prefs='{"chat":false}' where endpoint='https://push/tel1';
 select pg_temp.verifier((select prefs->>'chat' from public.push_abonnements where endpoint='https://push/tel1')='false', 'le nouveau propriétaire règle ses notifications');
 reset role;
+-- 18 : anciennes tables retirées
+reset role;
+select pg_temp.verifier(to_regclass('public.commandes') is null and to_regclass('public.operateurs') is null and to_regprocedure('public.prenoms_poste()') is null, 'nettoyage 18 : anciennes tables et fonctions retirées');
+select pg_temp.verifier(to_regclass('public.historique') is not null and to_regclass('public.documents') is not null, 'nettoyage 18 : documents et historique gardés');
