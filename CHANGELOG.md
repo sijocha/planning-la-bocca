@@ -4,6 +4,14 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 1er décembre 2026
 
+### État de la formule, relié au labo
+- Dans la commande, sous la formule : **Formule faite**, **En attente** (pas encore d'infos, la formule peut rester vide), **Compo · labo** (demande envoyée au labo) ou **Produit commercial · labo + commercial** (demande envoyée aux deux).
+- Sur la ligne, un repère **EN ATTENTE**, **COMPO LABO** ou **PRODUIT À CRÉER** à côté de la formule ; clic pour changer l'état. Le labo clique pour proposer la formule ; une fois appliquée, la formule passe en « faite » et les demandes sont closes.
+- Ces commandes figurent dans « À surveiller » et sur l'impression.
+
+### Infos préfabriquées dans l'Administration
+- Nouvelle rubrique **Administration › Infos préfabriquées** : retirer celles qui ne servent pas, ajouter les vôtres, ou revenir à la liste d'origine. Toutes sont proposées à la saisie de la commande.
+
 ### Liants : menus déroulants
 - **Formules › Liants** : le type de chaque liant se choisit dans un menu : **Base**, **PM**, **SR PM**, **Add. minérale** (laitier, filler…) ou **Additif** (ADDCEM…).
 - **Fiche commande** : le liant de la formule se choisit dans un menu déroulant (ciments seulement ; le liant de base est noté « base », un autre liant s'affiche en orange).

@@ -399,6 +399,45 @@ def test_liants_administration_et_agregats(ouvrir):
     assert pg.errs == []
 
 
+# ---------- état de la formule : en attente, compo labo, produit commercial ----------
+def test_etat_formule_et_demandes(ouvrir):
+    pg = ouvrir(w=1440, h=900); jour(pg)
+    oid = pg.evaluate("()=>S.orders.find(o=>o.date===view.date&&o.kind==='cmd'&&!o.fst).id")
+    pg.evaluate(f"()=>openOrderForm(byId('{oid}'))"); pg.wait_for_timeout(500)
+    pg.check("input[name=f-fst][value=prod]"); pg.evaluate("()=>document.querySelector('#oform').requestSubmit()"); pg.wait_for_timeout(500)
+    d = pg.evaluate(f"()=>S.demandes.filter(d=>d.oid==='{oid}'&&d.auto==='fst').map(d=>d.pour).sort()")
+    assert d == ["commercial", "labo"]
+    assert pg.locator(f"#row-{oid} .fst").inner_text() == "PRODUIT À CRÉER"
+    pg.click(f"#row-{oid} .fst"); pg.wait_for_timeout(300)
+    pg.click("#pop [data-k=ok]"); pg.wait_for_timeout(300)
+    assert pg.evaluate(f"()=>[byId('{oid}').fst,S.demandes.filter(d=>d.oid==='{oid}'&&d.auto==='fst').every(d=>d.done)]") == ["ok", True]
+    assert pg.locator(f"#row-{oid} .fst").count() == 0
+    # en attente : formule vide acceptée
+    pg.evaluate("()=>openOrderForm()"); pg.wait_for_timeout(500)
+    assert pg.evaluate("()=>document.querySelector('input[name=f-fst]:checked').value") == "ok"
+    assert pg.errs == []
+
+
+def test_etat_formule_labo_propose(ouvrir):
+    pg = ouvrir("labo"); jour(pg)
+    oid = pg.evaluate("()=>{const o=S.orders.find(o=>o.date===view.date&&o.kind==='cmd');o.fst='compo';render(true);return o.id}")
+    pg.click(f"#row-{oid} .fst"); pg.wait_for_timeout(400)
+    assert pg.evaluate("()=>!!popEl.querySelector('#pf-fx')")       # le labo propose la formule
+    assert pg.errs == []
+
+
+# ---------- infos préfabriquées : réglées dans l'Administration ----------
+def test_infos_prefabriquees_admin(ouvrir):
+    pg = ouvrir(w=1440, h=900); jour(pg)
+    pg.evaluate("()=>openConfig()"); pg.wait_for_timeout(300)
+    pg.fill("#cf-in", "Pompe en bout de rue"); pg.click("[data-cfgform=infos] button"); pg.wait_for_timeout(300)
+    pg.evaluate("()=>{S.config.infos=S.config.infos.filter(x=>x!=='Retard 1 h');closeDrawer()}"); pg.wait_for_timeout(200)
+    pg.evaluate("()=>openOrderForm()"); pg.wait_for_timeout(500)
+    pre = pg.evaluate("()=>[...document.querySelectorAll('#f-pills [data-pe=pre]')].map(b=>b.dataset.v)")
+    assert "Pompe en bout de rue" in pre and "Retard 1 h" not in pre
+    assert pg.errs == []
+
+
 # ---------- tech labo : consulte, ajoute une info, demande ; ne modifie rien ----------
 def test_labo_ne_modifie_aucune_commande(ouvrir):
     pg = ouvrir("labo")

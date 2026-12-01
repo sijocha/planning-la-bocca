@@ -19,7 +19,8 @@ const EXT0=[{c:'FK218',p:'FK-218-QM · SP4 loueur'},{c:'HD470',p:'HD-470-LS · S
 const AG0=['Grasse','Nice','Vallauris','Tourrettes'];
 const FOURN=['Lafarge','Fica','BST','GCA'];
 const TAILLES=['17','20','24','26','28','32','36','42','47','52','BQA'];
-const pPre=o=>P_COMMENT.filter(t=>(o&&o.pompe)||!/citybag|b[ée]tobag/i.test(t));
+const PCOM=()=>{const c=S&&S.config;return c&&Array.isArray(c.infos)?c.infos:P_COMMENT};
+const pPre=o=>PCOM().filter(t=>(o&&o.pompe)||!/citybag|b[ée]tobag/i.test(t));
 const P_COMMENT=['Prendre 1 journée','Appeler avant départ','Appeler chaque camion','Attendre le client','Bétobag 1er camion','1er camion ferme pour escalier','Formule … en premier','Chef de chantier : ','Retard 1 h','Vidange longue 45 min+','Prévoir 1 h 30 par rotation','Accès difficile'];
 const P_ENTRETIEN=['Graissage malaxeur','Graissage ensilage','Graissage tapis peseur','Nettoyage déchargeur','Nettoyage chargeur','Chargeur fosse','Chaussette ciment','Trappe à ciment','Trappe malaxeur','Piquage trappe malaxeur','Piquage pales malaxeur','Kärcher malaxeur','Rangement local stock','État stocks colorants','Enlèvement bennes : 1x Benne','Enlèvement bennes : 2x Bennes'];
 const ZONES=['La piste','Le labo','Le stock','Local adjuvants','Zone ensilage intérieur','Organes de pesée'];
@@ -159,6 +160,17 @@ const BAG_M3=0.5;const isBag=o=>/^\s*BAG\b|citybag/i.test((o&&o.f)||'');const nB
 function family(f){const s=(f||'').toLowerCase();if(/chape|cemexa/.test(s))return 'chape';if(/d[ée]sactiv/.test(s))return 'desac';if(/sable stab/.test(s))return 'sable';return 'beton'}
 // formule proposée par le labo sur une commande en attente : une info ; le centraliste ou le commercial l'applique
 const fLaboTag=o=>o.fLabo&&o.fLabo.f?`<button class="flabo" data-act="flabo" title="Formule proposée par ${esc(o.fLabo.by||'le labo')}${o.fLabo.at?' le '+esc(o.fLabo.at):''}${role()==='labo'?' · clic : modifier':' · clic : appliquer à la commande'} : ${esc(o.fLabo.f)}"><span>Labo</span></button>`:'';
+/* État de la formule : faite, en attente (on aura les infos plus tard), compo à faire (labo), produit commercial à créer (labo + commercial) */
+const FST={ok:'Formule faite',att:'En attente',compo:'Compo · labo',prod:'Produit commercial · labo + commercial'},FST_B={att:'EN ATTENTE',compo:'COMPO LABO',prod:'PRODUIT À CRÉER'};
+function fstOf(o){if(o.fst&&FST[o.fst])return o.fst;if(!o.f)return 'att';const a=attente(o.f);if(/labo/i.test(a))return 'compo';return a?'att':'ok'}
+function fstBadge(o){const s=fstOf(o);if(s==='ok')return '';const t={att:'Formule en attente : les infos viendront plus tard',compo:'Composition demandée au labo',prod:'Produit commercial et composition demandés au commercial et au labo'}[s];
+  return `<button class="fst fst-${s}" data-act="fst" title="${esc(t)}${role()==='labo'?' · clic : proposer la formule':' · clic : changer l\'état'}">${FST_B[s]}</button>`}
+// une demande au labo (et au commercial pour un produit commercial) quand la formule passe en « compo » ou « produit »
+function fstDemande(o,s){if(s!=='compo'&&s!=='prod')return;const pour=(s==='prod'?['labo','commercial']:['labo']).filter(p=>p!==role());if(!pour.length)return;
+  const base=Date.now().toString(36),grp=pour.length>1?'g'+base:null;const t=(s==='compo'?'Composition de formule à faire':'Produit commercial et composition à créer')+(o.f?' · '+o.f:'');
+  pour.forEach((p,k)=>{const r={id:'r'+base+(k?'-'+k:''),type:'formule',pour:p,t,oid:o.id,de:author(),deRole:role(),le:TODAY,done:false,rep:[],auto:'fst'};if(grp)r.grp=grp;(S.demandes=S.demandes||[]).push(r)});
+  toast('Demande envoyée à '+pour.map(p=>POUR[p]).join(' et '))}
+const fstDone=id=>(S.demandes||[]).forEach(d=>{if(d.oid===id&&d.auto==='fst'&&!d.done)d.done=true});
 function attente(f){if(/^ATT\b/.test(f||''))return 'Produit en attente';const m=/attente formule\s*(labo|client|commercial)?/i.exec(f||'');return m?('Attente formule'+(m[1]?' '+m[1].toLowerCase():'')):''}
 
 /* ---------- état ---------- */
@@ -400,7 +412,7 @@ function rowHTML(o,editors){
     <div class="c r-cl"><button class="r-client" data-act="edit" title="${esc(ouv+(c.note||(c.t==='comptant'?'Client comptant':'Client en compte')))} · modifier">${esc(c.n)}</button>${o.pay?`<button class="tag pay ${o.pay.paye?'ok':''}" data-act="pay" data-long="1" title="Client comptant · clic : payé / en attente · clic droit : paiements du client${payTxt(o.pay)?' · '+esc(payTxt(o.pay)):''}">${o.pay.paye?'PAYÉ':'€ ATTENTE'}${payTot(o.pay)?' '+esc(fmtE(payTot(o.pay))):''}</button>`:''}${o.spec?'<span class="tag spec" title="Mise en avant par le commercial">SPÉCIALE</span>':''}${o.modv?`<button class="tag modv" data-act="modv" title="Modifiée par ${esc(o.modv.by)} à ${esc(o.modv.at)}${role()==='centraliste'?' · clic : valider':''}">MODIF. À VALIDER</button>`:''}</div>
     <div class="r-vol ${liv>tot+0.01?'over':''}" data-act="vol" data-long="1" title="${nC}/${nT} tours${o.plus?' · + 1 tour à confirmer':''} · clic droit : modifier le cubage demandé"><b>${fmt(liv)}</b>/${fmt(tot)}${o.plus?'<i class="vplus" title="Et plus : 1 tour, quantité à confirmer">+</i>':''}${isBag(o)?`<small class="bags" title="Citybag : 1 bag = 0,5 m³">${nBags(liv)}/${nBags(tot)} bags</small>`:''}</div>
     <div class="c r-ch">${o.kind==='pour'?`<span class="tag pour" style="margin:0 5px 0 0">POUR ${esc(o.pour.toUpperCase())}</span>`:''}${ch?`<a class="r-site ${ch.nom?'':'adr'}" data-act="map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQ+' 06')}" target="_blank" rel="noopener" title="${esc(siteTitle)}">${esc(siteTxt)}</a>`:''}${ch&&ch.ot?'<span class="tag" title="Adresse unique à ce coulage">OT</span>':''}${o.am?'<span class="tag" title="Déborde sur l\'après-midi">→ AM</span>':''}</div>
-    <div class="c r-fo"><button class="r-form ${att?'att':'fam-'+fam}" data-act="formule" title="${esc(o.f)}${sap?' · SAP '+sap:' · pas de SAP'}${known(o.f)?'':' · formule non répertoriée'}">${esc(o.f||'Formule ?')}</button>${fLaboTag(o)}</div>
+    <div class="c r-fo"><button class="r-form ${att?'att':'fam-'+fam}" data-act="formule" title="${esc(o.f)}${sap?' · SAP '+sap:' · pas de SAP'}${known(o.f)?'':' · formule non répertoriée'}">${esc(o.f||'Formule ?')}</button>${fLaboTag(o)}${fstBadge(o)}</div>
     <div class="r-cam">${cam?`<span class="mo">${esc(cam)}</span>`:'<span class="faint">8x4</span>'}${resaBadge(o)}${derBadge(o)}</div>
     <div class="r-pom">${pom}</div>
     <div class="r-pills" ${o.pills.length>1?'data-more="1"':''}>${o.pompe&&o.pompe.beto?'<span class="mo bag" title="Betobag à prévoir (chantier avec pompe)">Betobag</span>':''}${pillsRow(o)}</div>
@@ -446,7 +458,7 @@ function rowCompact(o,editors){
     <div class="c r-cl"><button class="r-client" data-act="edit">${esc(c.n)}</button>${o.pay?`<button class="tag pay ${o.pay.paye?'ok':''}" data-act="pay" title="${o.pay.paye?'Payé · clic : remettre en attente':'Client comptant · clic : paiement reçu'}">${o.pay.paye?'PAYÉ':'€'}</button>`:''}${o.spec?'<span class="tag spec">SPÉC.</span>':''}</div>
     <div class="r-vol" data-act="vol" data-long="1"><b>${fmt(livre(o))}</b>/${fmt(total(o))}${o.plus?'<i class="vplus" title="Et plus : 1 tour, quantité à confirmer">+</i>':''}</div>
     <div class="c r-ch">${o.kind==='pour'?`<span class="tag pour" style="margin:0 5px 0 0">${esc(o.pour.toUpperCase())}</span>`:''}${esc(siteName(o))}</div>
-    <div class="c r-fo"><button class="r-form ${att?'att':'fam-'+fam}" data-act="formule">${esc(o.f||'?')}</button>${fLaboTag(o)}</div>
+    <div class="c r-fo"><button class="r-form ${att?'att':'fam-'+fam}" data-act="formule">${esc(o.f||'?')}</button>${fLaboTag(o)}${fstBadge(o)}</div>
     <div class="r-prog" title="${k}/${n} tours chargés">${bar}<span class="mono">${k}/${n}</span>${o.pompe?`<button class="mo ${o.pompe.bon?'on':'warn'}" data-act="pompe" title="${o.pompe.bon?'Bon de pompe fait':'Clic : bon de pompe fait'}">${esc(o.pompe.t==='BQA'?'BQA':o.pompe.t+' m')}</button>`+pompeResa(o):''}${o.cam?`<span class="mo">${esc(o.cam)}</span>`+resaBadge(o):''}${o.plus?'<button class="mo t-plus" data-act="plus" data-long="1" title="Complément à confirmer">+1T ?</button>':''}${o.pills.length?`<button class="tag" data-act="pills-all" title="${esc(o.pills.map(p=>p.t).join(' · '))}">${o.pills.length} info${o.pills.length>1?'s':''}</button>`:''}</div>
     <button class="r-menu" data-act="menu" aria-label="Actions sur la commande">⋯</button>
   </article>`;
@@ -550,7 +562,7 @@ function demandesHTML(){
     // 5. paiements
     add('pay','Paiements',S.orders.filter(o=>o.pay&&!o.pay.paye&&o.kind!=='aplacer'&&statut(o)!=='annulee'&&o.date<=step(TODAY,1)&&mine(o)).sort((a,b)=>a.date.localeCompare(b.date)).map(o=>dl('bad',o.id,o.date,'<span class="chip bad">Comptant</span>',o.date<TODAY?'En retard':'Avant chargement',oTxt(o),cl(o.cl).n,`<button class="btn sm primary" data-act="pay">Paiement reçu</button>${voir(o)}`)));
     // formules en attente
-    var att=live.filter(o=>attente(o.f)&&o.date>=TODAY).map(o=>dl('',o.id,o.date,'<span class="chip warn">Formule</span>',/labo/i.test(attente(o.f))?'Labo':'Commercial',`${oTxt(o)} · ${esc(attente(o.f))}${o.fLabo?` · <b>labo : ${esc(o.fLabo.f)}</b>`:''}`,cl(o.cl).n,(role()==='labo'?`<button class="btn sm ${o.fLabo?'':'primary'}" data-act="formule">${o.fLabo?'Modifier la proposition':'Proposer la formule'}</button>`:o.fLabo?'<button class="btn sm primary" data-act="flabo">Appliquer la formule du labo</button>':'')+voir(o)))}
+    var att=live.filter(o=>(attente(o.f)||fstOf(o)!=='ok')&&o.date>=TODAY).map(o=>dl('',o.id,o.date,'<span class="chip warn">Formule</span>',{compo:'Labo',prod:'Labo + commercial'}[fstOf(o)]||(/labo/i.test(attente(o.f))?'Labo':'Commercial'),`${oTxt(o)} · ${esc(fstOf(o)!=='ok'?FST[fstOf(o)]:attente(o.f))}${o.fLabo?` · <b>labo : ${esc(o.fLabo.f)}</b>`:''}`,cl(o.cl).n,(role()==='labo'?`<button class="btn sm ${o.fLabo?'':'primary'}" data-act="formule">${o.fLabo?'Modifier la proposition':'Proposer la formule'}</button>`:o.fLabo?'<button class="btn sm primary" data-act="flabo">Appliquer la formule du labo</button>':'')+voir(o)))}
   // 6. demandes entre services, par thème
   const D=S.demandes.map((r,i)=>({r,i})).filter(x=>!x.r.done&&fdem(x.r)).sort((a,b)=>(a.r.le||'').localeCompare(b.r.le||''));
   const dline=({r,i},cls)=>{const o=r.oid?byId(r.oid):null;return dl((cls||'')+(r.done?' done':''),'',r.le,`<span class="chip ${r.pour==='labo'?'ok':'info'}">${esc(DEM_TYPES[r.type]||r.type)}</span>`,POUR[r.pour]||r.pour,`${esc(r.t)}${o?` · <a href="#" data-act="focus" data-oid="${o.id}">${esc(siteName(o))}, ${esc(dayShort(o.date))}</a>`:''}${(r.rep||[]).map(a=>`<span class="rep" style="display:block">↳ ${esc(a.by)} : ${esc(a.t)}</span>`).join('')}`,r.de,`<button class="btn sm" data-act="dem-rep" data-i="${i}">Répondre</button><button class="btn sm ${r.done?'':'primary'}" data-act="dem-done" data-i="${i}">${r.done?'Rouvrir':'Traité'}</button>`)};
@@ -675,6 +687,8 @@ const AIDE=[
   ['tous','Ouvrir la centrale un week-end',`<p>Le week-end n'a pas de journée planning. En allant sur un samedi ou un dimanche, le bouton <b>Créer une journée planning ce jour</b> ouvre la centrale exceptionnellement (avec confirmation). Une commande saisie un week-end propose aussi la création : second clic sur Enregistrer.</p>`],
   ['centraliste','Journal de bord',`<ul><li>Centralistes présents et horaires, remplaçant : <b>+ Présent</b>.</li><li>Passation entre postes : <b>+ Passation</b> ; clic pour la marquer faite.</li><li>Entretien et RDV labo : <b>+ Événement</b>, <b>+ RDV labo</b>.</li><li><b>+ Changement produit</b> : ciment, adjuvant, agrégat, silo ou formule, avec l'heure ; noté aussi au journal.</li><li>Tous les boutons <b>+</b> sont sur la ligne du bas de chaque encadré.</li></ul>`],
   ['tous','Centrale fermée ou en panne',`<p><b>Fermée</b> : clic sur l'état (<b>Ouverte</b>) dans le Journal de bord → Fermée, puis <b>Quand</b> (journée, matin, après-midi ou horaires) et la cause.</p><p><b>Panne</b> : même fenêtre → Panne, avec les heures et la cause. La panne s'ajoute comme une <b>case rouge</b> sous l'état de la centrale (plusieurs pannes possibles dans la journée) :</p><ul><li><b>Terminée</b> : la centrale repart ; la case se ferme et l'heure de fin est notée.</li><li><b>×</b> : annule une panne notée par erreur.</li></ul><p>Pendant une fermeture ou une panne, les commandes du créneau passent en rouge et le centraliste peut <b>replacer les tours dans une autre centrale</b>. Le commercial voit le même rouge.</p>`],
+  ['tous','État de la formule',`<p>Dans la commande, sous la formule, choisissez son état :</p><ul><li><b>Formule faite</b> : tout est saisi.</li><li><b>En attente</b> : pas encore d'infos, on avance ; la formule peut rester vide.</li><li><b>Compo · labo</b> : la composition manque, une <b>demande part au labo</b>.</li><li><b>Produit commercial · labo + commercial</b> : le produit commercial manque (et donc la compo), la demande part <b>au labo et au commercial</b>.</li></ul><p>Sur la ligne, un repère <b>EN ATTENTE</b>, <b>COMPO LABO</b> ou <b>PRODUIT À CRÉER</b> s'affiche à côté de la formule. Clic dessus : changer l'état. Le labo, lui, clique pour <b>proposer la formule</b> ; quand le centraliste l'applique, la formule passe en « faite » et les demandes sont closes. Ces commandes sont aussi dans « À surveiller ».</p>`],
+  ['centraliste','Infos préfabriquées',`<p>Les infos proposées en un clic dans « Infos sur la ligne » (Appeler avant départ, Bétobag 1er camion…) se règlent dans <b>Administration › Infos préfabriquées</b> : <b>×</b> pour retirer celles qui ne servent pas, <b>Ajouter</b> pour les vôtres. « Revenir à la liste d'origine » remet la liste livrée avec le planning.</p>`],
   ['centraliste','Agrégats et ciments',`<ul><li>Une ligne par <b>semi</b> : clic sur son nom pour mettre le prénom du chauffeur, l'heure, une remarque.</li><li>Une ligne par <b>liant</b> (ciment, laitier, filler, anhydrite…) avec ses livraisons et leur heure.</li><li><b>[+ Liant]</b> : on <b>choisit</b> le liant dans la liste, rangée en <b>Ciments</b>, <b>Additions</b> et <b>Autres liants</b>. À côté de chaque liant : le besoin du jour d'après les commandes (« 5 cdes · 118,5 m³ ») ; le plus demandé est proposé en premier.</li><li>La liste se règle dans <b>Administration › Liants</b> : nom, catégorie et type exact (CEM II/A, laitier, filler calcaire…). Les ciments des formules y sont d'office ; ajoutez les autres (laitier, ADDCEM, anhydrite…) même s'ils ne servent pas en formulation.</li><li>En bas de l'encadré : <b>[+ Semi]</b> pour une nouvelle semi, <b>[+ Liant]</b> pour un nouveau liant (choisi dans la liste, puis l'heure : 6 h à 22 h, toutes les 30 min). Le <b>[+]</b> au bout d'une ligne ajoute le produit suivant demandé au chauffeur, ou une livraison de ce liant.</li><li><b>Stabilo</b> = reçu : clic sur un produit ou une livraison, il est surligné comme au stabilo sur la feuille. Nouveau clic pour l'enlever.</li><li>Clic sur le nom d'un liant pour le <b>modifier ou le supprimer</b> ; clic long sur un produit pour changer le produit ou la carrière, ou le supprimer.</li><li>Au repos, l'encadré montre la dernière semi reçue ; <b>au survol, il s'agrandit</b> et tout s'affiche, même avec 5 ou 6 tours et plusieurs liants. La fenêtre de saisie reste ouverte quand on tape ou sélectionne du texte.</li><li>Page <b>03 Agrégats</b> : la semaine entière, à remplir la veille, y compris un samedi ou un dimanche ouvert.</li></ul>`],
   ['centraliste','Adjuvants',`<p>Page <b>05 Adjuvants</b> : les commandes et livraisons des 3 dernières semaines, et le tableau de l'année.</p>`],
   ['centraliste','Raccourcis',`<p>Page <b>06 Raccourcis</b> : sites et formulaires utiles (agrégats, pompe, SP4, bon de pompe, accidents…), rangés par thème. Ils se modifient dans Administration → Raccourcis.</p>`]]],
@@ -836,6 +850,7 @@ const AIDE_CIBLES=[
   ['#seg,#dlabel,[data-act=prev],[data-act=next],[data-act=today],[data-act=mode],[data-act=pickdate]','Changer de jour, de semaine ou de vue'],
   ['.row.veille','Ouverture exceptionnelle et nuit'],
   ['.hb-h','Déplacer les trois encadrés du haut'],
+  ['.fst,#f-fst-w','État de la formule'],
   ['.hb-w:not(.agg)','Planning camions : renforts, détachements, convocations'],
   ['.row','Lire l\'écran du jour'],
 ];
@@ -1210,7 +1225,7 @@ function confirmPop(anchor,title,detail,okLabel,fn,danger){
 }
 const ordLbl=o=>`${cl(o.cl).n} · ${siteName(o)} · ${dayShort(o.date)}`;
 // modification du commercial à valider : ce qui a changé depuis la version validée
-const modSnap=o=>({date:o.date,h:o.h,m3:total(o),f:o.f,sap:o.sap||'',cl:o.cl,ch:o.ch,tel:o.tel||'',cam:o.cam||'',ouv:o.ouv||'',
+const modSnap=o=>({date:o.date,h:o.h,m3:total(o),f:o.f,fst:o.fst||'',sap:o.sap||'',cl:o.cl,ch:o.ch,tel:o.tel||'',cam:o.cam||'',ouv:o.ouv||'',
   pompe:o.pompe?`${o.pompe.t==='BQA'?'BQA':o.pompe.t+' m'}${o.pompe.f?' · '+o.pompe.f:''}${o.pompe.beto?' · Betobag':''}`:'',pills:(o.pills||[]).map(p=>p.t),der:o.der||'',mpc:o.mpc||''});
 function modDiff(a,o){if(!a)return [];const b=modSnap(o),r=[];
   if(String(a.mpc||'')!==String(b.mpc||''))r.push(['m³ par camion',a.mpc?fmt(a.mpc):'auto',b.mpc?fmt(b.mpc):'auto']);
@@ -1392,7 +1407,7 @@ function demPop(anchor,oid,typeDef,pourDef){
 const RO=()=>!!(ME&&ME.role==='lecture');
 // Tech labo : ne modifie aucune commande. Il peut ajouter une info, proposer une formule en attente, demander (menu ⋯), consulter.
 const LABO=()=>role()==='labo'&&!RO();
-const LABO_OK=['focus','pills-all','map','menu','formule','flabo','addpill','ap-show','peek-x','vol'];
+const LABO_OK=['fst','focus','pills-all','map','menu','formule','flabo','addpill','ap-show','peek-x','vol'];
 const LABO_MSG='Tech labo : les commandes ne se modifient pas ici. Ajoutez une info (+ Info) ou ⋯ → Demander au commercial / au centraliste.';
 const RO_ACTS=['prev','next','today','mode','tab','goto','focus','pickdate','vue','settings','banner-ok','dfilter','hb','adj-year','map','aide-q','aide-close','aide-all','aide-pick','aide-show','export','tours-print','tours-per','conv-print','cmonth','ap-show','peek-x','pills-all'];
 // tours et compléments : réservés au centraliste (le commercial et le labo voient, sans pouvoir ajouter ni charger)
@@ -1433,8 +1448,11 @@ function act(a,el,o,e){
     case 'pills-all':return plShow(el);
     case 'pills-edit':{const id=o.id;return setTimeout(()=>pillsPop(plAnchor&&document.body.contains(plAnchor)?plAnchor:document.querySelector(`#row-${id} .r-menu`)||el,id))}
     case 'addpill':{const id=o.id;if(!LABO())setEditing(id);return listPop(el,LABO()?'Info du labo (affichée au centraliste au premier chargement)':'Ajouter une info sur la ligne',pPre(o),v=>{const p={t:v,on:false,by:author()};if(LABO())p.lab=1;byId(id).pills.push(p)},'Ou texte libre (retard, consigne…)')}
+    case 'fst':{if(role()==='labo')return act('formule',el,o,e);if(RO())return;const id=o.id,cur=fstOf(o);
+      return openPop(el,`<div class="pop-h">État de la formule</div><p class="muted" style="margin:0">${esc(cl(o.cl).n)} · ${esc(o.f||'formule à venir')}</p>${Object.entries(FST).map(([k,l])=>`<button class="pop-b ${k===cur?'on':''}" data-pa="s" data-k="${k}">${k===cur?'✓ ':''}${esc(l)}</button>`).join('')}<p class="muted" style="margin:4px 0 0;font-size:12px">Compo : demande envoyée au labo. Produit commercial : au labo et au commercial.</p>`,
+        {s(b){const x=byId(id),k=b.dataset.k,k0=fstOf(x);if(k===k0)return;x.fst=k;if(k==='ok')fstDone(id);else fstDemande(x,k);jlog(x.date,`Formule ${FST[k].toLowerCase()} : ${siteName(x)}`)}})}
     case 'flabo':{const id=o.id;if(role()==='labo')return act('formule',el,o,e);if(!o.fLabo)return;setEditing(id);
-      return confirmPop(el,'Appliquer la formule du labo ?',`${o.f||'—'}  →  ${o.fLabo.f}${o.fLabo.sap?' · SAP '+o.fLabo.sap:''} (proposée par ${o.fLabo.by||'le labo'})`,'Oui, appliquer',()=>{const x=byId(id);const f0=x.f;x.f=x.fLabo.f;reCap(x,f0);if(x.fLabo.sap)x.sap=x.fLabo.sap;learnFormule(x.f,x.sap||'');jlog(x.date,`Formule du labo appliquée : ${siteName(x)} · ${x.f}`);delete x.fLabo;toast('Formule appliquée')})}
+      return confirmPop(el,'Appliquer la formule du labo ?',`${o.f||'—'}  →  ${o.fLabo.f}${o.fLabo.sap?' · SAP '+o.fLabo.sap:''} (proposée par ${o.fLabo.by||'le labo'})`,'Oui, appliquer',()=>{const x=byId(id);const f0=x.f;x.f=x.fLabo.f;reCap(x,f0);if(x.fst&&x.fst!=='ok'){x.fst='ok';fstDone(id)}if(x.fLabo.sap)x.sap=x.fLabo.sap;learnFormule(x.f,x.sap||'');jlog(x.date,`Formule du labo appliquée : ${siteName(x)} · ${x.f}`);delete x.fLabo;toast('Formule appliquée')})}
     case 'der':{const id=o.id;setEditing(id);const c=chan(o.ch),a=accOf(o);
       return openPop(el,`<div class="pop-h">Accès et dérogation</div><p class="muted" style="margin:0;font-size:12.5px">${esc(siteName(o))} · ${esc(camType(o))} prévu</p>
         ${a||(c&&c.accNote)?`<p style="margin:2px 0;font-size:13px"><b>Accès :</b> ${a?esc(a.join(', '))+' seulement':'tous camions'}${c&&c.accNote?' · '+esc(c.accNote):''}</p>`:''}
@@ -1442,7 +1460,7 @@ function act(a,el,o,e){
         {d(b){const x=byId(id);x.der=b.dataset.v||'';jlog(x.date,`Dérogation ${cl(x.cl).n} : ${x.der?DER[x.der].replace('Dérogation ',''):'aucune'}`);commit();render();return 'close'}})}
     case 'vol':return;   // clic simple : rien (clic droit = volPop)
     case 'formule':{const id=o.id;setEditing(id);
-      if(role()==='labo'){if(!attente(o.f)&&!o.fLabo){toast('Formule renseignée : seuls le centraliste et le commercial la modifient');return}
+      if(role()==='labo'){if(!attente(o.f)&&!o.fLabo&&fstOf(o)==='ok'){toast('Formule renseignée : seuls le centraliste et le commercial la modifient');return}
         if(!window.FX)return;const nomC=cl(o.cl).n;
         openPop(el,`<div class="pop-h">Proposer la formule · ${esc(nomC)}</div><p class="muted" style="margin:0 0 6px">Elle s'affichera comme une info du labo ; le centraliste ou le commercial l'appliquera à la commande.</p><form data-pa="save" class="pf-fx"><div class="fxw" id="pf-fx"></div><button class="btn primary" type="submit">Envoyer la proposition</button></form>`,
           {save(){const q=document.getElementById('fx-q'),sp=document.getElementById('fx-sap');const f=FX.line(q?q.value:'').trim(),sap=(sp?sp.value:'').trim();
@@ -1767,6 +1785,10 @@ function openConfig(focus,opt){const ro=!!(opt&&opt.ro)||RO();
         <p class="muted" style="font-size:12.5px;margin:6px 0 0">Elles servent aux tours chargés ailleurs, aux camions prêtés ou reçus, et aux convocations dans une autre centrale (« 7 h 45 Grasse »).</p></div></div>
       <div class="q"><div class="ql">Carrières<small>Provenances</small></div><div>${list('carr',CARRL(),x=>esc(x))}
         <form class="inline-f" data-cfgform="carr"><input id="cf-r" placeholder="Carrière (ex. LA ROQUE)" aria-label="Carrière"><button class="btn sm">Ajouter</button></form></div></div>
+      <h3 class="adm-g" id="adm-infos"><span>Infos préfabriquées</span><small>Proposées dans « Infos sur la ligne » à la saisie d'une commande</small></h3>
+      <div class="q" id="cfg-infos"><div class="ql">Infos<small>Un clic à la saisie</small></div><div>${list('infos',PCOM(),x=>esc(x))}
+        <form class="inline-f" data-cfgform="infos"><input id="cf-in" placeholder="Nouvelle info (ex. Appeler avant départ)" aria-label="Nouvelle info préfabriquée"><button class="btn sm">Ajouter</button></form>
+        <p class="muted" style="font-size:12.5px;margin:6px 0 0">Retirez celles qui ne servent pas (×), ajoutez les vôtres. Une info qui finit par « : » (ex. « Chef de chantier : ») se complète à la saisie.${Array.isArray(c.infos)?' <button type="button" class="lnk" data-cfg="infos0">Revenir à la liste d\'origine</button>':''}</p></div></div>
       <h3 class="adm-g" id="adm-liants"><span>Liants</span><small>Ciments, additions et autres liants proposés dans les agrégats</small></h3>
       <div class="q" id="cfg-liants"><div class="ql">Liants<small>Catégorie · type exact</small></div><div>${liaAdmin()}</div></div>
       <h3 class="adm-g" id="adm-liens"><span>Raccourcis</span><small>Liens utiles, par thème</small></h3>
@@ -1777,7 +1799,7 @@ function openConfig(focus,opt){const ro=!!(opt&&opt.ro)||RO();
 `;
   const ce=ro||role()==='centraliste'||role()==='commercial'||isAdmin();   // réglages de la centrale ; lecture seule : consultation
   const adm=!ro&&isAdmin()&&MODE==='shared'&&SB;
-  const navH=[...(adm?[['adm-acces','Accès'],['adm-erreurs','Erreurs']]:[]),...(ro?[]:[['adm-formules','Formules']]),...(ce?[['adm-camions','Camions et pompes'],['adm-agence','Agence'],['adm-liants','Liants'],['adm-liens','Raccourcis']]:[])].map(([h,t])=>`<a href="#${h}" data-adm="${h}">${t}</a>`).join('');
+  const navH=[...(adm?[['adm-acces','Accès'],['adm-erreurs','Erreurs']]:[]),...(ro?[]:[['adm-formules','Formules']]),...(ce?[['adm-camions','Camions et pompes'],['adm-agence','Agence'],['adm-infos','Infos préfabriquées'],['adm-liants','Liants'],['adm-liens','Raccourcis']]:[])].map(([h,t])=>`<a href="#${h}" data-adm="${h}">${t}</a>`).join('');
   drawerEl.innerHTML=`<div class="scrim" data-act="dr-close-bg"><div class="drawer wide ${ro?'cfg-ro':''}" role="dialog" aria-label="Administration · catalogue de la centrale">
     <div class="dr-h"><h2>${ro?'Réglages de la centrale <span class="adm-h">· consultation</span>':'Administration <span class="adm-h">· catalogue de la centrale</span>'}</h2><button type="button" class="ib" data-act="dr-close" aria-label="Fermer">×</button></div>
     <div class="dr-b">
@@ -1841,9 +1863,10 @@ async function accesLoad(){const box=document.getElementById('acces-box');if(!bo
     const {error}=await SB.from('autorisations').insert({email:em,nom:nm||null,role:rl,actif:true});toast(error?'Non ajouté : '+error.message:`Accès ajouté : ${em}`);accesLoad()};
 }
 function cfgAction(el){
+  if(el.dataset.cfg==='infos0'){return confirmPop(el,'Revenir à la liste d\'origine ?','Les infos préfabriquées reprennent la liste livrée avec le planning.','Oui, revenir',()=>{delete S.config.infos;setTimeout(openConfig)})}
   if(el.dataset.cfg==='lien'){const i=+el.dataset.i;const l=S.liens[i];return formPop(el,'Modifier le raccourci',[{k:'n',label:'Nom',val:l.n},{k:'u',label:'Adresse (https://…)',val:l.u},{k:'cat',label:'Thème',val:l.cat,list:[...new Set(S.liens.map(x=>x.cat))]}],v=>{if(!v.n)return 'keep';if(v.u&&!/^https?:\/\//i.test(v.u))v.u='https://'+v.u;S.liens[i]={n:v.n,u:v.u,cat:v.cat||l.cat};setTimeout(openConfig)})}
   const nm=((el.parentElement&&el.parentElement.textContent)||'').replace('×','').trim();
-  if(el.dataset.k==='liens'){const i=+el.dataset.i;return confirmPop(el,'Supprimer ce raccourci ?',nm,'Oui, supprimer',()=>{S.liens.splice(i,1);setTimeout(openConfig)},true)}const k=el.dataset.k,i=+el.dataset.i;const D0={agence:AG0,agg:AGG,carr:CARRS,cim:CIMENTS};if(D0[k]&&!S.config[k])S.config[k]=D0[k].slice();if(k==='flotte'&&!S.config.flotte)S.config.flotte=FLEET().slice();if(k==='ext'&&!S.config.ext)S.config.ext=EXT().slice();if(k==='flotte'&&S.config.flotte.length<=1){toast('Il faut au moins un camion');return}const L=S.config[k];if(k==='camions'&&L.length<=1){toast('Il faut au moins un type de camion');return}const T0={flotte:'ce camion',camions:'ce type de camion',pompes:'cette pompe',agence:'cette centrale',agg:'ce produit',carr:'cette carrière',cim:'ce ciment',four:'ce fournisseur'};return confirmPop(el,'Supprimer '+(T0[k]||'cet élément')+' ?',nm,'Oui, supprimer',()=>{S.config[k].splice(i,1);setTimeout(openConfig)},true)}
+  if(el.dataset.k==='liens'){const i=+el.dataset.i;return confirmPop(el,'Supprimer ce raccourci ?',nm,'Oui, supprimer',()=>{S.liens.splice(i,1);setTimeout(openConfig)},true)}const k=el.dataset.k,i=+el.dataset.i;const D0={agence:AG0,agg:AGG,carr:CARRS,cim:CIMENTS,infos:P_COMMENT};if(D0[k]&&!S.config[k])S.config[k]=D0[k].slice();if(k==='flotte'&&!S.config.flotte)S.config.flotte=FLEET().slice();if(k==='ext'&&!S.config.ext)S.config.ext=EXT().slice();if(k==='flotte'&&S.config.flotte.length<=1){toast('Il faut au moins un camion');return}const L=S.config[k];if(k==='camions'&&L.length<=1){toast('Il faut au moins un type de camion');return}const T0={flotte:'ce camion',camions:'ce type de camion',pompes:'cette pompe',agence:'cette centrale',agg:'ce produit',carr:'cette carrière',cim:'ce ciment',four:'ce fournisseur',infos:'cette info préfabriquée'};return confirmPop(el,'Supprimer '+(T0[k]||'cet élément')+' ?',nm,'Oui, supprimer',()=>{S.config[k].splice(i,1);setTimeout(openConfig)},true)}
 function cfgSubmit(f){const k=f.dataset.cfgform;const c=S.config;
   if(k==='camions'){const t=f.querySelector('#cf-ct').value.trim().toUpperCase().replace(/^8X4$/,'8x4');const cap=num(f.querySelector('#cf-cc').value);if(!t||!(cap>0)){toast('Indiquez le type et les m³ par tour');return}const fl=num(f.querySelector('#cf-cf').value);c.camions.push(fl>0?{t,cap,fl:Math.min(fl,cap)}:{t,cap})}
   if(k==='pompes'){const v=f.querySelector('#cf-p').value.trim().toUpperCase().replace(/\s*M$/,'');if(!v)return;if(!c.pompes.includes(v))c.pompes.push(v)}
@@ -1851,6 +1874,7 @@ function cfgSubmit(f){const k=f.dataset.cfgform;const c=S.config;
   if(k==='agg'){learnList('agg',f.querySelector('#cf-g').value,AGG)}
   if(k==='carr'){learnList('carr',f.querySelector('#cf-r').value.trim().toUpperCase(),CARRS)}
   if(k==='cim'){learnList('cim',f.querySelector('#cf-m').value,CIMENTS)}
+  if(k==='infos'){const v=f.querySelector('#cf-in').value.trim();if(!v)return;c.infos=Array.isArray(c.infos)?c.infos:P_COMMENT.slice();if(c.infos.some(x=>x.toLowerCase()===v.toLowerCase())){toast('Cette info existe déjà');return}c.infos.push(v)}
   if(k==='liants'){const n=f.querySelector('#cf-ln2').value.trim();if(!n){toast('Indiquez le nom du liant');return}const L=liants();if(L.some(x=>x.n.toLowerCase()===n.toLowerCase())){toast('Ce liant existe déjà');return}
     L.push({n,cat:f.querySelector('#cf-lc2').value,ty:f.querySelector('#cf-lt2').value});liaSave(L);openConfig();render(true);setTimeout(()=>{const x=drawerEl.querySelector('#cf-ln2');if(x)x.focus();const g=drawerEl.querySelector('#cfg-liants');if(g)g.scrollIntoView({block:'nearest'})},20);return}
   if(k==='agence'){const v=f.querySelector('#cf-a').value.trim();if(!v)return;c.agence=c.agence||AG0.slice();if(!c.agence.includes(v))c.agence.push(v)}
@@ -1886,6 +1910,8 @@ function openOrderForm(o,opt){if(RO())return;if(LABO()){toast(o?LABO_MSG:'Tech l
     </div></div>
     <div class="q"><div class="ql">Quoi<small>Formule</small></div><div class="fields">
       <div class="fl full">Formule<div class="fxw" id="f-fx"></div><input type="hidden" id="f-f" value="${esc(base.f)}"><input type="hidden" id="f-sap" value="${esc(o?o.sap||'':'')}"></div>
+      <div class="full" id="f-fst-w"><span class="fl">État de la formule</span><div class="radios resa fst-r">${Object.entries(FST).map(([k,l])=>`<label><input type="radio" name="f-fst" value="${k}" ${(o?fstOf(o):'ok')===k?'checked':''}><span class="${k==='ok'?'r-ok':k==='att'?'r-wait':'r-todo'}">${esc(l)}</span></label>`).join('')}</div>
+        <p class="muted" style="font-size:12px;margin:4px 0 0">En attente : la formule peut rester vide, on avance. Compo : demandée au labo. Produit commercial : demandé au labo et au commercial.</p></div>
     </div></div>
     <div class="q"><div class="ql">Combien<small>Quantité</small></div><div class="fields">
       <div class="fl">Quantité (m³)<div class="qplus"><input id="f-m3" type="text" value="${esc(m3==null?'':String(m3).replace('.',','))}" required inputmode="decimal" autocomplete="off" aria-label="Quantité en m³">${(prefs.user?prefs.user.role:'centraliste')==='centraliste'||((prefs.user||{}).role==='commercial'&&!o)?`<label class="plus-t" title="Le client prendra sans doute un complément : 1 tour de plus, quantité à confirmer"><input type="checkbox" id="f-plus" ${base.plus?'checked':''}><span>[+]</span></label>`:''}<label class="mpc" title="m³ chargés par camion. Vide : automatique (capacité du camion, chape réduite)"><input id="f-mpc" type="text" inputmode="decimal" autocomplete="off" value="${base.mpc?esc(fmt(base.mpc)):''}" aria-label="m³ par camion"><span>m³/cam.</span></label></div><small class="plus-h">[+] = et plus : 1 tour à confirmer · m³/cam. : cubage de chaque camion (vide = automatique)</small></div>
@@ -1992,7 +2018,8 @@ function saveOrderForm(f){
   {const bad=closedCheck(f);const key=g('f-d').value+g('f-h').value;if(bad&&f.dataset.cok!==key){f.dataset.cok=key;closedCheck(f);toast(bad.we?'Week-end : pas de journée planning':'Centrale fermée sur ce créneau');const w=g('f-closed');if(w)w.scrollIntoView({block:'nearest'});return}
    const d0=g('f-d').value;if(bad&&bad.we){const x=day(d0);const n=new Date();x.ouvert={by:author(),at:`${pad(n.getHours())}:${pad(n.getMinutes())}`};jlog(d0,'Ouverture exceptionnelle du week-end (commande)')}}
   const cn=g('f-cl').value.trim(),fv=g('f-f').value.trim(),m3=num(g('f-m3').value);
-  if(!cn||!fv||!(m3>0)){toast('Client, formule et quantité sont nécessaires');return}
+  const fst=(f.querySelector('input[name="f-fst"]:checked')||{}).value||'ok';
+  if(!cn||(!fv&&fst==='ok')||!(m3>0)){toast(!fv&&cn&&m3>0?'Saisissez la formule, ou choisissez « En attente »':'Client, formule et quantité sont nécessaires');return}
   const sap=g('f-sap').value.trim();if(sap&&!/^\d{8}$/.test(sap)){toast('Le SAP doit faire 8 chiffres');return}
   let c=S.clients.find(x=>x.n.toLowerCase()===cn.toLowerCase());
   if(!c){c={id:'c'+Date.now().toString(36),n:cn,t:g('f-ct').value};S.clients.push(c)}
@@ -2011,10 +2038,12 @@ function saveOrderForm(f){
   const R=prefs.user?prefs.user.role:'centraliste';const isNewO=!formCtx.id;const ap=R!=='centraliste'&&isNewO;const val=g('f-val')&&g('f-val').checked;
   let o=formCtx.id?byId(formCtx.id):null;
   const src=formCtx.src?byId(formCtx.src):null;
-  if(!o){o={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),seq:Date.now(),by:author(),tours:[],pills:src?src.pills.filter(p=>!P_COMMENT.includes(p.t)).map(p=>({t:p.t,on:false,by:p.by})):[],kind:src&&src.kind==='pour'?'pour':'cmd',pour:src?src.pour:'',souhait:'',st:null};S.orders.push(o)}
+  if(!o){o={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),seq:Date.now(),by:author(),tours:[],pills:src?src.pills.filter(p=>!PCOM().includes(p.t)&&!P_COMMENT.includes(p.t)).map(p=>({t:p.t,on:false,by:p.by})):[],kind:src&&src.kind==='pour'?'pour':'cmd',pour:src?src.pour:'',souhait:'',st:null};S.orders.push(o)}
   if(o.camNote){if(!o.pills.some(p=>p.t===o.camNote))o.pills.push({t:o.camNote,on:false,by:o.by||author()})}
   const oldCap=o.tours.length?capO(o):cap;const modBase=o.modv&&o.modv.base?o.modv.base:(formCtx.id&&o.kind==='cmd'?modSnap(o):null);
+  const fst0=formCtx.id?fstOf(o):null;
   Object.assign(o,{date:g('f-d').value,h:g('f-h').value,cl:c.id,ch:ch.id,ouv:g('f-ouvx').value.trim(),f:fv,sap,cam,mpc:mpc>0?mpc:null,camNote:'',tel:g('f-tel').value.trim(),resa:cam?((f.querySelector('input[name="f-resa"]:checked')||{}).value||'todo'):null,pompe,der:(f.querySelector('input[name="f-der"]:checked')||{}).value||'',am:g('f-am').checked,spec:g('f-spec').checked,plus:g('f-plus')?g('f-plus').checked:!!o.plus});
+  o.fst=fst;if(fst!==fst0){if(fst==='ok')fstDone(o.id);else fstDemande(o,fst)}
   if(ap){o.kind='aplacer';o.souhait=(g('f-sh')||{value:''}).value.trim();o.cre=TODAY}
   if(val){o.kind='cmd';delete o.modv}
   const modPending=R!=='centraliste'&&!isNewO&&o.kind==='cmd';
@@ -2024,7 +2053,7 @@ function saveOrderForm(f){
   // tours : on régénère si la quantité ou la capacité change, en gardant les tours déjà chargés
   if(Math.abs(total(o)-m3)>0.01||oldCap!==cap||!o.tours.length){const nt=genTours(m3,cap);nt.forEach((t,i)=>{const old=o.tours[i];if(old&&!formCtx.src||old&&formCtx.id){t.s=old.s;if(old.p)t.p=old.p;if(old.c)t.c=old.c}});if(!formCtx.id)nt.forEach(t=>{t.s=0;delete t.c});o.tours=nt}
   if(modPending){o.modv={by:author(),at:new Date().toTimeString().slice(0,5),base:modBase};if(modBase&&!modDiff(modBase,o).length)delete o.modv}   // revenu à la version validée : rien à valider
-  learnFormule(fv,sap);
+  if(fv)learnFormule(fv,sap);
   commit();
   const placed=o.kind!=='aplacer'||role()==='centraliste'||true;
   closeDrawer();
@@ -2190,7 +2219,7 @@ function summarize(a,b){
   if(cb>ca)r.push(`tour chargé (${cb}/${b.tours.length})`);if(cb<ca)r.push(`stabilo retiré (${cb}/${b.tours.length})`);
   const ta=total(a),tb=total(b);if(Math.abs(ta-tb)>0.01)r.push(`cubage ${fmt(ta)} → ${fmt(tb)} m³`);
   if(a.date!==b.date)r.push('déplacée au '+dayShort(b.date));if(a.h!==b.h)r.push(`heure ${hm(a.h)} → ${hm(b.h)}`);
-  if(a.f!==b.f)r.push('formule : '+b.f);if((a.pompe&&a.pompe.resa)!==(b.pompe&&b.pompe.resa)&&b.pompe&&b.pompe.resa)r.push(b.pompe.resa==='ok'?'pompe réservée':'pompe à réserver');if(a.resa!==b.resa&&b.resa)r.push(b.resa==='ok'?'camions réservés':'camions à réserver');if(a.st!==b.st)r.push('statut : '+(b.st?STATUTS[b.st]:'automatique'));
+  if(a.f!==b.f)r.push('formule : '+b.f);if((a.fst||'')!==(b.fst||'')&&b.fst)r.push('formule : '+FST[b.fst].toLowerCase());if((a.pompe&&a.pompe.resa)!==(b.pompe&&b.pompe.resa)&&b.pompe&&b.pompe.resa)r.push(b.pompe.resa==='ok'?'pompe réservée':'pompe à réserver');if(a.resa!==b.resa&&b.resa)r.push(b.resa==='ok'?'camions réservés':'camions à réserver');if(a.st!==b.st)r.push('statut : '+(b.st?STATUTS[b.st]:'automatique'));
   if(a.kind!==b.kind&&b.kind==='cmd')r.push('validée et placée au planning');if(!a.modv&&b.modv)r.push('modifiée par le commercial, à valider');if(a.modv&&!b.modv)r.push('modification validée');
   if((a.pompe&&a.pompe.bon)!==(b.pompe&&b.pompe.bon))r.push(b.pompe&&b.pompe.bon?'bon de pompe envoyé':'bon de pompe à refaire');
   if((a.pay&&a.pay.paye)!==(b.pay&&b.pay.paye))r.push(b.pay&&b.pay.paye?'paiement reçu':'paiement en attente');
@@ -2432,7 +2461,7 @@ function printLine(o,c,ch){const sap=sapOf(o);
   return {client:c.n+(o.spec?' · SPÉCIALE':'')+(o.kind==='pour'?'\nTour pour '+o.pour:''),
     m3:`${fmt(livre(o))}/${fmt(total(o))}${o.plus?' +':''}`,
     adr:ch?[ch.nom,ch.adr].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(' — ')+(ch.ot?' (OT)':''):'',
-    formule:o.f,
+    formule:(o.f||'Formule à venir')+(fstOf(o)!=='ok'?' · '+FST_B[fstOf(o)]:''),
     cam:(o.cam||CFG().camions[0].t)+(o.cam&&o.resa?(o.resa==='ok'?' · réservé':' · À RÉSERVER'):'')+(o.der==='attente'?' · DÉROGATION EN ATTENTE':o.der==='ok'?' · dérogation validée':'')+(accOf(o)?' · ACCÈS '+accOf(o).join('/'):''),
     pompe:o.pompe?pompeLabel(o.pompe)+(o.pompe.resa==='todo'?' · À RÉSERVER':o.pompe.resa==='ok'?' · réservée':'')+(o.pompe.bon?'':' · bon à faire'):'—',
     infos:[o.tel?'Tél. '+o.tel:'',o.pay?(o.pay.paye?'Payé':'ATTENTE PAIEMENT'):'',o.plus?'+1 tour à confirmer':'',o.am?"Déborde l'après-midi":'',o.ouv?o.ouv:'',sap?'SAP '+sap:''].concat(o.pills.map(p=>(p.on?'[x] ':'')+p.t)).filter(Boolean).join(' · ')};
@@ -2981,7 +3010,7 @@ addEventListener('scroll',()=>plClose(),true);
 function peRow(t){return `<div class="pe-r"><input name="pt" value="${esc(t)}" placeholder="Info (retard, consigne…)" maxlength="80" autocomplete="off"><button type="button" class="pe-x" data-pe="x" aria-label="Retirer cette info" title="Retirer">×</button></div>`}
 function pillsEditor(pills,o){
   return `<div class="pe">${(pills||[]).map(p=>peRow(p.t)).join('')}${peRow('')}</div>
-    <div class="pe-pre">${pPre(o).slice(0,10).map(t=>`<button type="button" class="chip" data-pe="pre" data-v="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>
+    <div class="pe-pre">${pPre(o).map(t=>`<button type="button" class="chip" data-pe="pre" data-v="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>
     <button type="button" class="btn sm" data-pe="add" style="align-self:flex-start">+ Ajouter une ligne</button>`;
 }
 function peValues(form){const out=[];form.querySelectorAll('.pe input[name="pt"]').forEach(x=>{const v=x.value.trim();if(v&&!out.includes(v))out.push(v)});return out}

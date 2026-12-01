@@ -2032,3 +2032,17 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 .lia-f select{height:32px}
 @media (max-width:700px){.lia-r{grid-template-columns:1fr 1fr 28px}.lia-r b{grid-column:1/-1!important}.lia-fx{grid-column:1/-1;justify-self:start}}
 @media (max-width:700px){.lia-f{flex-wrap:wrap}.lia-f #cf-ln2{flex:1 1 100%}.lia-f select{flex:1 1 40%}}
+/* État de la formule */
+.radios.resa .r-wait{border-color:#d89a1c}
+.radios.resa input:checked+.r-wait{background:#d89a1c;border-color:#d89a1c;color:#fff}
+.fst-r{flex-wrap:wrap}
+.fst{display:inline-flex;align-items:center;height:18px;padding:0 5px;margin-left:5px;font:700 10px var(--mono);letter-spacing:.05em;white-space:nowrap;cursor:pointer;flex:none}
+.fst-att{background:transparent;color:#a86f00;border:1px solid #d89a1c}
+.fst-compo{background:#5b3fa8;color:#fff;border:1px solid #5b3fa8}
+.fst-prod{background:#e0312b;color:#fff;border:1px solid #e0312b}
+@media print{.fst{background:none!important;color:#000!important;border:1px solid #000!important}}
+.lnk{background:none;border:0;padding:0;color:var(--orange);text-decoration:underline;cursor:pointer;font:inherit}
+#f-fst-w .fst-r{display:flex!important;flex-wrap:wrap!important;gap:6px!important;height:auto!important}
+#f-fst-w .fst-r label{display:inline-flex!important;height:auto!important}
+#f-fst-w .fst-r span{display:inline-flex!important;align-items:center;min-height:30px;height:auto!important;line-height:1.2!important;white-space:normal}
+#f-fst-w>p{clear:both}
