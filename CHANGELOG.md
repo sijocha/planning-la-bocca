@@ -4,6 +4,11 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 1er décembre 2026
 
+### Liants : menus déroulants
+- **Formules › Liants** : le type de chaque liant se choisit dans un menu : **Base**, **PM**, **SR PM**, **Add. minérale** (laitier, filler…) ou **Additif** (ADDCEM…).
+- **Fiche commande** : le liant de la formule se choisit dans un menu déroulant (ciments seulement ; le liant de base est noté « base », un autre liant s'affiche en orange).
+- **Administration › Liants** : nouvelle catégorie **Additifs** (ADDCEM…) à côté des ciments, additions minérales et autres liants.
+
 ### Liants : ciments, additions et autres liants
 - Nouvelle rubrique **Administration › Liants** : chaque liant a une **catégorie** (Ciment, Addition, Autre liant) et un **type exact** choisi dans un menu (CEM I à CEM VI, laitier, filler calcaire ou siliceux, cendres volantes, anhydrite, chaux…).
 - Les ciments du catalogue des formules y figurent d'office (repère « formulation ») ; on ajoute les autres même s'ils ne servent pas en formulation.

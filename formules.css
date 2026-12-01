@@ -141,3 +141,7 @@
 .fxw .prods.cims .prod>span{flex-wrap:nowrap}
 .fxw .prods.cims .cb{white-space:nowrap;padding:3px 6px 3px 5px}
 @media (max-width:800px){.fxw .two-c{grid-template-columns:minmax(0,1fr)}.fxw .prods.cims .prod,.fxw .prods.cims .prod-h{grid-template-columns:minmax(0,1fr) 90px 28px}.fxw .prods.cims .prod>span{grid-column:1/-1;order:5;flex-wrap:wrap}}
+/* menus déroulants : type de liant (administration) et liant de la formule */
+.fxw .ct-sel{height:30px;min-width:120px;font:500 13px var(--mono)}
+.fxw .fx-cim{height:34px;max-width:260px;font:500 13.5px var(--mono)}
+.fxw .fx-cim.o{border-color:var(--orange);color:var(--orange)}
