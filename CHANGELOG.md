@@ -5,6 +5,7 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 ## 1er décembre 2026
 
 ### Fiabilité
+- **Camions et pompes** sur une ligne de commande : la case ne s'agrandit plus en relief au survol ; si le texte est coupé (…), il s'affiche en entier dans la bulle d'aide.
 - **Erreurs** : « Tout effacer » ouvre bien sa confirmation (elle se refermait aussitôt).
 - Correction d'un plantage en déplaçant un encadré du haut après avoir réglé sa largeur avec la tirette.
 - Mise en ligne : une pause et une seconde tentative automatiques quand GitHub ne trouve pas le paquet du site (incident passager vu deux fois).

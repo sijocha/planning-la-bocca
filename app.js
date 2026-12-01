@@ -3069,3 +3069,7 @@ function boot(){
 }
 let suppressClick=false;
 if(typeof document!=='undefined'&&document.getElementById('main'))boot();
+
+/* camions et pompes resserrés (…) : le texte complet dans la bulle d'aide, sans agrandir la case */
+document.addEventListener('mouseover',e=>{const c=e.target.closest&&e.target.closest('.row>.r-cam,.row>.r-pom');if(!c||c.dataset.tt===c.textContent)return;c.dataset.tt=c.textContent;
+  const cut=[...c.children].some(x=>x.scrollWidth>x.clientWidth+1)||c.scrollWidth>c.clientWidth+1;if(cut)c.title=c.innerText.replace(/\s+/g,' ').trim();else c.removeAttribute('title')});
