@@ -246,7 +246,7 @@ const BOXES={ech:1,vie:1,agg:1},BOX_N={ech:'Planning camions',vie:'Journal de bo
 const meKey=()=>((prefs.user||{}).nom||'').trim().toLowerCase();
 function normL(L){const o=((L&&L.order)||[]).filter(k=>BOXES[k]);Object.keys(BOXES).forEach(k=>{if(!o.includes(k))o.push(k)});const w={};Object.keys(BOXES).forEach(k=>{const v=L&&L.w&&+L.w[k];w[k]=v>=.3&&v<=4?v:1});return {order:o,pos:L&&L.pos==='bottom'?'bottom':'top',w}}
 function layoutGet(){const u=(prefs.layouts||{})[meKey()];const c=S&&S.config&&S.config.layout;return Object.assign(normL(u||c),{src:u?'perso':c?'centrale':'defaut'})}
-function applyLayout(L){const hd=document.getElementById('head'),m=document.getElementById('main');if(!hd||!m)return;L=L||layoutGet();
+function applyLayout(L){const hd=document.getElementById('head'),m=document.getElementById('main');if(!hd||!m)return;L=normL(L||layoutGet());   // toujours complet (ordre, position, largeurs)
   if(L.pos==='bottom'){if(m.nextElementSibling!==hd)m.after(hd)}else if(hd.nextElementSibling!==m)m.before(hd);
   hd.classList.toggle('at-bottom',L.pos==='bottom');
   const vide=k=>{const w=hd.querySelector(`.hb-w[data-box="${k}"]`);return !!(w&&w.classList.contains('hb-vide'))};const tout=Object.keys(BOXES).every(vide);
@@ -285,7 +285,7 @@ document.addEventListener('pointerdown',e=>{
 function hbStart(w,x,y){const L=layoutGet();const r=w.getBoundingClientRect();
   const g=w.cloneNode(true);g.classList.add('hb-ghost');g.removeAttribute('data-box');Object.assign(g.style,{width:r.width+'px',height:r.height+'px',left:r.left+'px',top:r.top+'px'});document.body.appendChild(g);
   const hint=document.createElement('div');hint.className='hb-hint';document.body.appendChild(hint);
-  hbDrag={w,g,hint,key:w.dataset.box,ox:x-r.left,oy:y-r.top,L:{order:L.order.slice(),pos:L.pos},from:JSON.stringify({o:L.order,p:L.pos})};
+  hbDrag={w,g,hint,key:w.dataset.box,ox:x-r.left,oy:y-r.top,L:{order:L.order.slice(),pos:L.pos,w:Object.assign({},L.w)},from:JSON.stringify({o:L.order,p:L.pos})};
   w.classList.add('hb-ph');document.body.classList.add('hb-dragging');if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}
   document.addEventListener('pointermove',hbMove);document.addEventListener('pointerup',hbEnd);document.addEventListener('keydown',hbKey);hbMove({clientX:x,clientY:y});
 }
@@ -297,7 +297,7 @@ function hbMove(e){const d=hbDrag;if(!d)return;d.g.style.left=(e.clientX-d.ox)+'
   if(o.join()!==d.L.order.join()||pos!==d.L.pos){d.L={order:o,pos,w:d.L.w};applyLayout(d.L)}
   const r=hd.getBoundingClientRect();d.hint.innerHTML=`<span>${pos==='bottom'?'↓ Encadrés en bas de la page':'↑ Encadrés en haut de la page'}</span>`;
   Object.assign(d.hint.style,{left:r.left+'px',width:r.width+'px',top:(pos==='bottom'?r.top-4:r.bottom)+'px'})}
-function hbKey(e){if(e.key==='Escape'&&hbDrag){const d=hbDrag;d.L=normL({order:JSON.parse(d.from).o,pos:JSON.parse(d.from).p});d.cancel=true;hbEnd()}}
+function hbKey(e){if(e.key==='Escape'&&hbDrag){const d=hbDrag;d.L=normL({order:JSON.parse(d.from).o,pos:JSON.parse(d.from).p,w:d.L.w});d.cancel=true;hbEnd()}}
 function hbEnd(){const d=hbDrag;if(!d)return;hbDrag=null;document.removeEventListener('pointermove',hbMove);document.removeEventListener('pointerup',hbEnd);document.removeEventListener('keydown',hbKey);
   d.g.remove();d.hint.remove();d.w.classList.remove('hb-ph');document.body.classList.remove('hb-dragging');hbSwallow=Date.now();
   if(d.cancel){applyLayout();return}

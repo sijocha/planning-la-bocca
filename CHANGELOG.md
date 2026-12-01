@@ -4,6 +4,10 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 1er décembre 2026
 
+### Fiabilité
+- Correction d'un plantage en déplaçant un encadré du haut après avoir réglé sa largeur avec la tirette.
+- Mise en ligne : une pause et une seconde tentative automatiques quand GitHub ne trouve pas le paquet du site (incident passager vu deux fois).
+
 ### Liants plus lisibles
 - **Type de liant** en colonne à gauche, avec les mêmes boutons × que les autres réglages ; les liants (// Ciments, // Additions minérales, // Additifs, // Autres liants) à droite, en lignes plus serrées.
 - **Liant imposé par exposition** : sur toute la largeur, en 3 lignes ; chaque case propose « — », « PM » ou « SR PM ».

@@ -340,6 +340,14 @@ def test_encadres_du_haut(ouvrir):
 
 
 # ---------- tirettes : régler la largeur de chaque encadré du haut ----------
+def test_glisser_encadre_apres_tirette(ouvrir):
+    pg = ouvrir(w=1920, h=900); jour(pg)
+    # largeurs réglées puis déplacement d'un encadré : pas de plantage
+    pg.evaluate("()=>{const L=layoutGet();L.w.ech=1.6;saveMyLayout(L);applyLayout(L);applyLayout({order:['vie','ech','agg'],pos:'top'})}")
+    assert pg.evaluate("()=>document.getElementById('head').style.gridTemplateColumns").count("fr") == 3
+    assert pg.errs == []
+
+
 def test_tirettes_largeur_encadres(ouvrir):
     pg = ouvrir(w=1920, h=900)
     jour(pg)
