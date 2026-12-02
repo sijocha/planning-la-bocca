@@ -1218,9 +1218,15 @@ function openPop(anchor,html,handlers){
   popH=handlers||{};popAnchor=anchor;toLayer(popEl);popEl.innerHTML=html;popEl.hidden=false;placePop();
   const f=popEl.querySelector('input:not([type=checkbox]),select,textarea');if(f&&window.matchMedia('(pointer:fine)').matches)f.focus();
 }
-function placePop(){if(!popAnchor)return;let r=popAnchor.getBoundingClientRect();if(!r.width&&lastRect)r=lastRect;const w=popEl.offsetWidth,h=popEl.offsetHeight;
+const ANCRE=typeof CSS!=='undefined'&&CSS.supports&&CSS.supports('position-area: block-end')&&CSS.supports('anchor-name: --a');
+let popAncre=null;
+function ancreOff(){if(popAncre){popAncre.style.removeProperty('anchor-name');popAncre=null}popEl.classList.remove('ancre')}
+function placePop(){if(!popAnchor)return;
+  if(ANCRE&&popAnchor.isConnected&&!popEl.classList.contains('as-sheet')&&popAnchor.getBoundingClientRect().width){   // le navigateur place et retourne la fenêtre (Modern Web Guidance)
+    if(popAncre!==popAnchor){ancreOff();popAncre=popAnchor;popAnchor.style.setProperty('anchor-name','--pop-ancre')}popEl.classList.add('ancre');popEl.style.left=popEl.style.top='';return}
+  ancreOff();let r=popAnchor.getBoundingClientRect();if(!r.width&&lastRect)r=lastRect;const w=popEl.offsetWidth,h=popEl.offsetHeight;
   let x=Math.min(Math.max(8,r.left),window.innerWidth-w-8),y=r.bottom+6;if(y+h>window.innerHeight-8)y=Math.max(8,r.top-h-6);popEl.style.left=x+'px';popEl.style.top=y+'px'}
-function closePop(){if(popEl.hidden)return;popEl.hidden=true;document.querySelectorAll('.hb.pop-hold').forEach(h=>h.classList.remove('open','pop-hold'));if(popEl.classList.contains('as-sheet')){popEl.classList.remove('as-sheet','sheet-scroll');popEl.style.transform='';document.documentElement.classList.remove('sheet-open')}popEl.replaceChildren();popH={};popAnchor=null;setEditing(!drawerEl.hidden&&formCtx&&formCtx.id?formCtx.id:null);if(renderPending)render()}
+function closePop(){if(popEl.hidden)return;popEl.hidden=true;ancreOff();document.querySelectorAll('.hb.pop-hold').forEach(h=>h.classList.remove('open','pop-hold'));if(popEl.classList.contains('as-sheet')){popEl.classList.remove('as-sheet','sheet-scroll');popEl.style.transform='';document.documentElement.classList.remove('sheet-open')}popEl.replaceChildren();popH={};popAnchor=null;setEditing(!drawerEl.hidden&&formCtx&&formCtx.id?formCtx.id:null);if(renderPending)render()}
 function runPop(el){const fn=popH[el.dataset.pa];if(!fn)return;const ar=popAnchor&&popAnchor.getBoundingClientRect();lastRect=ar;const r=fn(el);if(r==='keep')return;if(r==='close'){closePop();return}commit();closePop();render()}
 let lastRect=null;
 /* Double sécurité : petite fenêtre de confirmation. anchor=null remplace la fenêtre déjà ouverte. */
@@ -1897,7 +1903,7 @@ ${Array.isArray(c.infos)?'<p class="muted" style="font-size:12.5px;margin:6px 0 
     <div class="dr-b">
       <p class="muted adm-intro">Réglages propres à la centrale. Ils servent à la prise de commande, à la saisie des formules et au calcul des tours.</p>
       <nav class="adm-nav" aria-label="Sections">${navH}</nav>
-      ${adm?`<h3 class="adm-g" id="adm-acces"><span>Accès</span><small>Qui peut se connecter au planning, et avec quel rôle</small></h3><div id="acces-box" class="acces-box"><p class="muted">Chargement…</p></div>${baseHTML()}<h3 class="adm-g" id="adm-erreurs"><span>Erreurs</span><small>Plantages du planning chez les utilisateurs (30 derniers jours)</small></h3><div id="err-box" class="err-box"><p class="muted">Chargement…</p></div>`:''}
+      ${adm?`<h3 class="adm-g" id="adm-acces"><span>Accès</span><small>Qui peut se connecter au planning, et avec quel rôle</small></h3><div id="acces-box" class="acces-box"><p class="muted">Chargement…</p></div>${baseHTML()}<h3 class="adm-g" id="adm-erreurs"><span>Erreurs</span><small>Plantages et lenteurs du planning chez les utilisateurs (30 derniers jours)</small></h3><div id="err-box" class="err-box"><p class="muted">Chargement…</p></div>`:''}
       ${ro?'':`<h3 class="adm-g" id="adm-formules"><span>Formules</span><small>Commun au centraliste et au commercial</small></h3>
       <div class="q" id="cfg-formules"><div class="ql">Catalogue<small>Formules béton</small></div><div><p class="muted" style="font-size:12.5px;margin:0 0 8px">Ce que la saisie des formules propose à la centrale (expositions, gravillons, liants, options, produits spéciaux), avec les contrôles de la NF EN 206+A2/CN. Les changements valent pour tous les postes.</p><div class="fxw fxadm" id="fx-adm"></div></div></div>
       `}${ce?centraleH():'<p class="muted adm-note">Camions, pompes, agence et raccourcis : réglés par le centraliste.</p>'}
@@ -2747,6 +2753,16 @@ async function errFlush(){if(errEnvoi||!SB||!ME||!ME.actif||!navigator.onLine)re
   try{for(const e of q){const r=await SB.rpc('erreur_log',{p:e});if(r.error)break;const rest=errQueue().filter(x=>!(x.at===e.at&&x.msg===e.msg));errSave(rest)}}catch(_){}
   errEnvoi=false}
 window.addEventListener('error',ev=>{if(ev.target&&ev.target!==window&&ev.target.tagName)return;errNote(ev.error&&ev.error.message?(ev.error.name||'Error')+': '+ev.error.message:String(ev.message||'').replace(/^Uncaught /,''),ev.filename?ev.filename+':'+ev.lineno+':'+ev.colno:'',ev.error&&ev.error.stack)});
+/* Réactivité réelle chez les utilisateurs (Modern Web Guidance) : une action qui met plus d'une demi-seconde à s'afficher
+   est notée dans Administration › Erreurs, avec seulement le type d'action et l'écran, jamais de données. */
+(function(){if(typeof PerformanceObserver==='undefined'||!PerformanceObserver.supportedEntryTypes)return;const T=PerformanceObserver.supportedEntryTypes,vu=new Set();let n=0;
+  const quoi=el=>{if(!el||!el.closest)return 'page';const a=el.closest('[data-act],[data-pa],[data-cfg],button,a,input,select,textarea');if(!a)return 'page';
+    return a.dataset.act?'action '+a.dataset.act:a.dataset.pa?'fenêtre '+a.dataset.pa:a.dataset.cfg?'réglage '+a.dataset.cfg:a.id?a.tagName.toLowerCase()+'#'+a.id:a.tagName.toLowerCase()};
+  const note=(ms,type,el)=>{if(n>=5)return;const lib=`Lenteur : ${type==='keydown'?'touche':type==='pointerdown'||type==='click'||type==='pointerup'?'clic':type} · ${quoi(el)} (≈ ${Math.round(ms/250)*250} ms)`;
+    if(vu.has(lib))return;vu.add(lib);n++;errNote(lib,'','')};
+  if(T.includes('event')){try{new PerformanceObserver(l=>{for(const e of l.getEntries()){if(e.interactionId&&e.duration>=500)note(e.duration,e.name,e.target)}}).observe({type:'event',durationThreshold:500,buffered:true})}catch(_){}}
+  if(T.includes('interaction-contentful-paint')){try{new PerformanceObserver(l=>{for(const e of l.getEntries()){if(e.duration>=1500)note(e.duration,'affichage',e.largestContentfulPaint&&e.largestContentfulPaint.element)}}).observe({type:'interaction-contentful-paint',buffered:true})}catch(_){}}
+})();
 window.addEventListener('unhandledrejection',ev=>{const r=ev.reason;errNote(r&&r.message?(r.name||'Error')+': '+r.message:String(r),'',r&&r.stack)});
 window.addEventListener('online',()=>errFlush());
 /* État de la base Supabase (comptes admin) : scripts supabase/ pas encore exécutés → avertissement */
@@ -3097,7 +3113,7 @@ function plShow(anchor){
   const row=anchor&&anchor.closest('[data-id]');const o=row&&byId(row.dataset.id);if(!o)return;
   const k=anchor.classList.contains('r-cam')?'cam':anchor.classList.contains('r-pom')?'pom':'';if(k==='pom'&&!o.pompe)return;
   plClose();plAnchor=anchor;
-  plEl=document.createElement('div');plEl.id='plist';plEl.className='plist';plEl.dataset.id=o.id;plEl.dataset.k=k;plEl.innerHTML=plBuild(o,k);
+  plEl=document.createElement('div');plEl.id='plist';plEl.className='plist';plEl.setAttribute('role','dialog');plEl.setAttribute('aria-label',k==='cam'?'Camion':k==='pom'?'Pompe':'Commentaires');plEl.dataset.id=o.id;plEl.dataset.k=k;plEl.innerHTML=plBuild(o,k);
   document.body.appendChild(plEl);
   const r=anchor.getBoundingClientRect(),w=plEl.offsetWidth,h=plEl.offsetHeight;
   let x=Math.min(r.left,innerWidth-w-8),y=r.bottom+2;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-2);
@@ -3112,7 +3128,11 @@ document.addEventListener('mouseover',e=>{
   if(e.target.closest&&e.target.closest('#plist')){clearTimeout(plHideT);return}
   clearTimeout(plTimer);if(plEl){clearTimeout(plHideT);plHideT=setTimeout(plClose,300)}
 });
-addEventListener('scroll',()=>plClose(),true);
+addEventListener('scroll',e=>{if(plEl&&plEl.contains(e.target))return;plClose()},true);
+document.addEventListener('focusin',e=>{const c=e.target.closest&&e.target.closest('.row .r-cam,.row .r-pom,.row .r-pills[data-more]');if(!c||!e.target.matches(':focus-visible'))return;
+  clearTimeout(plTimer);plTimer=setTimeout(()=>{if(c.contains(document.activeElement))plShow(c)},300)});
+document.addEventListener('focusout',e=>{if(!plEl)return;setTimeout(()=>{const a=document.activeElement;if(plEl&&!(plAnchor&&plAnchor.contains(a))&&!plEl.contains(a)){clearTimeout(plHideT);plHideT=setTimeout(plClose,200)}},0)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&plEl){plClose();e.stopPropagation()}},true);
 // éditeur (menu ⋯ et formulaire de commande)
 function peRow(t){return `<div class="pe-r"><input name="pt" value="${esc(t)}" placeholder="Info (retard, consigne…)" maxlength="80" autocomplete="off"><button type="button" class="pe-x" data-pe="x" aria-label="Retirer cette info" title="Retirer">×</button></div>`}
 function pillsEditor(pills,o){

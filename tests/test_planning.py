@@ -490,6 +490,28 @@ def test_panneau_fenetre_native(ouvrir):
     assert pg.errs == []
 
 
+def test_fenetres_ancrees_et_listes_au_clavier(ouvrir):
+    pg = ouvrir(w=1440, h=900); jour(pg)
+    oid = pg.evaluate("()=>{const o=S.orders.find(o=>o.date===view.date&&o.kind==='cmd');o.pompe={t:'36',f:'Fica',ml:0,bon:false,resa:'ok'};render(true);return o.id}")
+    pg.click(f"#row-{oid} .r-menu"); pg.wait_for_timeout(300)
+    if pg.evaluate("()=>ANCRE"):
+        assert pg.evaluate("()=>popEl.classList.contains('ancre')")
+        r = pg.evaluate("()=>{const p=popEl.getBoundingClientRect();return [p.left>=0,p.right<=innerWidth,p.top>=0,p.bottom<=innerHeight]}")
+        assert r == [True, True, True, True]          # toujours dans l'écran
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+    assert pg.evaluate("()=>popEl.hidden&&!document.querySelector('[style*=anchor-name]')")
+    # liste de la pompe au clavier (Tab), fermée avec Échap
+    pg.focus(f"#row-{oid} .r-fo button"); pg.keyboard.press("Tab")
+    for _ in range(4):
+        if pg.evaluate(f"()=>document.querySelector('#row-{oid} .r-pom').contains(document.activeElement)"): break
+        pg.keyboard.press("Tab")
+    pg.wait_for_timeout(600)
+    assert pg.locator("#plist").count() == 1 and "Fica" in pg.locator("#plist").inner_text()
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
+    assert pg.locator("#plist").count() == 0
+    assert pg.errs == []
+
+
 def test_glisser_encadre_apres_tirette(ouvrir):
     pg = ouvrir(w=1920, h=900); jour(pg)
     # largeurs réglées puis déplacement d'un encadré : pas de plantage

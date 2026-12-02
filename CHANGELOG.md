@@ -45,6 +45,11 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - Le panneau latéral (fiche commande, Administration, archive, vérification des sauvegardes) est maintenant une **fenêtre native du navigateur** : même aspect qu'avant, mais toujours au premier plan, fond vraiment bloqué (aucun clic derrière par erreur), touche Tab qui reste dans la fenêtre, et sur téléphone le **geste retour ferme la fenêtre** au lieu de quitter la page.
 - Les petites fenêtres (calendrier, confirmation, formule…), les messages et la carte ouverts depuis le panneau s'affichent au-dessus de lui et restent utilisables.
 
+### Petites fenêtres, listes et réactivité (Modern Web Guidance)
+- **Petites fenêtres** (menu ⋯, cubage, formule, calendrier…) : placées par le navigateur contre leur bouton, elles se retournent seules au bord de l'écran et suivent leur bouton au défilement ; ancien calcul gardé pour les navigateurs qui ne le savent pas encore.
+- **Listes Camion, Pompe, Commentaires** : elles s'ouvrent aussi au clavier (touche Tab) et se ferment avec Échap.
+- **Lenteurs** : une action qui met plus d'une demi-seconde à s'afficher chez un utilisateur est notée dans Administration › Erreurs (« Lenteur : clic · action … ≈ 750 ms »), sans aucune donnée client ; 5 au plus par session.
+
 ### Sécurité
 - Vérifiée : un visiteur non connecté ne voit aucune donnée (chaque table est protégée ; la clé dans la page est la clé publique prévue pour ça) ; aucun secret ni adresse e-mail dans le code publié.
 - La copie de secours gardée sur l'appareil est effacée quand la session n'est plus valide ou que l'accès est retiré, et n'est jamais réutilisée pour un autre compte.

@@ -2117,3 +2117,7 @@ dialog#drawer{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;heig
 dialog#drawer:not([open]){display:none}
 dialog#drawer::backdrop{background:transparent;overflow:hidden;overscroll-behavior:contain}
 dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}
+/* petites fenêtres placées par le navigateur contre leur bouton, retournées au bord de l'écran (Modern Web Guidance) */
+@supports (position-area: block-end) and (anchor-name: --a){
+  .pop.ancre{position-anchor:--pop-ancre;inset:auto;margin:6px 0;position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;max-height:calc(100dvh - 16px);overflow-y:auto}
+}
