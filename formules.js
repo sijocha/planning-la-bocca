@@ -117,7 +117,7 @@ function fmt0(f,html){
   return h;
 }
 const eqMap=()=>{const m={};String(CFG.eq||'').toUpperCase().split(/[\s,;]+/).forEach(p=>{const[a,b]=p.split('=');if(a&&b)m[a]=b});return m};
-const sortExp=e=>e.slice().sort((a,b)=>EXP_ALL.indexOf(a)-EXP_ALL.indexOf(b));
+const sortExp=e=>e.toSorted((a,b)=>EXP_ALL.indexOf(a)-EXP_ALL.indexOf(b));
 // couvertures de la centrale : XF1 vaut aussi pour XC1…XC4 et XD1
 // couverture selon NA.F.1 : A couvre C si A est au moins aussi exigeant sur tout (résistance, E/C, liant, air) et porte la même exigence de ciment
 function nfCovers(a,c){const A=NF[a],C=NF[c];if(!A||!C||a===c)return false;const ri=x=>x?RES.indexOf(x):-1;
@@ -125,7 +125,7 @@ function nfCovers(a,c){const A=NF[a],C=NF[c];if(!A||!C||a===c)return false;const
 const covMap=()=>{const m={};EXP_ALL.forEach(a=>{const l=EXP_ALL.filter(c=>nfCovers(a,c));if(l.length)m[a]=l});return m};   // couvertures : tableau NA.F.1 seul
 const demand=x=>{const v=NF[x]||['',1,0,0];return [(v[0]?RES.indexOf(v[0]):-1),-(v[1]==null?1:v[1]),v[2],v[3]||0]};
 const byDemand=(a,b)=>{const A=demand(a),B=demand(b);for(let i=0;i<4;i++)if(A[i]!==B[i])return B[i]-A[i];return EXP_ALL.indexOf(a)-EXP_ALL.indexOf(b)};
-function coveredIn(exp){const m=covMap(),r={},kept=[];exp.slice().sort(byDemand).forEach(x=>{const by=kept.find(k=>(m[k]||[]).includes(x));if(by)r[x]=by;else kept.push(x)});kept.forEach(k=>(m[k]||[]).forEach(c=>{if(!exp.includes(c)&&!r[c])r[c]=k}));return r}
+function coveredIn(exp){const m=covMap(),r={},kept=[];exp.toSorted(byDemand).forEach(x=>{const by=kept.find(k=>(m[k]||[]).includes(x));if(by)r[x]=by;else kept.push(x)});kept.forEach(k=>(m[k]||[]).forEach(c=>{if(!exp.includes(c)&&!r[c])r[c]=k}));return r}
 function minOf(x){const l=[x].concat(covMap()[x]||[]);let best=null;l.forEach(c=>{if(MINRES[c]&&(!best||RES.indexOf(MINRES[c])>RES.indexOf(MINRES[best])))best=c});return best}
 // vérifie chaque couverture contre le tableau NA.F.1
 // classes de chlorures en France (NA.5.2.8)
@@ -441,6 +441,7 @@ getCfg(){return clone(CFG)},types(){return CTS().map(t=>Object.assign({},t,{g:ct
     const q=$('fx-q');q.value=o.value||'';$('fx-sap').value=o.sap||'';bindPanel();
     q.addEventListener('input',()=>{bChip=false;sel=0;renderB()});
     q.addEventListener('keydown',e=>{
+      if(e.isComposing||e.keyCode===229)return;
       if(e.key==='Tab'&&suggL.length&&!e.shiftKey&&!q.value.trim().includes(' ')){e.preventDefault();take(sel)}
       else if(e.key==='ArrowDown'&&suggL.length){e.preventDefault();sel=(sel+1)%suggL.length;renderB()}
       else if(e.key==='ArrowUp'&&suggL.length){e.preventDefault();sel=(sel-1+suggL.length)%suggL.length;renderB()}

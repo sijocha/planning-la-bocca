@@ -729,7 +729,7 @@ function chatOpen(){if(RO())return;
     chatWin.querySelector('.cw-x').onclick=()=>{chatWin.hidden=true;chatNav()};
     const f=chatWin.querySelector('.cw-f'),ta=f.querySelector('textarea');
     f.addEventListener('submit',e=>{e.preventDefault();if(chatSend(ta.value)){ta.value='';render()}ta.focus()});
-    ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit()}if(e.key==='Escape'){chatWin.hidden=true;chatNav()}});
+    ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();f.requestSubmit()}if(e.key==='Escape'){chatWin.hidden=true;chatNav()}});
   }
   chatWin.hidden=false;if(chatPurge())commit();chatRender(true);prefs.chatSeen=Date.now();savePrefs();
   const fb=document.querySelector('.chat-b');if(fb){fb.classList.remove('has');const b=fb.querySelector('b');if(b)b.remove()}
@@ -1187,7 +1187,7 @@ function renderChrome(){
   const b=document.getElementById('banner');
   const n=new Date();const mk=`${n.getFullYear()}-${n.getMonth()}`;
   if(role()==='centraliste'&&n.getDate()<=3&&prefs.banner!==mk){const pm=MOISL[(n.getMonth()+11)%12];b.className='banner';b.innerHTML=`Début de mois : pensez à imprimer ou sauvegarder le planning de ${pm}. <button class="btn sm" data-act="export">Imprimer</button><button class="btn sm ghost" data-act="banner-ok">C'est fait</button>`}
-  else{b.className='';b.innerHTML=''}
+  else{b.className='';b.replaceChildren()}
 }
 
 /* =====================================================================
@@ -1206,7 +1206,7 @@ function openPop(anchor,html,handlers){
 }
 function placePop(){if(!popAnchor)return;let r=popAnchor.getBoundingClientRect();if(!r.width&&lastRect)r=lastRect;const w=popEl.offsetWidth,h=popEl.offsetHeight;
   let x=Math.min(Math.max(8,r.left),window.innerWidth-w-8),y=r.bottom+6;if(y+h>window.innerHeight-8)y=Math.max(8,r.top-h-6);popEl.style.left=x+'px';popEl.style.top=y+'px'}
-function closePop(){if(popEl.hidden)return;popEl.hidden=true;document.querySelectorAll('.hb.pop-hold').forEach(h=>h.classList.remove('open','pop-hold'));if(popEl.classList.contains('as-sheet')){popEl.classList.remove('as-sheet','sheet-scroll');popEl.style.transform='';document.documentElement.classList.remove('sheet-open')}popEl.innerHTML='';popH={};popAnchor=null;setEditing(!drawerEl.hidden&&formCtx&&formCtx.id?formCtx.id:null);if(renderPending)render()}
+function closePop(){if(popEl.hidden)return;popEl.hidden=true;document.querySelectorAll('.hb.pop-hold').forEach(h=>h.classList.remove('open','pop-hold'));if(popEl.classList.contains('as-sheet')){popEl.classList.remove('as-sheet','sheet-scroll');popEl.style.transform='';document.documentElement.classList.remove('sheet-open')}popEl.replaceChildren();popH={};popAnchor=null;setEditing(!drawerEl.hidden&&formCtx&&formCtx.id?formCtx.id:null);if(renderPending)render()}
 function runPop(el){const fn=popH[el.dataset.pa];if(!fn)return;const ar=popAnchor&&popAnchor.getBoundingClientRect();lastRect=ar;const r=fn(el);if(r==='keep')return;if(r==='close'){closePop();return}commit();closePop();render()}
 let lastRect=null;
 /* Double sécurité : petite fenêtre de confirmation. anchor=null remplace la fenêtre déjà ouverte. */
@@ -1296,7 +1296,7 @@ function suggestBind(f){['f-cl','f-chn','f-cha'].forEach(id=>{const inp=f.queryS
     box.querySelectorAll('.sug-i').forEach(el=>el.addEventListener('pointerdown',e=>{e.preventDefault();pick(items[+el.dataset.i])}))};
   inp.setAttribute('autocomplete','off');
   inp.addEventListener('input',e=>{if(e.isTrusted)act=-1;if(document.activeElement===inp&&e.isTrusted)show()});
-  inp.addEventListener('keydown',e=>{if(!box)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;show()}else if(e.key==='Enter'&&act>=0){e.preventDefault();pick(items[act])}else if(e.key==='Escape'){e.stopPropagation();close()}});
+  inp.addEventListener('keydown',e=>{if(!box||e.isComposing||e.keyCode===229)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;show()}else if(e.key==='Enter'&&act>=0){e.preventDefault();pick(items[act])}else if(e.key==='Escape'){e.stopPropagation();close()}});
   inp.addEventListener('blur',()=>setTimeout(close,120))})}
 function listPop(anchor,title,items,onPick,freeLabel){
   openPop(anchor,`<div class="pop-h">${esc(title)}</div><div class="pop-grid">${items.map((x,i)=>`<button class="pop-c txt" data-pa="pick" data-i="${i}">${esc(x)}</button>`).join('')}</div>${freeLabel?`<form data-pa="free"><label class="fl">${esc(freeLabel)}<input id="pfree" autocomplete="off"></label><button class="btn primary" type="submit">Ajouter</button></form>`:''}`,
@@ -2088,7 +2088,7 @@ function lastFormules(nom){const c=S.clients.find(x=>x.n.toLowerCase()===String(
 function serF(f){return [...f.querySelectorAll('input,select,textarea')].map(x=>x.type==='checkbox'||x.type==='radio'?(x.checked?1:0):x.value)}
 function changedF(f){const a=JSON.parse(f.dataset.init||'[]'),b=serF(f),els=[...f.querySelectorAll('input,select,textarea')];const out=[];
   els.forEach((x,i)=>{if(a[i]===b[i])return;const l=x.closest('label');let t=(l?l.textContent:x.name||x.id||'').replace(/\s+/g,' ').trim();if(x.type==='radio'){const g=x.closest('.full,.fields');const s=g&&g.querySelector('.fl');t=s?s.textContent.trim():t}t=t.slice(0,32);if(t&&!out.includes(t))out.push(t)});return out}
-function closeDrawer(){drawerEl.hidden=true;drawerEl.innerHTML='';formCtx=null;setEditing(null);if(renderPending)render(true)}
+function closeDrawer(){drawerEl.hidden=true;drawerEl.replaceChildren();formCtx=null;setEditing(null);if(renderPending)render(true)}
 function closedCheck(f){const w=f.querySelector('#f-closed');if(!w)return null;const d=(f.querySelector('#f-d')||{}).value,h=(f.querySelector('#f-h')||{}).value;const cw=d&&h?closedWin(d):null;const bad=cw&&inWin(h,cw)?cw:null;
   const we=d&&isWE(d)&&!weOpen(d);const again=f.dataset.cok===d+h;
   w.hidden=!bad&&!we;if(we)w.innerHTML=`<b>${esc(dayLong(d))} : pas de journée planning (week-end).</b> ${again?'Cliquez encore sur Enregistrer pour <b>créer une ouverture exceptionnelle</b> ce jour et placer la commande.':'La centrale est fermée le week-end.'}`;
@@ -3170,7 +3170,7 @@ function boot(){
   q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';qres.hidden=true;q.blur()}});
   // clavier
   document.addEventListener('keydown',e=>{
-    if(e.key==='Enter'&&!popEl.hidden&&e.target.tagName==='INPUT'&&popEl.contains(e.target)&&e.target.form){const fs=[...e.target.form.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea')];const k=fs.indexOf(e.target);if(k>=0&&k<fs.length-1){e.preventDefault();fs[k+1].focus();return}}
+    if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&!popEl.hidden&&e.target.tagName==='INPUT'&&popEl.contains(e.target)&&e.target.form){const fs=[...e.target.form.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea')];const k=fs.indexOf(e.target);if(k>=0&&k<fs.length-1){e.preventDefault();fs[k+1].focus();return}}
     if(e.key==='Escape'){if(!popEl.hidden)closePop();else if(!drawerEl.hidden)closeDrawer();return}
     const t=e.target;if(t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
     if(!drawerEl.hidden||!document.getElementById('gate').hidden||e.metaKey||e.ctrlKey||e.altKey)return;

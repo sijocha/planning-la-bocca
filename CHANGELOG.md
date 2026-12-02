@@ -24,6 +24,13 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - **+ Événement** : fenêtre « Événement du jour » ; un choix proposé remplit la case, qui reste modifiable ; heure facultative ; clic sur un événement pour le modifier.
 - **+ Passation** devient **+ Entretien** (courant) : choix proposé modifiable, **Fait par** (prénom proposé parmi les présents, plus le nom de celui qui a ouvert le planning), case « Fait ». Clic sur la pastille pour la modifier.
 
+### Technique (bonnes pratiques web modernes)
+- **Polices** hébergées avec le site : plus aucun appel à Google Fonts (confidentialité), et les polices restent disponibles hors ligne.
+- **Chargement** : les programmes de la page ne bloquent plus son premier affichage.
+- **Saisie au clavier** : Entrée n'envoie plus un message du chat, ne valide plus une proposition et ne passe plus au champ suivant pendant une saisie avec un clavier qui compose les caractères (accents composés, langues asiatiques).
+- **Fenêtres de la carte et du chat** : hauteur calculée sur la partie réellement visible de l'écran sur téléphone (barre d'adresse comprise).
+- Liens de la liste des liens soulignés avec le vrai soulignement du texte ; petits nettoyages internes sans effet visible.
+
 ### Hors ligne
 - Sans internet, un **bandeau rouge « Hors ligne »** s'affiche en haut : on travaille sur la copie de l'appareil (heure de la dernière synchronisation, nombre de modifications en attente). Consultation des jours et saisie des commandes possibles ; tout part au retour du réseau (« Connexion revenue »).
 - Si la page est rechargée sans réseau alors que la connexion doit être renouvelée, le planning s'ouvre quand même sur la copie de l'appareil, puis se reconnecte seul au retour du réseau sans perdre les modifications.

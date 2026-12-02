@@ -237,8 +237,8 @@ table.year{border-collapse:collapse;width:100%;font-size:13.5px}
 
 .lk{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .lk:first-of-type{border-top:0}
-.lk a{font-weight:600;text-decoration:none;border-bottom:1px solid var(--line-strong)}
-.lk a:hover{border-bottom-color:var(--ink)}
+.lk a{font-weight:600;text-decoration:underline 1px var(--line-strong);text-underline-offset:3px}
+.lk a:hover{text-decoration-color:var(--ink)}
 .lk .nourl{color:var(--muted)}
 .journal-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:13.5px}
 .journal-l .mono{color:var(--muted);font-size:12px;margin-right:4px}
@@ -738,7 +738,7 @@ button.bigdate:hover .d{color:var(--orange)}
 @media (prefers-reduced-motion:reduce){.nav-ind,.nav-hov,.side .nav-b{transition:none!important}}
 
 /* fenêtre carte */
-.mapwin{position:fixed;right:24px;bottom:56px;width:min(440px,calc(100vw - 24px));height:min(440px,calc(100vh - 120px));z-index:55;background:var(--panel);border:1px solid var(--ink);box-shadow:6px 6px 0 var(--orange),var(--shadow);display:flex;flex-direction:column}
+.mapwin{position:fixed;right:24px;bottom:56px;width:min(440px,calc(100vw - 24px));height:min(440px,calc(100dvh - 120px));z-index:55;background:var(--panel);border:1px solid var(--ink);box-shadow:6px 6px 0 var(--orange),var(--shadow);display:flex;flex-direction:column}
 .mw-h{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;background:var(--ink);color:var(--bg);cursor:move;touch-action:none;user-select:none}
 .mw-t{flex:1;min-width:0;font:600 12px var(--mono);letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mw-g{font:600 12px var(--mono);color:var(--bg);text-decoration:none;border-bottom:1px solid var(--orange)}
@@ -926,7 +926,7 @@ body.hb-dragging .hb:hover{max-height:var(--headH)!important;overflow:hidden!imp
 .chat-b:hover{background:var(--orange);border-color:var(--orange);color:#fff}
 .chat-b b{position:absolute;top:-8px;right:-8px;min-width:19px;height:19px;padding:0 4px;background:var(--orange);color:#fff;font:700 12px/19px var(--mono);text-align:center}
 @keyframes chatpulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--orange) 35%,transparent)}}
-.chatwin{position:fixed;right:16px;bottom:56px;width:min(400px,calc(100vw - 24px));height:min(540px,calc(100vh - 110px));z-index:60;background:var(--panel);border:1px solid var(--ink);box-shadow:6px 6px 0 var(--orange),var(--shadow);display:flex;flex-direction:column}
+.chatwin{position:fixed;right:16px;bottom:56px;width:min(400px,calc(100vw - 24px));height:min(540px,calc(100dvh - 110px));z-index:60;background:var(--panel);border:1px solid var(--ink);box-shadow:6px 6px 0 var(--orange),var(--shadow);display:flex;flex-direction:column}
 .chatwin[hidden]{display:none!important}
 @media (max-width:760px){
   html body .chatwin{left:0;right:0;top:0;bottom:calc(54px + env(safe-area-inset-bottom,0px));width:auto;height:auto;border:0;border-bottom:1px solid var(--ink);box-shadow:none!important;padding-top:env(safe-area-inset-top,0px);z-index:31}

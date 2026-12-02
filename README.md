@@ -27,6 +27,7 @@ Scripts SQL qui ont créé la base, dans l'ordre : structure, rôles et règles 
 - `formules.js` / `formules.css` : saisie rapide des formules béton et catalogue de la centrale.
 - `motion-m3.js` : animations de fermeture des menus, du tiroir, du chat et des messages, sans toucher à la logique.
 - `sw.js`, `manifest.webmanifest`, `icons/` : application installable et notifications.
+- `fonts/` : polices de la page, hébergées avec le site (aucun appel à Google Fonts).
 - `vendor/leaflet/` : carte pour placer le point exact d'un chantier (chargée seulement à la demande).
 - `tests/` : tests automatiques (voir en bas de page).
 

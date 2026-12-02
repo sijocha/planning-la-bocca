@@ -31,7 +31,7 @@ jobs:
       - name: Fichiers du site uniquement (sans tests ni scripts SQL)
         run: |
           mkdir _site
-          cp -r index.html app.js styles.css formules.js formules.css motion-m3.js sw.js manifest.webmanifest .nojekyll icons vendor _site/
+          cp -r index.html app.js styles.css formules.js formules.css motion-m3.js sw.js manifest.webmanifest .nojekyll icons fonts vendor _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

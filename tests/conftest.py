@@ -10,7 +10,7 @@ DEMO = (TESTS / "demo.js").read_text(encoding="utf-8")
 def page_html():
     h = (ROOT / "index.html").read_text(encoding="utf-8")
     h = re.sub(r'<link[^>]*fonts\.googleapis[^>]*>', '', h)
-    h = re.sub(r'<script src="vendor/[^"]*"></script>', '', h)            # pas de Supabase
+    h = re.sub(r'<script src="vendor/[^"]*"[^>]*></script>', '', h)            # pas de Supabase
     h = re.sub(r'((?:motion-m3|formules|app)\.js|(?:formules|styles)\.css)\?v=\d+', r'\1', h)
     return h
 
