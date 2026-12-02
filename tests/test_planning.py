@@ -390,6 +390,61 @@ def test_reporter_commande(ouvrir):
     assert pg.errs == []
 
 
+def test_fiche_commande_retours_du_2_decembre(ouvrir):
+    pg = ouvrir(w=1920, h=1080); jour(pg)
+    pg.evaluate("()=>openOrderForm()"); pg.wait_for_timeout(500)
+    # client : aucune liste au clic, propositions après 2 lettres, pas de flèche (pas de datalist)
+    assert pg.locator("#f-cl").get_attribute("list") is None
+    pg.click("#f-cl"); pg.wait_for_timeout(150)
+    assert pg.locator(".sug").count() == 0
+    pg.keyboard.type("ba"); pg.wait_for_timeout(200)
+    assert 0 < pg.locator(".sug .sug-i").count() <= 8
+    pg.keyboard.press("ArrowDown"); pg.keyboard.press("Enter"); pg.wait_for_timeout(150)
+    assert pg.locator(".sug").count() == 0 and len(pg.input_value("#f-cl")) > 2
+    # dérogation : précision cachée tant que « pas de dérogation »
+    assert pg.locator("#f-accn-w").is_hidden() and pg.locator(".f-acc").is_hidden()
+    pg.locator("input[name=f-der][value=attente]").check(force=True); pg.wait_for_timeout(100)
+    assert pg.locator("#f-accn-w").is_visible()
+    # pompe sur la ligne du type de camion ; chargé à … m³ max
+    assert pg.locator(".cam-l #f-pp").count() == 1 and "m³ max" in pg.locator(".mpc").inner_text().lower()
+    assert "ce que dit le client" not in pg.locator("#fx-q").get_attribute("placeholder")
+    pg.evaluate("()=>closeDrawer()")
+    # ordre des parties réglé par la centrale
+    pg.evaluate("()=>{S.config.formOrd=['Où','Qui'];openOrderForm()}"); pg.wait_for_timeout(400)
+    assert pg.evaluate("()=>[...document.querySelectorAll('#oform .dr-b>.q .ql')].slice(0,3).map(x=>x.firstChild.textContent.trim())") == ["Où", "Qui", "Quoi"]
+    assert pg.errs == []
+
+
+def test_journal_entretien_et_evenement(ouvrir):
+    pg = ouvrir(w=1920, h=1080); jour(pg)
+    pg.click("#head [data-act=ev-add]"); pg.wait_for_timeout(300)
+    assert pg.locator("#pop .pop-h").inner_text() == "Événement du jour"
+    pg.locator("#pop [data-pre]").first.click(); pg.wait_for_timeout(100)
+    pg.fill("#j-t", pg.input_value("#j-t") + " (2 camions)"); pg.fill("#j-h", "10:00")
+    pg.evaluate("()=>popEl.querySelector('form.j-f').requestSubmit()"); pg.wait_for_timeout(300)
+    assert pg.evaluate("()=>day(view.date).events.some(e=>/\\(2 camions\\)/.test(e.t)&&e.h==='10:00')")
+    pg.click("#head [data-act=pass-add]"); pg.wait_for_timeout(300)
+    pg.fill("#j-t", "Graissage malaxeur"); pg.fill("#j-f", "Marco")
+    pg.evaluate("()=>popEl.querySelector('form.j-f').requestSubmit()"); pg.wait_for_timeout(300)
+    p = pg.evaluate("()=>day(view.date).passation.slice(-1)[0]")
+    assert p["t"] == "Graissage malaxeur" and p["fait"] == "Marco" and p["on"] and "by" not in p
+    assert pg.errs == []
+
+
+def test_lignes_carte_sur_adresse_et_listes(ouvrir):
+    pg = ouvrir(w=1920, h=1080); jour(pg)
+    pg.evaluate("()=>{prefs.vue='detail';render(true)}"); pg.wait_for_timeout(300)
+    assert pg.locator(".row .r-ch span.r-site").count() >= 1 and pg.locator(".row span.r-site[data-act]").count() == 0
+    assert pg.locator(".row .r-det .r-adr[data-act=map]").count() >= 1
+    oid = pg.evaluate("()=>{const o=S.orders.find(o=>o.date===view.date&&o.kind==='cmd');o.pompe={t:'36',f:'Fica',ml:0,bon:false,resa:'todo'};render(true);return o.id}")
+    pg.hover(f"#row-{oid} .r-pom"); pg.wait_for_timeout(700)
+    assert pg.locator("#plist").count() == 1 and "Fica" in pg.locator("#plist").inner_text()
+    pg.hover(f"#row-{oid} .r-cam"); pg.wait_for_timeout(700)
+    assert "Camion" in pg.locator("#plist").inner_text()
+    assert pg.evaluate(f"()=>!document.getElementById('row-{oid}').hasAttribute('title')")
+    assert pg.errs == []
+
+
 def test_glisser_encadre_apres_tirette(ouvrir):
     pg = ouvrir(w=1920, h=900); jour(pg)
     # largeurs réglées puis déplacement d'un encadré : pas de plantage

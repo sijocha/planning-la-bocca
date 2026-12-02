@@ -2063,3 +2063,41 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 .rep-w{margin:0;padding:6px 8px;border:1px solid var(--bad,#c62828);color:var(--bad-ink,#b71c1c);font-size:13px}
 .rep-p{display:flex;flex-direction:column;gap:4px;padding:6px 8px;border:1px solid var(--line-strong);font-size:13px}
 .rep-p .ck{display:flex;gap:6px;align-items:flex-start;line-height:1.3}
+/* Fiche commande : état de la formule justifié, camion + pompe sur une ligne, dérogation compacte, chargé à */
+#f-fst-w .fst-r label{flex:1 1 auto!important}
+#f-fst-w .fst-r label span{width:100%;justify-content:center;text-align:center}
+.cam-l{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pp-ck{display:inline-flex!important;align-items:center;gap:8px;font-weight:600;font-size:15px;cursor:pointer;padding:6px 10px;border:1px solid var(--line-strong);background:var(--paper,#fff)}
+.pp-ck input{width:22px!important;height:22px!important;margin:0;accent-color:var(--orange)}
+.der-l{display:flex;flex-direction:column;gap:6px}
+.der-l #f-accn-w{margin:0}
+.mpc{display:inline-flex;align-items:center;gap:6px}
+.mpc>span{white-space:nowrap}
+/* Administration › Commandes : ordre des parties */
+.ford{display:flex;flex-direction:column;gap:4px;max-width:320px}
+.ford-r{display:grid;grid-template-columns:22px 1fr 30px 30px;gap:6px;align-items:center;padding:2px 0;border-bottom:1px solid var(--line)}
+.ford-r b{font:600 12px var(--mono);color:var(--muted)}
+.ford-r .x:disabled{opacity:.25;cursor:default}
+/* listes au survol : camion, pompe */
+.plist .pl-kv{display:flex;flex-direction:column;gap:3px}
+.plist .pl-i{display:grid;grid-template-columns:96px 1fr;gap:8px;font-size:13px;align-items:baseline}
+.plist .pl-i i{font-style:normal;color:var(--muted);font-size:12px}
+.plist .pl-i.ok b{color:var(--ok-ink,#1b7a3a)}.plist .pl-i.warn b{color:#a86f00}.plist .pl-i.bad b{color:var(--bad-ink,#b71c1c)}
+/* adresse cliquable (carte) */
+.r-adr{color:inherit;text-decoration:underline dotted;text-underline-offset:2px}
+.r-adr:hover{color:var(--orange)}
+span.r-site{cursor:default}
+/* 1080p : agrégats plus compacts, ligne des liants qui passe à la ligne, un peu d'air sous les boutons d'ajout */
+#head .hb-w[data-box="agg"] .hb-body,#head .hb-w[data-box="ech"] .hb-body,#head .hb-w[data-box="vie"] .hb-body{padding-top:5px}
+#head .hb-w[data-box="agg"] .s-cn{font-size:13px}
+#head .hb-w[data-box="agg"] .s-cg{margin-right:4px}
+@media (max-width:1999px){#head .hb-w[data-box="agg"] .s-t{font-size:12px;padding:0 5px;min-height:22px}#head .hb-w[data-box="agg"] .s-add{min-height:22px;min-width:22px}}
+/* propositions client / chantier / adresse */
+.sug{position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--paper,#fff);border:1px solid var(--ink,#151515);box-shadow:0 6px 18px rgba(0,0,0,.12);max-height:300px;overflow:auto}
+.sug-i{display:flex;flex-direction:column;gap:1px;padding:6px 10px;cursor:pointer;border-bottom:1px solid var(--line)}
+.sug-i:last-child{border-bottom:0}
+.sug-i b{font-weight:600;font-size:14px}.sug-i small{color:var(--muted);font-size:12px}
+.sug-i:hover,.sug-i.on{background:var(--hover,#f1efe9)}
+.j-f{display:flex;flex-direction:column;gap:8px}
+.pre-l{display:flex;flex-wrap:wrap;gap:4px;max-width:440px;margin-bottom:6px}
+.pre-l .chip{cursor:pointer}

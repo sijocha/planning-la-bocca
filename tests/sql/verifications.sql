@@ -88,7 +88,7 @@ reset role;
 drop trigger documents_cloture on public.documents;
 set role authenticated;
 select pg_temp.verifier((public.etat_base()->'manque') = '["08","12"]'::jsonb, 'état de la base : 12 retiré détecté');
-select pg_temp.verifier((public.etat_base()->>'version') = '18', 'état de la base : version 18');
+select pg_temp.verifier((public.etat_base()->>'version') = '19', 'état de la base : version 19');
 
 -- ---------- 15 : erreurs du planning ----------
 set test.uid='00000000-0000-0000-0000-0000000000a1';
@@ -144,3 +144,6 @@ reset role;
 reset role;
 select pg_temp.verifier(to_regclass('public.commandes') is null and to_regclass('public.operateurs') is null and to_regprocedure('public.prenoms_poste()') is null, 'nettoyage 18 : anciennes tables et fonctions retirées');
 select pg_temp.verifier(to_regclass('public.historique') is not null and to_regclass('public.documents') is not null, 'nettoyage 18 : documents et historique gardés');
+-- 19 : droits resserrés
+select pg_temp.verifier(not exists (select 1 from information_schema.role_table_grants where table_schema='public' and grantee='anon'), 'sécurité 19 : aucun droit anon sur les tables');
+select pg_temp.verifier(not has_table_privilege('authenticated','public.documents','TRUNCATE') and has_table_privilege('authenticated','public.documents','SELECT'), 'sécurité 19 : pas de TRUNCATE, lecture gardée');

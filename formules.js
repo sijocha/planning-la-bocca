@@ -419,7 +419,7 @@ function done(keepFocus){save();if(!keepFocus)renderCfg();if($('fx-q'))renderB()
 /* ================= API pour le planning ================= */
 const clone=o=>JSON.parse(JSON.stringify(o));
 const merge=c=>Object.assign(clone(CFG0),clone(c||{}));
-function mountHTML(){return `<div class="qwrap"><div class="qrow"><input class="qin" id="fx-q" autocomplete="off" spellcheck="false" placeholder="Formule : ce que dit le client (25 20 s4 c1 ret)" aria-label="Formule"><input class="qin qsap" id="fx-sap" inputmode="numeric" maxlength="8" placeholder="Code SAP" aria-label="Code SAP (8 chiffres maximum)"></div><div class="sugg" id="fx-sugg" role="listbox" aria-label="Dernières formules du client"></div></div>
+function mountHTML(){return `<div class="qwrap"><div class="qrow"><input class="qin" id="fx-q" autocomplete="off" spellcheck="false" placeholder="Formule (ex. 25 20 s4 c1 ret)" aria-label="Formule"><input class="qin qsap" id="fx-sap" inputmode="numeric" maxlength="8" placeholder="Code SAP" aria-label="Code SAP (8 chiffres maximum)"></div><div class="sugg" id="fx-sugg" role="listbox" aria-label="Dernières formules du client"></div></div>
   <div class="out"><div class="fx" id="fx-out"><span class="ph">—</span></div><div class="toks" id="fx-toks"></div><div class="warn" id="fx-warn" hidden></div><div class="nf" id="fx-nf"></div></div>
   <div class="help" id="fx-help" hidden>
     <code>25 20 s4 c1</code><span>résistance · Dmax · consistance · exposition (c1 = XC1 · <code>xs1</code> pour XS)</span>

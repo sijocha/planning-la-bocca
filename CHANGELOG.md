@@ -2,6 +2,33 @@
 
 Les nouveautés du Planning La Bocca, session par session (la plus récente en haut).
 
+## 2 décembre 2026
+
+### Fiche commande
+- **Client, chantier, adresse** : plus de liste complète au clic ni de petite flèche ; les propositions apparaissent après 2 lettres (8 au plus, les plus récemment commandés d'abord, ceux du client saisi en tête pour les chantiers). Les chantiers sans commande depuis 6 mois et les clients sans commande depuis 12 mois ne sont plus proposés (ils reviennent si on tape le nom exact).
+- **Formule** : la case dit simplement « Formule (ex. 25 20 s4 c1 ret) ».
+- **État de la formule** : les quatre cases occupent toute la largeur ; texte d'explication retiré.
+- **Quantité** : « Chargé à … m³ max » remplace « m³/cam. » (cubage maximum chargé dans chaque camion pour ce produit).
+- **Comment** : la case **Pompe** (plus grande) est sur la ligne du type de camion, à droite. La précision « dérogation, accès » n'apparaît que si la dérogation est « En attente » ou « Validée », avec le même style que les autres cases. Le choix « Accès du chantier : camions autorisés » est retiré de la fiche.
+- **Administration › Commandes** : ordre des parties de la fiche (Qui, Quoi, Combien, Où, Quand, Comment, Pourquoi) réglable avec ↑ ↓.
+
+### Planning
+- Plus de grande bulle de texte au survol d'une commande.
+- **Carte** : elle s'ouvre en cliquant sur l'**adresse** (ligne du bas en vue détaillée), plus sur le nom du chantier.
+- **Camion** et **Pompe** : au survol, une liste détaillée comme pour les commentaires (réservation, dérogation, chargé à, bon de pompe, tuyaux, Betobag…).
+- **Commentaires** : plus de « Posé par … » ni de bulle au survol.
+- **Tirettes** : visibles tous les jours, même les jours vides ; la largeur réglée reste la même d'un jour à l'autre (et « Définir comme disposition de la centrale » la garde pour tous).
+- **Écrans 1080p** : agrégats plus compacts (liants et tours plus petits) et un peu d'air entre les boutons d'ajout et la première ligne.
+
+### Journal de bord
+- **+ Événement** : fenêtre « Événement du jour » ; un choix proposé remplit la case, qui reste modifiable ; heure facultative ; clic sur un événement pour le modifier.
+- **+ Passation** devient **+ Entretien** (courant) : choix proposé modifiable, **Fait par** (prénom proposé parmi les présents, plus le nom de celui qui a ouvert le planning), case « Fait ». Clic sur la pastille pour la modifier.
+
+### Sécurité
+- Vérifiée : un visiteur non connecté ne voit aucune donnée (chaque table est protégée ; la clé dans la page est la clé publique prévue pour ça) ; aucun secret ni adresse e-mail dans le code publié.
+- La copie de secours gardée sur l'appareil est effacée quand la session n'est plus valide ou que l'accès est retiré, et n'est jamais réutilisée pour un autre compte.
+- Nouveau script **19_securite.sql** : retire les droits inutiles (aucun droit pour les visiteurs non connectés, plus de vidage de table possible), en plus des protections existantes.
+
 ## 1er décembre 2026
 
 ### Commandes
