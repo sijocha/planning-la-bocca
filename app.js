@@ -169,8 +169,9 @@ const view={tab:'planning',mode:'jour',date:pickStart(),dfilter:(prefs.user&&pre
 /* le planning s'ouvre toujours sur la date du jour (téléphone comme ordinateur) */
 function pickStart(){return TODAY}
 const savePrefs=()=>lsSet(LS_PREF,prefs);
-const cl=id=>(S.clients.find(c=>c.id===id)||{n:'?',t:'compte'});
-const chan=id=>S.chantiers.find(c=>c.id===id)||null;
+const ANC=()=>(S&&S.config&&S.config.anciens)||{cl:{},ch:{}};
+const cl=id=>(S.clients.find(c=>c.id===id)||ANC().cl[id]||{n:'?',t:'compte'});
+const chan=id=>S.chantiers.find(c=>c.id===id)||ANC().ch[id]||null;
 const byId=id=>S.orders.find(o=>o.id===id);
 const DAY0=()=>({presents:[],passation:[],events:[],labo:[],ech:[],semis:[],ciments:[],etat:{k:'ouverte',t:''}});
 function day(iso){if(!S.days[iso])S.days[iso]=DAY0();const d=S.days[iso];Object.keys(DAY0()).forEach(k=>{if(d[k]==null)d[k]=DAY0()[k]});return d}
@@ -1046,8 +1047,8 @@ document.addEventListener('pointerdown',ev=>{const h=ev.target.closest&&ev.targe
 document.addEventListener('dblclick',ev=>{if(!ev.target.closest||!ev.target.closest('.side-rz'))return;prefs.sideW=(prefs.sideW||176)<SIDE_SQ?176:SIDE_MIN;savePrefs();applySide();navTop=null;navMotion(document.getElementById('side'))});
 addEventListener('resize',()=>applySide());
 // texte coupé faute de place : le survol affiche tout (bulle du navigateur)
-document.addEventListener('mouseover',e=>{const el=e.target;if(!el||!el.closest||!el.closest('.hb,.cols')||el.closest('.row'))return;
-  for(const x of [el,el.parentElement]){if(!x||x.hasAttribute('title')&&!x.dataset.autoT)continue;
+document.addEventListener('mouseover',e=>{const el=e.target;if(!el||!el.closest||!el.closest('.hb'))return;
+  for(const x of [el,el.parentElement]){if(!x||!x.closest('.hb')||x.childElementCount>3||x.hasAttribute('title')&&!x.dataset.autoT)continue;
     const coupe=x.scrollWidth>x.clientWidth+1||x.scrollHeight>x.clientHeight+2;const t=(x.innerText||'').trim().replace(/\s+/g,' ');
     if(coupe&&t){x.title=t;x.dataset.autoT='1'}else if(x.dataset.autoT&&!coupe){x.removeAttribute('title');delete x.dataset.autoT}}},true);
 let _hlT;addEventListener('resize',()=>{clearTimeout(_hlT);_hlT=setTimeout(()=>applyLayout(),120)});
@@ -1268,7 +1269,18 @@ function entPop(anchor,d,i){const p=i>=0?day(d).passation[i]:{t:'',on:false,fait
    Les chantiers (et clients) sans commande depuis longtemps ne sont plus proposés ; ils reviennent si on tape le nom exact. */
 const nrm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 function lastUse(){const L={cl:{},ch:{}};(S.orders||[]).forEach(o=>{if(o.cl&&(!L.cl[o.cl]||o.date>L.cl[o.cl]))L.cl[o.cl]=o.date;if(o.ch&&(!L.ch[o.ch]||o.date>L.ch[o.ch]))L.ch[o.ch]=o.date});return L}
-const SUG_CH_MOIS=()=>+(S.config&&S.config.chExp)||6,SUG_CL_MOIS=()=>+(S.config&&S.config.clExp)||12;
+const SUG_CH_MOIS=()=>+(S.config&&S.config.chExp)||6,SUG_CL_MOIS=()=>+(S.config&&S.config.clExp)||12,MENAGE_MOIS=()=>Math.min(12,+(S.config&&S.config.purge)||12);
+/* Ménage automatique (une fois par jour, par le centraliste) : chantiers et clients sans commande depuis MENAGE_MOIS mois retirés des listes.
+   Leurs noms restent pour l'archive des anciennes commandes ; les sauvegardes quotidiennes gardent tout. */
+function menage(){if(!S||!S.config||role()!=='centraliste'||RO()||OFFLINE_BOOT||prefs.menage===TODAY)return;prefs.menage=TODAY;savePrefs();
+  const lim=addDays(TODAY,-Math.round(MENAGE_MOIS()*30.4)),U=lastUse();
+  const chD=S.chantiers.filter(c=>(U.ch[c.id]||'')<lim),chIds=new Set(chD.map(c=>c.id));
+  const clD=S.clients.filter(c=>(U.cl[c.id]||'')<lim&&!S.chantiers.some(h=>h.cl===c.id&&!chIds.has(h.id)));
+  if(!chD.length&&!clD.length)return;const A=JSON.parse(JSON.stringify(ANC()));A.cl=A.cl||{};A.ch=A.ch||{};
+  const used=new Set(S.orders.map(o=>o.cl).concat(S.orders.map(o=>o.ch)));
+  clD.forEach(c=>{if(used.has(c.id))A.cl[c.id]={n:c.n,t:c.t||'compte'}});chD.forEach(c=>{if(used.has(c.id))A.ch[c.id]={nom:c.nom||'',adr:c.adr||'',cl:c.cl,ot:!!c.ot}});
+  S.config.anciens=A;S.chantiers=S.chantiers.filter(c=>!chIds.has(c.id));const clIds=new Set(clD.map(c=>c.id));S.clients=S.clients.filter(c=>!clIds.has(c.id));commit();
+  toast(`Ménage : ${chD.length} chantier${chD.length>1?'s':''} et ${clD.length} client${clD.length>1?'s':''} sans commande depuis ${MENAGE_MOIS()} mois retirés des listes`,5000)}
 function sugItems(id,q,f){const Q=nrm(q);if(Q.length<2)return [];const U=lastUse(),lim=m=>addDays(TODAY,-Math.round(m*30.4));
   const rank=(txt,d)=>[nrm(txt).startsWith(Q)?0:1,d?-Number(d.replace(/-/g,'')):0];
   const cmp=(a,b)=>a.r[0]-b.r[0]||a.r[1]-b.r[1]||a.v.localeCompare(b.v);
@@ -1847,6 +1859,11 @@ function openConfig(focus,opt){const ro=!!(opt&&opt.ro)||RO();
         <form class="inline-f" data-cfgform="agence"><input id="cf-a" placeholder="Centrale (ex. Mandelieu)" aria-label="Centrale de l'agence"><button class="btn sm">Ajouter</button></form>
         <p class="muted" style="font-size:12.5px;margin:6px 0 0">Elles servent aux tours chargés ailleurs, aux camions prêtés ou reçus, et aux convocations dans une autre centrale (« 7 h 45 Grasse »).</p></div></div>
       <h3 class="adm-g" id="adm-cmd"><span>Commandes</span><small>Ordre des parties de la fiche commande</small></h3>
+      <div class="q" id="cfg-exp"><div class="ql">Clients et chantiers<small>Listes qui se vident seules</small></div><div class="exp-g">
+        <label class="fl">Chantier plus proposé après<select data-cfgexp="chExp">${[1,2,3,4,6,9,12].map(m=>`<option value="${m}" ${SUG_CH_MOIS()===m?'selected':''}>${m} mois sans commande</option>`).join('')}</select></label>
+        <label class="fl">Client plus proposé après<select data-cfgexp="clExp">${[3,6,9,12].map(m=>`<option value="${m}" ${SUG_CL_MOIS()===m?'selected':''}>${m} mois sans commande</option>`).join('')}</select></label>
+        <label class="fl">Ménage automatique après<select data-cfgexp="purge">${[3,6,9,12].map(m=>`<option value="${m}" ${MENAGE_MOIS()===m?'selected':''}>${m} mois sans commande</option>`).join('')}</select></label>
+        <p class="muted" style="font-size:12.5px;margin:0;grid-column:1/-1">Le ménage retire des listes les chantiers et clients sans commande depuis ce délai (une fois par jour). Les anciennes commandes gardent leurs noms, et les sauvegardes quotidiennes gardent tout.</p></div></div>
       <div class="q" id="cfg-ford"><div class="ql">Ordre<small>Fiche commande</small></div><div><div class="ford">${FORM_ORD().map((k,i,a)=>`<div class="ford-r"><b>${i+1}</b><span>${k}</span><button type="button" class="x" data-cfg="ford" data-i="${i}" data-d="-1" ${i?'':'disabled'} aria-label="Monter ${k}">↑</button><button type="button" class="x" data-cfg="ford" data-i="${i}" data-d="1" ${i<a.length-1?'':'disabled'} aria-label="Descendre ${k}">↓</button></div>`).join('')}</div>${Array.isArray(c.formOrd)?'<p class="muted" style="font-size:12.5px;margin:6px 0 0"><button type="button" class="lnk" data-cfg="ford0">Revenir à l\'ordre d\'origine</button></p>':''}</div></div>
       <h3 class="adm-g" id="adm-infos"><span>Infos préfabriquées</span><small>Proposées dans « Infos sur la ligne » à la saisie d'une commande</small></h3>
       <div class="q" id="cfg-infos"><div class="ql">Infos<small>Un clic à la saisie</small></div><div>${list('infos',PCOM(),x=>esc(x))}
@@ -2355,7 +2372,8 @@ function applyDoc(path,b){const i=path.indexOf('/'),col=path.slice(0,i),id=path.
   else if(col==='chat'){S.chat=(S.chat||[]).filter(c=>c.id!==id);if(b)S.chat.push(clone(b))}
   else if(col==='days'){if(b)S.days[id]=clone(b)}
   else if(col==='ref'&&b)S[id]=clone(b.v)}
-function flush(){
+let OFFLINE_BOOT=false;   // ouvert sans réseau avec la copie de l'appareil : rien n'est envoyé avant la reconnexion
+function flush(){if(OFFLINE_BOOT)return;
   if(!DB)return;
   Object.keys(pending).forEach(path=>{
     if(inflight[path])return;
@@ -2390,7 +2408,7 @@ function overlayPending(){
     else if(col==='days'){if(b)S.days[id]=clone(b)}
     else if(col==='ref'&&b)S[id]=clone(b.v)});
 }
-function applySnap(){overlayPending();saveMirror();if(ready.o&&ready.d&&ready.r)render();else renderSync()}
+function applySnap(){overlayPending();saveMirror();if(ready.o&&ready.d&&ready.r){render();if(sync.online&&!sync.cache&&sync.last&&prefs.menage!==TODAY){clearTimeout(applySnap.m);applySnap.m=setTimeout(menage,4000)}}else renderSync()}
 function startShared(db){
   DB=db;MODE='shared';
   let mir=lsGet(LS_MIRROR);if(mir&&ME&&mir.__by&&mir.__by!==ME.email)mir=null;   // copie d'un autre compte : ignorée
@@ -2440,7 +2458,12 @@ async function forceSync(quiet){
   }catch(e){sync.online=false;renderSync();toast('Pas de connexion au serveur : les modifications restent sur cet appareil')}
 }
 function syncState(){const n=Object.keys(pending).length;if(MODE==='local')return 'local';if(MODE!=='shared')return 'wait';if(sync.err||!sync.online||!navigator.onLine)return 'bad';if(n||sync.cache)return 'wait';if((DB&&DB.live&&!DB.live())||(room&&room.live&&!room.live()))return 'wait';return 'ok'}
-function renderSync(){const el=document.getElementById('sync');if(el)el.innerHTML=syncHTML();
+function offBand(){let b=document.getElementById('off-band');const off=MODE==='shared'&&(!sync.online||!navigator.onLine);
+  if(!off){if(b){b.remove();if(offBand.was){const n=Object.keys(pending).length;toast(n?`Connexion revenue : envoi de ${n} modification${n>1?'s':''}…`:'Connexion revenue : planning à jour')}}offBand.was=false;return}
+  offBand.was=true;const n=Object.keys(pending).length,t=sync.last?`${pad(sync.last.getHours())}:${pad(sync.last.getMinutes())}`:'';
+  if(!b){b=document.createElement('div');b.id='off-band';b.setAttribute('role','status');const m=document.getElementById('main');m.parentElement.insertBefore(b,m)}
+  b.innerHTML=`<b>Hors ligne</b><span>Vous travaillez sur la copie de cet appareil${t?' (dernière synchronisation à '+t+')':''}. Vous pouvez consulter et saisir : tout sera envoyé au retour du réseau.</span>${n?`<em>${n} modification${n>1?'s':''} en attente</em>`:''}`}
+function renderSync(){offBand();const el=document.getElementById('sync');if(el)el.innerHTML=syncHTML();
   const me=document.getElementById('me');if(!me)return;const st=syncState();const u=prefs.user;
   me.className='me sy-'+st;me.textContent=u?u.nom.slice(0,2).toUpperCase():'?';
   const cut=MODE==='shared'&&((DB&&DB.live&&!DB.live())||(room&&room.live&&!room.live()));const lab={ok:'synchronisé en direct',bad:'pas synchronisé (hors ligne)',wait:cut?'direct interrompu, reconnexion en cours':'synchronisation en cours',local:'démo locale sur cet appareil'}[st];
@@ -3001,12 +3024,21 @@ async function supaBoot(){
   const main=document.getElementById('main');
   if(!window.supabase||!window.supabase.createClient){main.innerHTML='<p class="empty">La connexion sécurisée n\'a pas pu se charger. Vérifiez la connexion internet puis rechargez la page.</p>';return}
   SB=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
-  let session=null;
-  try{session=(await SB.auth.getSession()).data.session}catch(e){}
+  let session=null,serr=null;
+  try{const r=await SB.auth.getSession();session=r.data.session;serr=r.error}catch(e){serr=e}
+  const reseauKO=!navigator.onLine||!!(serr&&/fetch|network|réseau|load failed|timeout/i.test(String(serr.message||serr.name||serr)));
+  if(!session&&reseauKO){const mir=lsGet(LS_MIRROR);
+    // pas de réseau et la session doit être renouvelée : on ouvre la copie de cet appareil, en local, jusqu'au retour du réseau
+    if(mir&&mir.orders&&prefs.user&&prefs.email&&(!mir.__by||mir.__by===prefs.email)){OFFLINE_BOOT=true;ME={email:prefs.email,nom:prefs.user.nom,role:prefs.meRole||(prefs.user.role==='centraliste'?'centraliste':prefs.user.role),actif:true};
+      document.body.classList.toggle('ro',ME.role==='lecture');startShared(supaDb(SB));sync.online=false;renderSync();
+      window.addEventListener('online',()=>setTimeout(()=>location.reload(),1500),{once:true});return}
+    main.innerHTML='<p class="empty">Pas de connexion internet, et aucune copie du planning sur cet appareil. La page se rechargera au retour du réseau.</p>';window.addEventListener('online',()=>location.reload(),{once:true});return}
   if(!session){ME=null;try{localStorage.removeItem(LS_MIRROR)}catch(e){}main.innerHTML='<p class="empty">Connexion requise.</p>';showGate();return}
   let p=null;
   try{const r=await SB.rpc('mon_profil');p=r.data&&r.data[0]}catch(e){}
   ME={email:session.user.email,nom:p?p.nom:session.user.email,role:p?p.role:null,actif:!!(p&&p.actif)};
+  if(!p&&!navigator.onLine&&prefs.meRole&&prefs.email===ME.email){ME.role=prefs.meRole;ME.actif=true}   // profil injoignable hors ligne : dernier rôle connu
+  if(p&&p.actif&&prefs.meRole!==p.role){prefs.meRole=p.role;savePrefs()}
   SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')location.reload()});
   if(!ME.actif){prefs.user=null;savePrefs();try{localStorage.removeItem(LS_MIRROR);localStorage.removeItem(LS_PEND)}catch(e){}main.innerHTML='<p class="empty">Accès non autorisé.</p>';showGate();return}
   if(prefs.user&&!isAdmin())prefs.user.role=ROLE_UI[ME.role]||'commercial';
@@ -3161,3 +3193,6 @@ function boot(){
 let suppressClick=false;
 if(typeof document!=='undefined'&&document.getElementById('main'))boot();
 
+
+/* Administration › Commandes : délais des listes clients / chantiers */
+drawerEl.addEventListener('change',e=>{const x=e.target.closest&&e.target.closest('[data-cfgexp]');if(!x||!S||!S.config)return;S.config[x.dataset.cfgexp]=+x.value;commit();toast('Réglage enregistré')});

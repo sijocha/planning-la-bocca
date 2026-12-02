@@ -24,6 +24,15 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - **+ Événement** : fenêtre « Événement du jour » ; un choix proposé remplit la case, qui reste modifiable ; heure facultative ; clic sur un événement pour le modifier.
 - **+ Passation** devient **+ Entretien** (courant) : choix proposé modifiable, **Fait par** (prénom proposé parmi les présents, plus le nom de celui qui a ouvert le planning), case « Fait ». Clic sur la pastille pour la modifier.
 
+### Hors ligne
+- Sans internet, un **bandeau rouge « Hors ligne »** s'affiche en haut : on travaille sur la copie de l'appareil (heure de la dernière synchronisation, nombre de modifications en attente). Consultation des jours et saisie des commandes possibles ; tout part au retour du réseau (« Connexion revenue »).
+- Si la page est rechargée sans réseau alors que la connexion doit être renouvelée, le planning s'ouvre quand même sur la copie de l'appareil, puis se reconnecte seul au retour du réseau sans perdre les modifications.
+
+### Clients et chantiers
+- **Ménage automatique** une fois par jour : les chantiers et clients sans commande depuis 12 mois (réglable, 12 mois au plus) sont retirés des listes ; les anciennes commandes gardent leurs noms et les sauvegardes quotidiennes gardent tout.
+- **Administration › Commandes** : délais réglables (chantier plus proposé après 6 mois, client après 12 mois, ménage après 12 mois).
+- Correction : la grande bulle noire avec tout le texte des commandes au survol n'apparaît plus.
+
 ### Sécurité
 - Vérifiée : un visiteur non connecté ne voit aucune donnée (chaque table est protégée ; la clé dans la page est la clé publique prévue pour ça) ; aucun secret ni adresse e-mail dans le code publié.
 - La copie de secours gardée sur l'appareil est effacée quand la session n'est plus valide ou que l'accès est retiré, et n'est jamais réutilisée pour un autre compte.

@@ -445,6 +445,28 @@ def test_lignes_carte_sur_adresse_et_listes(ouvrir):
     assert pg.errs == []
 
 
+def test_bandeau_hors_ligne(ouvrir):
+    pg = ouvrir(w=1920, h=1080); jour(pg)
+    pg.evaluate("()=>{MODE='shared';sync.online=false;pending['orders/x']={body:{},j:''};renderSync()}"); pg.wait_for_timeout(100)
+    b = pg.locator("#off-band")
+    assert b.count() == 1 and "hors ligne" in b.inner_text().lower() and "1 modification en attente" in b.inner_text()
+    pg.evaluate("()=>{delete pending['orders/x'];sync.online=true;sync.last=new Date();renderSync()}"); pg.wait_for_timeout(100)
+    assert pg.locator("#off-band").count() == 0
+    pg.evaluate("()=>{MODE='local';renderSync()}")
+    assert pg.errs == []
+
+
+def test_pas_de_bulle_geante_et_menage(ouvrir):
+    pg = ouvrir(w=1920, h=1080); jour(pg)
+    pg.hover("#main", position={"x": 600, "y": 5}); pg.wait_for_timeout(100)
+    assert not pg.evaluate("()=>document.getElementById('main').hasAttribute('title')")
+    assert pg.evaluate("()=>[...document.querySelectorAll('#main [title]')].every(e=>e.title.length<300)")
+    # ménage : un chantier sans commande depuis plus de 12 mois disparaît des listes, son nom reste pour l'archive
+    r = pg.evaluate("""()=>{const o=S.orders[0];const ch=S.chantiers.find(c=>c.id===o.ch);S.orders.forEach(x=>{if(x.ch===ch.id)x.date='2024-01-05'});prefs.menage='';menage();return [S.chantiers.some(c=>c.id===ch.id),chan(ch.id)&&chan(ch.id).nom===(ch.nom||''),prefs.menage===TODAY]}""")
+    assert r == [False, True, True]
+    assert pg.errs == []
+
+
 def test_glisser_encadre_apres_tirette(ouvrir):
     pg = ouvrir(w=1920, h=900); jour(pg)
     # largeurs réglées puis déplacement d'un encadré : pas de plantage
