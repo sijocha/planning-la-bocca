@@ -1082,7 +1082,7 @@ function openMap(o){
     hd.addEventListener('pointermove',ev=>{if(!drag)return;const x=Math.min(Math.max(0,ox+ev.clientX-sx),innerWidth-80),y=Math.min(Math.max(0,oy+ev.clientY-sy),innerHeight-40);mapWin.style.left=x+'px';mapWin.style.top=y+'px';mapWin.style.right='auto';mapWin.style.bottom='auto'});
     hd.addEventListener('pointerup',()=>{drag=false});
   }
-  mapWin.hidden=false;
+  toLayer(mapWin);mapWin.hidden=false;
   const q=(ch.adr||ch.nom)+'';const id=ch.id;
   const gm=mapWin.querySelector('.mw-gm'),mm=mapWin.querySelector('.mw-m'),st=mapWin.querySelector('.mw-s'),bt=mapWin.querySelector('.mw-b');
   mapWin.querySelector('.mw-t').textContent=(ch.nom||ch.adr)+(ch.nom&&ch.adr?' · '+ch.adr:'');
@@ -1194,14 +1194,28 @@ function renderChrome(){
    Popover générique
    ===================================================================== */
 const popEl=document.getElementById('pop'),drawerEl=document.getElementById('drawer');
+/* Panneau latéral (fiche commande, Administration…) = fenêtre native du navigateur (<dialog> ouvert avec showModal) :
+   premier plan garanti, fond bloqué, Tab qui reste dedans, geste « retour » du téléphone qui la ferme.
+   Le code garde ses habitudes : drawerEl.hidden=false l'ouvre, drawerEl.hidden=true la ferme.
+   Les petites fenêtres, messages et la carte ouverts pendant ce temps passent DANS le panneau (sinon ils seraient bloqués derrière). */
+const layerRoot=()=>drawerEl.open&&!drawerEl.classList.contains('is-leaving')?drawerEl:document.body;window.layerRoot=layerRoot;
+const toLayer=el=>{if(el&&el.parentElement!==layerRoot())layerRoot().appendChild(el)};
+const popHome=()=>{[popEl,typeof mapWin!=='undefined'?mapWin:null,...drawerEl.querySelectorAll(':scope>.toast')].forEach(x=>{if(x&&x.parentElement===drawerEl)document.body.appendChild(x)})};
+Object.defineProperty(drawerEl,'hidden',{configurable:true,get(){return !this.open},set(v){
+  if(v){if(this.open){popHome();this._byUs=true;this.close()}}else if(!this.open){try{this.showModal()}catch(e){this.setAttribute('open','')}}}});
+{let lastEsc=0;document.addEventListener('keydown',e=>{if(e.key==='Escape')lastEsc=Date.now()},true);
+ drawerEl.addEventListener('cancel',e=>{e.preventDefault();if(Date.now()-lastEsc<400)return;   // Échap : géré par le raccourci habituel
+   if(!popEl.hidden)closePop();else window.closeDrawer()});   // geste « retour » du téléphone
+ // fermé directement par le navigateur (geste retour répété…) : on fait quand même le ménage habituel
+ drawerEl.addEventListener('close',()=>{if(drawerEl._byUs){drawerEl._byUs=false;return}if(!drawerEl.open){popHome();closeDrawer()}})}
 /* panneau déjà ouvert qu'on remet à jour (Administration après un ajout…) : pas de nouvelle animation d'ouverture, même position de défilement */
 {const ih=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
  Object.defineProperty(drawerEl,'innerHTML',{configurable:true,get(){return ih.get.call(this)},set(h){const re=!this.hidden&&!!h;const old=re&&this.querySelector('.drawer');const st=old?old.scrollTop:0,lab=old&&old.getAttribute('aria-label');
-   this.classList.toggle('re',re);ih.set.call(this,h);if(old){const n=this.querySelector('.drawer');if(n&&n.getAttribute('aria-label')===lab)n.scrollTop=st}}})}
+   popHome();this.classList.toggle('re',re);ih.set.call(this,h);if(old){const n=this.querySelector('.drawer');if(n&&n.getAttribute('aria-label')===lab)n.scrollTop=st}}})}
 let popH={},popAnchor=null;
 function openPop(anchor,html,handlers){
   document.querySelectorAll('.hb.pop-hold').forEach(h=>h.classList.remove('open','pop-hold'));{const hb=anchor&&anchor.closest&&anchor.closest('.hb');if(hb)hb.classList.add('open','pop-hold')}
-  popH=handlers||{};popAnchor=anchor;popEl.innerHTML=html;popEl.hidden=false;placePop();
+  popH=handlers||{};popAnchor=anchor;toLayer(popEl);popEl.innerHTML=html;popEl.hidden=false;placePop();
   const f=popEl.querySelector('input:not([type=checkbox]),select,textarea');if(f&&window.matchMedia('(pointer:fine)').matches)f.focus();
 }
 function placePop(){if(!popAnchor)return;let r=popAnchor.getBoundingClientRect();if(!r.width&&lastRect)r=lastRect;const w=popEl.offsetWidth,h=popEl.offsetHeight;
@@ -1303,7 +1317,7 @@ function listPop(anchor,title,items,onPick,freeLabel){
     {pick(el){return onPick(items[+el.dataset.i])},free(f){const v=f.querySelector('#pfree').value.trim();if(!v)return 'keep';return onPick(v)}});
 }
 let lastToast=null;
-function toast(msg,ms){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);t._at=Date.now();lastToast=t;setTimeout(()=>{t.remove();if(lastToast===t)lastToast=null},ms||2600);return t}
+function toast(msg,ms){const t=document.createElement('div');t.className='toast';t.textContent=msg;layerRoot().appendChild(t);t._at=Date.now();lastToast=t;setTimeout(()=>{t.remove();if(lastToast===t)lastToast=null},ms||2600);return t}
 /* « Annuler » après une action : on photographie les commandes et journées au clic, et au moment d'enregistrer
    on garde ce qui a changé pour pouvoir le remettre (6 secondes). */
 let undoSnap=null,undoRec=null,undoing=false;
@@ -2088,7 +2102,7 @@ function lastFormules(nom){const c=S.clients.find(x=>x.n.toLowerCase()===String(
 function serF(f){return [...f.querySelectorAll('input,select,textarea')].map(x=>x.type==='checkbox'||x.type==='radio'?(x.checked?1:0):x.value)}
 function changedF(f){const a=JSON.parse(f.dataset.init||'[]'),b=serF(f),els=[...f.querySelectorAll('input,select,textarea')];const out=[];
   els.forEach((x,i)=>{if(a[i]===b[i])return;const l=x.closest('label');let t=(l?l.textContent:x.name||x.id||'').replace(/\s+/g,' ').trim();if(x.type==='radio'){const g=x.closest('.full,.fields');const s=g&&g.querySelector('.fl');t=s?s.textContent.trim():t}t=t.slice(0,32);if(t&&!out.includes(t))out.push(t)});return out}
-function closeDrawer(){drawerEl.hidden=true;drawerEl.replaceChildren();formCtx=null;setEditing(null);if(renderPending)render(true)}
+function closeDrawer(){drawerEl.hidden=true;drawerEl.replaceChildren();drawerEl.classList.remove('re','is-leaving');formCtx=null;setEditing(null);if(renderPending)render(true)}
 function closedCheck(f){const w=f.querySelector('#f-closed');if(!w)return null;const d=(f.querySelector('#f-d')||{}).value,h=(f.querySelector('#f-h')||{}).value;const cw=d&&h?closedWin(d):null;const bad=cw&&inWin(h,cw)?cw:null;
   const we=d&&isWE(d)&&!weOpen(d);const again=f.dataset.cok===d+h;
   w.hidden=!bad&&!we;if(we)w.innerHTML=`<b>${esc(dayLong(d))} : pas de journée planning (week-end).</b> ${again?'Cliquez encore sur Enregistrer pour <b>créer une ouverture exceptionnelle</b> ce jour et placer la commande.':'La centrale est fermée le week-end.'}`;

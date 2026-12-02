@@ -467,6 +467,29 @@ def test_pas_de_bulle_geante_et_menage(ouvrir):
     assert pg.errs == []
 
 
+def test_panneau_fenetre_native(ouvrir):
+    pg = ouvrir(w=1440, h=900); jour(pg)
+    pg.evaluate("()=>openOrderForm()"); pg.wait_for_timeout(500)
+    assert pg.evaluate("()=>drawerEl.tagName==='DIALOG'&&drawerEl.open&&drawerEl.matches(':modal')")
+    # petite fenêtre ouverte depuis le panneau : dedans, donc utilisable
+    pg.evaluate("()=>document.querySelector('#f-cl').scrollIntoView({block:'center'})")
+    pg.evaluate("()=>openPop(document.querySelector('#f-cl'),'<div class=\"pop-h\">Test</div><button class=\"pop-b\" data-pa=\"x\">OK</button>',{x(){window._ok=1}})"); pg.wait_for_timeout(200)
+    assert pg.evaluate("()=>popEl.parentElement===drawerEl")
+    pg.click("#pop [data-pa=x]"); pg.wait_for_timeout(200)
+    assert pg.evaluate("()=>window._ok===1&&popEl.hidden")
+    # message affiché au-dessus du panneau
+    pg.evaluate("()=>toast('Bonjour')")
+    assert pg.evaluate("()=>[...drawerEl.querySelectorAll(':scope>.toast')].length") >= 1
+    # Échap : ferme le panneau, la page reprend la main
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(500)
+    assert pg.evaluate("()=>!drawerEl.open&&popEl.parentElement===document.body")
+    # geste « retour » du téléphone (demande de fermeture) : le panneau se ferme proprement
+    pg.evaluate("()=>openConfig()"); pg.wait_for_timeout(400)
+    pg.evaluate("()=>drawerEl.dispatchEvent(new Event('cancel',{cancelable:true}))"); pg.wait_for_timeout(500)
+    assert pg.evaluate("()=>!drawerEl.open")
+    assert pg.errs == []
+
+
 def test_glisser_encadre_apres_tirette(ouvrir):
     pg = ouvrir(w=1920, h=900); jour(pg)
     # largeurs réglées puis déplacement d'un encadré : pas de plantage

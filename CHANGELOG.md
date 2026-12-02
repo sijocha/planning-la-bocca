@@ -41,6 +41,10 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - **Administration › Commandes** : délais réglables (chantier plus proposé après 6 mois, client après 12 mois, ménage après 12 mois).
 - Correction : la grande bulle noire avec tout le texte des commandes au survol n'apparaît plus.
 
+### Fenêtres natives du navigateur
+- Le panneau latéral (fiche commande, Administration, archive, vérification des sauvegardes) est maintenant une **fenêtre native du navigateur** : même aspect qu'avant, mais toujours au premier plan, fond vraiment bloqué (aucun clic derrière par erreur), touche Tab qui reste dans la fenêtre, et sur téléphone le **geste retour ferme la fenêtre** au lieu de quitter la page.
+- Les petites fenêtres (calendrier, confirmation, formule…), les messages et la carte ouverts depuis le panneau s'affichent au-dessus de lui et restent utilisables.
+
 ### Sécurité
 - Vérifiée : un visiteur non connecté ne voit aucune donnée (chaque table est protégée ; la clé dans la page est la clé publique prévue pour ça) ; aucun secret ni adresse e-mail dans le code publié.
 - La copie de secours gardée sur l'appareil est effacée quand la session n'est plus valide ou que l'accès est retiré, et n'est jamais réutilisée pour un autre compte.

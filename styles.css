@@ -1438,15 +1438,15 @@ p.empty { padding: 28px 16px !important; background-image: radial-gradient(color
 .qres:not([hidden]) { transform-origin: top right; animation: ui-pop-in .16s var(--m3-standard) both; }
 
 /* Tiroir (commande, réglages) : feuille latérale */
-#drawer:not([hidden]) .scrim { animation: ui-fade-in .25s linear both; }
-#drawer:not([hidden]) .drawer { animation: ui-side-in .38s var(--ios-sheet) both; }
+#drawer[open] .scrim { animation: ui-fade-in .25s linear both; }
+#drawer[open] .drawer { animation: ui-side-in .38s var(--ios-sheet) both; }
 #drawer.is-leaving .scrim { animation: ui-fade-out .2s linear both !important; }
 #drawer.is-leaving .drawer { animation: ui-side-out .22s var(--m3-emph-accel) both !important; }
 @keyframes ui-fade-in  { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ui-side-in  { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes ui-side-out { from { transform: none; } to { transform: translateX(100%); } }
 @media (max-width: 760px) {
-  #drawer:not([hidden]) .drawer { animation-name: ui-up-in; }
+  #drawer[open] .drawer { animation-name: ui-up-in; }
   #drawer.is-leaving .drawer { animation-name: ui-up-out !important; }
 }
 @keyframes ui-up-in  { from { transform: translateY(100%); } to { transform: none; } }
@@ -2111,3 +2111,9 @@ span.r-site{cursor:default}
 
 /* panneaux, petites fenêtres, chat et feuilles : le défilement ne passe pas à la page derrière (Modern Web Guidance) */
 .drawer,.scrim,#pop,.pop,#chat,.chat-w,.sheet,.plist,.sug{overscroll-behavior:contain}
+
+/* panneau latéral = <dialog> natif : on garde exactement l'aspect d'avant (le fond assombri reste celui du .scrim) */
+dialog#drawer{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;color:inherit;overflow:visible;overscroll-behavior:contain}
+dialog#drawer:not([open]){display:none}
+dialog#drawer::backdrop{background:transparent;overflow:hidden;overscroll-behavior:contain}
+dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}

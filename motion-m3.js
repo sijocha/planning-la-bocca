@@ -125,7 +125,7 @@
     window.toast = function (msg, ms) {
       var t = document.createElement('div');
       t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; t._at = Date.now();
-      document.body.appendChild(t);
+      (window.layerRoot ? window.layerRoot() : document.body).appendChild(t);
       setTimeout(function () {
         if (reduce.matches) { t.remove(); return; }
         t.animate([{ opacity: 1, transform: 'translate(-50%,0)' }, { opacity: 0, transform: 'translate(-50%,8px)' }],
