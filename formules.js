@@ -441,6 +441,7 @@ getCfg(){return clone(CFG)},types(){return CTS().map(t=>Object.assign({},t,{g:ct
     const q=$('fx-q');q.value=o.value||'';$('fx-sap').value=o.sap||'';bindPanel();
     q.addEventListener('input',()=>{bChip=false;sel=0;renderB()});
     q.addEventListener('keydown',e=>{
+      if(e.isComposing||e.keyCode===229)return;
       if(e.key==='Tab'&&suggL.length&&!e.shiftKey&&!q.value.trim().includes(' ')){e.preventDefault();take(sel)}
       else if(e.key==='ArrowDown'&&suggL.length){e.preventDefault();sel=(sel+1)%suggL.length;renderB()}
       else if(e.key==='ArrowUp'&&suggL.length){e.preventDefault();sel=(sel-1+suggL.length)%suggL.length;renderB()}

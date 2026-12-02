@@ -729,7 +729,7 @@ function chatOpen(){if(RO())return;
     chatWin.querySelector('.cw-x').onclick=()=>{chatWin.hidden=true;chatNav()};
     const f=chatWin.querySelector('.cw-f'),ta=f.querySelector('textarea');
     f.addEventListener('submit',e=>{e.preventDefault();if(chatSend(ta.value)){ta.value='';render()}ta.focus()});
-    ta.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit()}if(e.key==='Escape'){chatWin.hidden=true;chatNav()}});
+    ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();f.requestSubmit()}if(e.key==='Escape'){chatWin.hidden=true;chatNav()}});
   }
   chatWin.hidden=false;if(chatPurge())commit();chatRender(true);prefs.chatSeen=Date.now();savePrefs();
   const fb=document.querySelector('.chat-b');if(fb){fb.classList.remove('has');const b=fb.querySelector('b');if(b)b.remove()}
@@ -3170,7 +3170,7 @@ function boot(){
   q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';qres.hidden=true;q.blur()}});
   // clavier
   document.addEventListener('keydown',e=>{
-    if(e.key==='Enter'&&!popEl.hidden&&e.target.tagName==='INPUT'&&popEl.contains(e.target)&&e.target.form){const fs=[...e.target.form.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea')];const k=fs.indexOf(e.target);if(k>=0&&k<fs.length-1){e.preventDefault();fs[k+1].focus();return}}
+    if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&!popEl.hidden&&e.target.tagName==='INPUT'&&popEl.contains(e.target)&&e.target.form){const fs=[...e.target.form.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea')];const k=fs.indexOf(e.target);if(k>=0&&k<fs.length-1){e.preventDefault();fs[k+1].focus();return}}
     if(e.key==='Escape'){if(!popEl.hidden)closePop();else if(!drawerEl.hidden)closeDrawer();return}
     const t=e.target;if(t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
     if(!drawerEl.hidden||!document.getElementById('gate').hidden||e.metaKey||e.ctrlKey||e.altKey)return;

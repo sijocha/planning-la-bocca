@@ -24,6 +24,14 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - **+ Événement** : fenêtre « Événement du jour » ; un choix proposé remplit la case, qui reste modifiable ; heure facultative ; clic sur un événement pour le modifier.
 - **+ Passation** devient **+ Entretien** (courant) : choix proposé modifiable, **Fait par** (prénom proposé parmi les présents, plus le nom de celui qui a ouvert le planning), case « Fait ». Clic sur la pastille pour la modifier.
 
+### Technique (Modern Web Guidance)
+- **Polices** hébergées avec le site : plus aucun appel à Google Fonts (confidentialité), et les polices restent disponibles hors ligne.
+- **Chargement** : les programmes de la page ne bloquent plus son premier affichage.
+- **Saisie au clavier** : Entrée n'envoie plus un message du chat, ne valide plus une proposition et ne passe plus au champ suivant pendant une saisie avec un clavier qui compose les caractères (accents composés, langues asiatiques).
+- **Fenêtres de la carte et du chat** : hauteur calculée sur la partie réellement visible de l'écran sur téléphone (barre d'adresse comprise).
+- Les panneaux, petites fenêtres, le chat et les listes ne font plus défiler la page derrière quand on arrive en bout de liste.
+- Liens soulignés avec le vrai soulignement du texte ; copies, tris et vidage des fenêtres avec les fonctions natives du navigateur ; petits nettoyages internes sans effet visible.
+
 ### Hors ligne
 - Sans internet, un **bandeau rouge « Hors ligne »** s'affiche en haut : on travaille sur la copie de l'appareil (heure de la dernière synchronisation, nombre de modifications en attente). Consultation des jours et saisie des commandes possibles ; tout part au retour du réseau (« Connexion revenue »).
 - Si la page est rechargée sans réseau alors que la connexion doit être renouvelée, le planning s'ouvre quand même sur la copie de l'appareil, puis se reconnecte seul au retour du réseau sans perdre les modifications.
@@ -32,12 +40,6 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - **Ménage automatique** une fois par jour : les chantiers et clients sans commande depuis 12 mois (réglable, 12 mois au plus) sont retirés des listes ; les anciennes commandes gardent leurs noms et les sauvegardes quotidiennes gardent tout.
 - **Administration › Commandes** : délais réglables (chantier plus proposé après 6 mois, client après 12 mois, ménage après 12 mois).
 - Correction : la grande bulle noire avec tout le texte des commandes au survol n'apparaît plus.
-
-### Code modernisé (Modern Web Guidance)
-- Analyse du code avec le guide des bonnes pratiques web de Google Chrome ; corrections appliquées, sans changement visible :
-  - **Chat et propositions client/chantier** : la touche Entrée attend la fin d'une saisie composée (accents, dictée, clavier téléphone) avant d'envoyer ou de choisir.
-  - Les panneaux, petites fenêtres, le chat et les listes ne font plus défiler la page derrière quand on arrive en bout de liste.
-  - Copies de données, tris et vidage des fenêtres avec les fonctions natives du navigateur (plus rapides et plus sûres) ; soulignement des raccourcis en vrai soulignement.
 
 ### Sécurité
 - Vérifiée : un visiteur non connecté ne voit aucune donnée (chaque table est protégée ; la clé dans la page est la clé publique prévue pour ça) ; aucun secret ni adresse e-mail dans le code publié.
