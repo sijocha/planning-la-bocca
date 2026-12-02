@@ -33,6 +33,12 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - **Administration › Commandes** : délais réglables (chantier plus proposé après 6 mois, client après 12 mois, ménage après 12 mois).
 - Correction : la grande bulle noire avec tout le texte des commandes au survol n'apparaît plus.
 
+### Code modernisé (Modern Web Guidance)
+- Analyse du code avec le guide des bonnes pratiques web de Google Chrome ; corrections appliquées, sans changement visible :
+  - **Chat et propositions client/chantier** : la touche Entrée attend la fin d'une saisie composée (accents, dictée, clavier téléphone) avant d'envoyer ou de choisir.
+  - Les panneaux, petites fenêtres, le chat et les listes ne font plus défiler la page derrière quand on arrive en bout de liste.
+  - Copies de données, tris et vidage des fenêtres avec les fonctions natives du navigateur (plus rapides et plus sûres) ; soulignement des raccourcis en vrai soulignement.
+
 ### Sécurité
 - Vérifiée : un visiteur non connecté ne voit aucune donnée (chaque table est protégée ; la clé dans la page est la clé publique prévue pour ça) ; aucun secret ni adresse e-mail dans le code publié.
 - La copie de secours gardée sur l'appareil est effacée quand la session n'est plus valide ou que l'accès est retiré, et n'est jamais réutilisée pour un autre compte.

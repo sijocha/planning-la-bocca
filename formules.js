@@ -65,8 +65,8 @@ const CFG0={
     {g:'Spéciaux',n:'Hydromedia',k:'hyd hydro hydromedia',v:'',o:'',norm:'',gm:'dD',url:'https://www.lafarge.fr/beton'},
     {g:'Spéciaux',n:'Thermedia',k:'the therm thermedia',v:'',o:'',norm:'',url:'https://www.lafarge.fr/beton'}
   ]};
-let CFG=JSON.parse(JSON.stringify(CFG0));let onSave=null;
-const save=()=>{if(onSave)onSave(JSON.parse(JSON.stringify(CFG)))};
+let CFG=structuredClone(CFG0);let onSave=null;
+const save=()=>{if(onSave)onSave(structuredClone(CFG))};
 
 let LAST=[];let onChange=null;
 const $=id=>document.getElementById(id);
@@ -117,7 +117,7 @@ function fmt0(f,html){
   return h;
 }
 const eqMap=()=>{const m={};String(CFG.eq||'').toUpperCase().split(/[\s,;]+/).forEach(p=>{const[a,b]=p.split('=');if(a&&b)m[a]=b});return m};
-const sortExp=e=>e.slice().sort((a,b)=>EXP_ALL.indexOf(a)-EXP_ALL.indexOf(b));
+const sortExp=e=>e.toSorted((a,b)=>EXP_ALL.indexOf(a)-EXP_ALL.indexOf(b));
 // couvertures de la centrale : XF1 vaut aussi pour XC1…XC4 et XD1
 // couverture selon NA.F.1 : A couvre C si A est au moins aussi exigeant sur tout (résistance, E/C, liant, air) et porte la même exigence de ciment
 function nfCovers(a,c){const A=NF[a],C=NF[c];if(!A||!C||a===c)return false;const ri=x=>x?RES.indexOf(x):-1;
@@ -125,7 +125,7 @@ function nfCovers(a,c){const A=NF[a],C=NF[c];if(!A||!C||a===c)return false;const
 const covMap=()=>{const m={};EXP_ALL.forEach(a=>{const l=EXP_ALL.filter(c=>nfCovers(a,c));if(l.length)m[a]=l});return m};   // couvertures : tableau NA.F.1 seul
 const demand=x=>{const v=NF[x]||['',1,0,0];return [(v[0]?RES.indexOf(v[0]):-1),-(v[1]==null?1:v[1]),v[2],v[3]||0]};
 const byDemand=(a,b)=>{const A=demand(a),B=demand(b);for(let i=0;i<4;i++)if(A[i]!==B[i])return B[i]-A[i];return EXP_ALL.indexOf(a)-EXP_ALL.indexOf(b)};
-function coveredIn(exp){const m=covMap(),r={},kept=[];exp.slice().sort(byDemand).forEach(x=>{const by=kept.find(k=>(m[k]||[]).includes(x));if(by)r[x]=by;else kept.push(x)});kept.forEach(k=>(m[k]||[]).forEach(c=>{if(!exp.includes(c)&&!r[c])r[c]=k}));return r}
+function coveredIn(exp){const m=covMap(),r={},kept=[];exp.toSorted(byDemand).forEach(x=>{const by=kept.find(k=>(m[k]||[]).includes(x));if(by)r[x]=by;else kept.push(x)});kept.forEach(k=>(m[k]||[]).forEach(c=>{if(!exp.includes(c)&&!r[c])r[c]=k}));return r}
 function minOf(x){const l=[x].concat(covMap()[x]||[]);let best=null;l.forEach(c=>{if(MINRES[c]&&(!best||RES.indexOf(MINRES[c])>RES.indexOf(MINRES[best])))best=c});return best}
 // vérifie chaque couverture contre le tableau NA.F.1
 // classes de chlorures en France (NA.5.2.8)
@@ -404,7 +404,7 @@ function renderCfg0(b){
   b.querySelectorAll('[data-pi]').forEach(i=>i.onchange=()=>{const p=CFG.prods[+i.dataset.pi];const f=i.dataset.f;p[f]=i.type==='checkbox'?i.checked:(f==='expMin'?i.value.trim().toUpperCase():i.value.trim());if(f==='n')p.k=autoK(p.n);done(f!=='norm'&&f!=='chg'&&f!=='temp'&&f!=='g'&&f!=='hide'&&f!=='url'&&f!=='dm'&&f!=='mix'&&f!=='expMin'&&f!=='gm')});
   b.querySelectorAll('[data-go]').forEach(c=>c.onchange=()=>{const P=CFG.prods[+c.dataset.go];let l=okOpts(P);l=c.checked?optsAll().map(o=>o[0]).filter(o=>l.includes(o)||o===c.dataset.v):l.filter(o=>o!==c.dataset.v);P.go=l.join(', ');done()});
   b.querySelectorAll('[data-px]').forEach(x=>x.onclick=()=>{CFG.prods.splice(+x.dataset.px,1);done()});
-  b.querySelectorAll('[data-pd]').forEach(x=>x.onclick=()=>{const i=+x.dataset.pd;const c=JSON.parse(JSON.stringify(CFG.prods[i]));c.n=c.n+' (copie)';c.k=autoK(c.n);CFG.prods.splice(i+1,0,c);done()});
+  b.querySelectorAll('[data-pd]').forEach(x=>x.onclick=()=>{const i=+x.dataset.pd;const c=structuredClone(CFG.prods[i]);c.n=c.n+' (copie)';c.k=autoK(c.n);CFG.prods.splice(i+1,0,c);done()});
   b.querySelectorAll('[data-pl]').forEach(x=>{const t=()=>{const i=+x.dataset.pl;linkEd.has(i)?linkEd.delete(i):linkEd.add(i);renderCfg();const el=b.querySelector(`[data-pi="${i}"][data-f="url"]`);el&&el.focus()};x.oncontextmenu=e=>{e.preventDefault();t()};if(x.tagName==='BUTTON')x.onclick=t});
   b.querySelectorAll('[data-fi]').forEach(i=>i.onchange=()=>{CFG.fibres[+i.dataset.fi][i.dataset.f]=i.value.trim();done()});
   b.querySelectorAll('[data-fx]').forEach(x=>x.onclick=()=>{CFG.fibres.splice(+x.dataset.fx,1);done()});
@@ -413,7 +413,7 @@ function renderCfg0(b){
   $('fxc-add-p').onclick=()=>{CFG.prods.push({g:'Autres',n:'Nouveau',k:'nou nouveau',v:'',o:'',norm:''});done()};
   $('fxc-cfg-single').onchange=e=>{CFG.single=e.target.checked;done()};
   $('fxc-cfg-eq').onchange=e=>{CFG.eq=e.target.value.trim();done(true)};
-  $('fxc-cfg-reset').onclick=()=>{CFG=JSON.parse(JSON.stringify(CFG0));done()};
+  $('fxc-cfg-reset').onclick=()=>{CFG=structuredClone(CFG0);done()};
 }
 function done(keepFocus){save();if(!keepFocus)renderCfg();if($('fx-q'))renderB()}
 /* ================= API pour le planning ================= */
