@@ -35,7 +35,9 @@ def test_mise_a_jour_identique_a_une_page_neuve(ouvrir):
     ]
     for js in etapes:
         pg.evaluate(f"()=>{{{js};render(true)}}")
-        ok = pg.evaluate("""()=>{const m=document.getElementById('main');const t=document.createElement('template');t.innerHTML=dayHTML(view.date);
+        ok = pg.evaluate("""()=>{const m=document.getElementById('main').cloneNode(true);const t=document.createElement('template');t.innerHTML=dayHTML(view.date);
+          m.querySelectorAll('.cf-more').forEach(x=>x.remove());m.querySelectorAll('.cf-tight').forEach(x=>{x.classList.remove('cf-tight');if(!x.className)x.removeAttribute('class')});
+          m.querySelectorAll('.r-cam>[hidden],.r-pom>[hidden]').forEach(x=>x.hidden=false);   // « +N » des cases Camion / Pompe (calculé après coup)
           const A=[...t.content.childNodes],B=[...m.childNodes];return A.length===B.length&&A.every((x,i)=>x.isEqualNode(B[i]))}""")
         assert ok, f"écran différent d'une page neuve après : {js}"
     assert pg.errs == []
@@ -72,6 +74,8 @@ def test_terminee_a_la_main_retire_le_complement(ouvrir):
     pg.evaluate(f"()=>{{view.date='{JOUR}';const o=byId('o19');o.plus=true;render(true);act('statut',document.body,o,{{}})}}")
     pg.evaluate("()=>{const b=[...popEl.querySelectorAll('[data-pa]')].find(b=>/Terminée/.test(b.textContent));b.click()}")
     pg.wait_for_timeout(200)
+    if pg.locator("#pop [data-pa=cfok]").count():   # tours non chargés : confirmation
+        pg.click("#pop [data-pa=cfok]"); pg.wait_for_timeout(200)
     assert pg.evaluate("()=>[byId('o19').st,byId('o19').plus,!!document.querySelector('#row-o19 .t-add')]") == ["terminee", False, False]
 
 
@@ -732,7 +736,8 @@ def test_annuler_apres_une_action(ouvrir):
     # statut « Terminée » depuis le menu, puis Annuler
     pg.click("#row-o19 [data-act=menu]"); pg.wait_for_timeout(250)
     pg.click("[data-pa=st][data-v=terminee]"); pg.wait_for_timeout(300)
-    assert pg.evaluate("()=>byId('o19').st") == "terminee"
+    pg.click("#pop [data-pa=cfok]"); pg.wait_for_timeout(300)          # confirmation : tours non chargés retirés
+    assert pg.evaluate("()=>[byId('o19').st,TR(byId('o19')).length]") == ["terminee", 0]
     pg.wait_for_timeout(100)
     assert pg.evaluate("()=>!!document.querySelector('.toast .toast-undo')")
     pg.click(".toast .toast-undo"); pg.wait_for_timeout(300)
@@ -911,3 +916,95 @@ def test_case_camion_abreviations_et_plus_n(ouvrir):
     pg2.click(".plist:not([hidden]) [data-act=edit]"); pg2.wait_for_timeout(500)
     assert pg2.evaluate("()=>drawerEl.open") is True
     assert not pg.errs and not pg2.errs
+
+
+# ---------- Annuler → Masquer → Supprimer définitivement ----------
+def test_masquer_restaurer_supprimer(ouvrir):
+    pg = ouvrir(); jour(pg); pg.evaluate("()=>{prefs.vue='detail';render(true)}")
+    id = pg.evaluate("()=>ordersOn(view.date).find(o=>!TR(o).some(t=>t.s)&&statut(o)==='attente').id")
+    m3 = pg.evaluate(f"()=>total(byId('{id}'))"); t0 = pg.evaluate("()=>totals(view.date).m3")
+    # masquer refusé tant que la commande n'est pas annulée
+    pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250)
+    assert pg.get_attribute("#pop [data-pa=masq]", "aria-disabled") == "true"
+    pg.click("#pop [data-pa=masq]", force=True); pg.wait_for_timeout(200)
+    assert pg.evaluate(f"()=>!byId('{id}').masq")
+    # annuler (confirmation) puis masquer
+    pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250)
+    pg.click("#pop [data-pa=st][data-v=annulee]"); pg.wait_for_timeout(200)
+    assert "Annuler cette commande" in pg.inner_text("#pop")
+    pg.click("#pop [data-pa=cfok]"); pg.wait_for_timeout(300)
+    assert abs(pg.evaluate("()=>totals(view.date).m3") - (t0 - m3)) < .01
+    pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250)
+    pg.click("#pop [data-pa=masq]"); pg.wait_for_timeout(300)
+    r = pg.evaluate(f"""()=>[!!byId('{id}').masq,!!document.getElementById('row-{id}'),ordersOn(view.date).some(o=>o.id==='{id}'),
+        watchItems(view.date).join(' ').includes(cl(byId('{id}').cl).n+' · '+siteName(byId('{id}')))]""")
+    assert r[:3] == [True, False, False]
+    # recherche : masquée seulement si le réglage est actif
+    nom = pg.evaluate(f"()=>cl(byId('{id}').cl).n")
+    pg.fill("#q", nom[:6]); pg.wait_for_timeout(200)
+    assert "Masquée" not in pg.inner_text("#qres")
+    # réglage « Afficher les commandes masquées » : section grisée en bas de la vue Détaillé
+    pg.evaluate("()=>{document.getElementById('qres').hidden=true}")
+    pg.evaluate("()=>{prefs.voirMasq=true;render(true)}"); pg.wait_for_timeout(200)
+    assert "COMMANDES MASQUÉES" in pg.inner_text(".half-l.masq").upper()
+    assert "masq" in pg.get_attribute(f"#row-{id}", "class")
+    pg.fill("#q", ""); pg.fill("#q", nom[:6]); pg.wait_for_timeout(200)
+    assert "MASQUÉE" in pg.inner_text("#qres").upper()
+    pg.evaluate("()=>{document.getElementById('qres').hidden=true}")
+    # en vue En cours / Simple : pas de section masquée
+    pg.evaluate("()=>{prefs.vue='simple';render(true)}"); assert pg.locator(".half-l.masq").count() == 0
+    pg.evaluate("()=>{prefs.vue='detail';render(true)}")
+    # restaurer
+    pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250)
+    pg.click("#pop [data-pa=restaure]"); pg.wait_for_timeout(300)
+    assert pg.evaluate(f"()=>[!byId('{id}').masq,statut(byId('{id}'))]") == [True, "annulee"]
+    # supprimer définitivement : seulement masquée, en tapant SUPPR
+    pg.evaluate(f"()=>{{byId('{id}').masq={{at:new Date().toISOString(),by:'x'}};render(true)}}")
+    pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250)
+    pg.click("#pop [data-pa=del]"); pg.wait_for_timeout(200)
+    assert pg.evaluate("()=>document.getElementById('del-b').disabled") is True
+    pg.fill("#del-c", "supp"); assert pg.evaluate("()=>document.getElementById('del-b').disabled") is True
+    pg.fill("#del-c", "suppr"); pg.click("#del-b"); pg.wait_for_timeout(300)
+    assert pg.evaluate(f"()=>!byId('{id}')")
+    assert not pg.errs
+
+
+def test_commande_chargee_verrouillee_et_terminee_manuelle(ouvrir):
+    pg = ouvrir(); jour(pg); pg.evaluate("()=>{prefs.vue='detail';render(true)}")
+    id = pg.evaluate("()=>{const o=ordersOn(view.date).find(o=>TR(o).length>=3&&!o.st);o.tours.forEach(t=>{t.s=0;delete t.p});TR(o)[0].s=1;TR(o)[0].p='AA';render(true);return o.id}")
+    pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250)
+    assert pg.get_attribute("#pop [data-pa=st][data-v=annulee]", "aria-disabled") == "true"
+    pg.click("#pop [data-pa=st][data-v=annulee]", force=True); pg.wait_for_timeout(200)
+    assert pg.evaluate(f"()=>statut(byId('{id}'))") != "annulee"
+    # En cours à la main, sans tour chargé : verrouillée aussi
+    assert pg.evaluate(f"()=>{{const o=byId('{id}');const t=o.tours.map(x=>x.s);o.tours.forEach(x=>x.s=0);o.st='encours';const r=LOCK(o);o.tours.forEach((x,i)=>x.s=t[i]);delete o.st;return r}}") is True
+    # Terminée à la main : confirmation, tours non chargés retirés
+    n, liv, tot = pg.evaluate(f"()=>{{const o=byId('{id}');return [TR(o).filter(t=>!t.s).length,livre(o),total(o)]}}")
+    pg.evaluate("()=>closePop()"); pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250)
+    pg.click("#pop [data-pa=st][data-v=terminee]"); pg.wait_for_timeout(200)
+    t = pg.inner_text("#pop")
+    assert f"{n} tours non chargés seront retirés" in t and "m³ livrés sur" in t, t
+    pg.click("#pop [data-pa=cfok]"); pg.wait_for_timeout(300)
+    assert pg.evaluate(f"()=>{{const o=byId('{id}');return [statut(o),total(o)===livre(o)]}}") == ["terminee", True]
+    assert not pg.errs
+
+
+def test_masquer_droits_et_purge(ouvrir):
+    pg = ouvrir("commercial"); jour(pg)
+    r = pg.evaluate("""()=>{const o=ordersOn(view.date).find(o=>!TR(o).some(t=>t.s));o.st='annulee';
+        o.by=author();const a=peutMasquer(o);o.by='Quelqu\\'un d\\'autre';const b=peutMasquer(o);return [a,b,peutSupprimer()]}""")
+    assert r == [True, False, False]
+    pl = ouvrir("labo"); jour(pl)
+    assert pl.evaluate("()=>peutMasquer(ordersOn(view.date)[0])") is False
+    # purge automatique : masquées depuis plus de 90 jours (réglable 30/60/90)
+    pc = ouvrir(); jour(pc)
+    r = pc.evaluate("""()=>{const L=ordersOn(view.date);const a=L[0],b=L[1];
+        a.masq={at:new Date(Date.now()-95*864e5).toISOString(),by:'x'};b.masq={at:new Date(Date.now()-40*864e5).toISOString(),by:'x'};
+        prefs.menage='';menage();const r1=[!byId(a.id),!!byId(b.id)];S.config.masqJ=30;prefs.menage='';menage();return r1.concat([!byId(b.id)])}""")
+    assert r == [True, True, True]
+    # réglage par poste, désactivé par défaut
+    assert not pc.evaluate("()=>!!prefs.voirMasq")
+    pc.evaluate("()=>act('settings',document.querySelector('.top [data-act=settings]')||document.body,null,{})"); pc.wait_for_timeout(300)
+    pc.click("#pop [data-pa=voirmasq]"); pc.wait_for_timeout(100)
+    assert pc.evaluate("()=>[!!prefs.voirMasq,document.querySelector('#pop [data-pa=voirmasq]').getAttribute('aria-checked')]") == [True, "true"]
+    assert not pg.errs and not pl.errs and not pc.errs

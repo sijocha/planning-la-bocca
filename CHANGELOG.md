@@ -22,6 +22,15 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - **Clic sur les m³** d'une ligne : changement du cubage demandé sans ouvrir la commande, avec une confirmation « 30 m³ → 36 m³ ».
 - **Cases Camion et Pompe** : étiquettes abrégées (**RES**, **À RES**, **DRG**, **DRG ?**, **ACC**). Quand tout ne tient pas, un compteur orange **+N** remplace les étiquettes cachées ; le survol montre tout le détail et un bouton **Modifier la commande**.
 
+### Annuler, masquer, supprimer
+- **« Supprimer… » disparaît** du menu ⋯. On passe par trois étapes : **Annuler** → **Masquer la commande** → **Supprimer définitivement**.
+- **Masquer** (seulement une commande annulée ; centraliste, ou commercial pour ses propres commandes) : la commande sort du planning, des totaux, du besoin en liants, de la ligne À surveiller, des demandes, de l'impression, de la recherche et de la clôture du mois.
+- **Réglages › Afficher les commandes masquées** (sur ce poste, désactivé par défaut) : elles apparaissent grisées en bas de la vue **Détaillé**, et dans la recherche avec l'étiquette **Masquée**. Menu ⋯ → **Restaurer la commande** (elle revient, toujours annulée).
+- **Supprimer définitivement** (centraliste) : seulement une commande masquée, en tapant **SUPPR**.
+- **Purge automatique** des commandes masquées après **90 jours** (30, 60 ou 90 : Administration › Commandes).
+- **Commande chargée** (un tour chargé, En cours ou Terminée) : elle ne peut plus être annulée, masquée ni supprimée ; les boutons sont grisés et expliquent pourquoi.
+- **Terminée à la main** avec des tours non chargés : confirmation « 2 tours non chargés seront retirés · 15 m³ livrés sur 30 », puis ces tours sont retirés.
+
 ## 2 décembre 2026
 
 ### Fiche commande

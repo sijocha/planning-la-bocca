@@ -141,6 +141,24 @@ function genTours(m3,cap){const n=Math.floor(m3/cap+1e-9);const t=[];for(let i=0
 const TR=o=>o.tours.filter(t=>!t.mv);
 const total=o=>TR(o).reduce((a,t)=>a+t.v,0);
 const livre=o=>TR(o).reduce((a,t)=>a+(t.s?t.v:0),0);
+/* Cycle de vie : Annuler → Masquer → Supprimer définitivement. Une commande chargée (un tour chargé, ou En cours / Terminée) est verrouillée. */
+const LOCK=o=>TR(o).some(t=>t.s)||['encours','terminee'].includes(statut(o));
+const LOCK_T='Commande chargée (tour chargé, en cours ou terminée) : elle ne peut plus être annulée, masquée ni supprimée.';
+const peutMasquer=o=>!RO()&&!LABO()&&(role()==='centraliste'||isAdmin()||(role()==='commercial'&&o.by===author()));
+const peutSupprimer=()=>!RO()&&(role()==='centraliste'||isAdmin());
+const MASQ_J=()=>[30,60,90].includes(+(S&&S.config&&S.config.masqJ))?+S.config.masqJ:90;
+const ICO_MASQ='<svg class="ico-m" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.2M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const demOuvert=r=>!r.done&&!(r.oid&&(byId(r.oid)||{}).masq);   // demande sur une commande masquée : hors listes
+function setStatut(id,v,anchor){const x=byId(id);if(!x)return;
+  if(v==='annulee'&&x.st!=='annulee'){if(LOCK(x)){toast(LOCK_T,5000);return 'close'}
+    return confirmPop(anchor,'Annuler cette commande ?',ordLbl(x),'Oui, annuler la commande',()=>{const y=byId(id);y.st='annulee';y.plus=false;jlog(y.date,`Commande annulée : ${cl(y.cl).n} · ${siteName(y)}`);toast('Commande annulée')},true)}
+  if(v==='terminee'&&x.st!=='terminee'){const R=TR(x).filter(t=>!t.s),n=R.length;
+    if(n){const pl=n>1;return confirmPop(anchor,'Terminer cette commande ?',`${ordLbl(x)} · ${n} tour${pl?'s':''} non chargé${pl?'s':''} ser${pl?'ont':'a'} retiré${pl?'s':''} · ${fmt(livre(x))} m³ livrés sur ${fmt(total(x))}`,'Oui, terminer la commande',()=>{const y=byId(id);const av=total(y);y.tours=y.tours.filter(t=>t.s||t.mv);y.plus=false;y.st='terminee';jlog(y.date,`Commande terminée : ${cl(y.cl).n} · ${fmt(livre(y))} m³ livrés sur ${fmt(av)}`);toast('Commande terminée')},true)}
+    x.st='terminee';if(x.plus){x.plus=false;toast('Commande terminée : complément prévu retiré')}return}
+  x.st=v}
+function masquer(id){const x=byId(id);if(!x||!peutMasquer(x))return;if(statut(x)!=='annulee'){toast('Annulez d\'abord la commande');return}if(LOCK(x)){toast(LOCK_T,5000);return}
+  x.masq={at:new Date().toISOString(),by:author()};jlog(x.date,`Commande masquée : ${cl(x.cl).n} · ${siteName(x)}`);toast(`Commande masquée · supprimée définitivement dans ${MASQ_J()} jours · Réglages : « Afficher les commandes masquées »`,5000)}
+function restaurer(id){const x=byId(id);if(!x||!peutMasquer(x))return;delete x.masq;jlog(x.date,`Commande restaurée : ${cl(x.cl).n} · ${siteName(x)}`);toast('Commande restaurée (toujours annulée)')}
 function statut(o){if(o.st)return o.st;const n=TR(o).length,c=TR(o).filter(t=>t.s).length;if(n&&c===n)return o.plus?'encours':'terminee';if(c)return 'encours';return 'attente'}
 // Citybag : produit BAG, sacs de 0,5 m³ remplis à la centrale par la toupie
 const BAG_M3=0.5;const isBag=o=>/^\s*BAG\b|citybag/i.test((o&&o.f)||'');const nBags=v=>Math.round((+v||0)/BAG_M3);
@@ -179,9 +197,9 @@ const byId=id=>S.orders.find(o=>o.id===id);
 const DAY0=()=>({presents:[],passation:[],events:[],labo:[],ech:[],semis:[],ciments:[],etat:{k:'ouverte',t:''}});
 function day(iso){if(!S.days[iso])S.days[iso]=DAY0();const d=S.days[iso];Object.keys(DAY0()).forEach(k=>{if(d[k]==null)d[k]=DAY0()[k]});return d}
 const dayRO=iso=>Object.assign(DAY0(),S.days[iso]||{});
-function ordersOn(iso){return S.orders.filter(o=>o.date===iso&&o.kind!=='aplacer').sort((a,b)=>mins(a.h)-mins(b.h)||a.seq-b.seq)}
-function pendingOn(iso){return S.orders.filter(o=>o.date===iso&&o.kind==='aplacer').sort((a,b)=>mins(a.h)-mins(b.h)||a.seq-b.seq)}
-const hasOrders=iso=>S.orders.some(o=>o.date===iso&&o.kind!=='aplacer');
+function ordersOn(iso,tout){return S.orders.filter(o=>o.date===iso&&o.kind!=='aplacer'&&(tout||!o.masq)).sort((a,b)=>mins(a.h)-mins(b.h)||a.seq-b.seq)}
+function pendingOn(iso){return S.orders.filter(o=>o.date===iso&&o.kind==='aplacer'&&!o.masq).sort((a,b)=>mins(a.h)-mins(b.h)||a.seq-b.seq)}
+const hasOrders=iso=>S.orders.some(o=>o.date===iso&&o.kind!=='aplacer'&&!o.masq);
 const weOpen=d=>!!(dayRO(d)||{}).ouvert;
 // nuit de la veille encore à afficher (ex. vendredi 22 h → samedi matin, même si le samedi n'est pas ouvert)
 const nuitVeille=iso=>ordersOn(addDays(iso,-1)).filter(o=>mins(o.h)>=NUIT&&statut(o)!=='annulee');
@@ -262,9 +280,12 @@ function applyLayout(L){const hd=document.getElementById('head'),m=document.getE
   hdGrips(hd,L,wide&&!hd.hidden);semiFit();cellFit()}
 // agrégats : les tours déjà reçus restent visibles tant qu'il y a la place sur la ligne (sinon « +N »)
 // cases Camion et Pompe : étiquettes qui ne tiennent pas remplacées par un compteur « +N » (le détail est dans la liste au survol)
-function cellFit(){document.querySelectorAll('.row .r-cam,.row .r-pom').forEach(c=>{c.querySelectorAll('.cf-more').forEach(x=>x.remove());const B=[...c.children].slice(1).filter(x=>!x.classList.contains('faint'));B.forEach(x=>x.hidden=false);
+function cellFit(){document.querySelectorAll('.row .r-cam,.row .r-pom').forEach(c=>{c.querySelectorAll('.cf-more').forEach(x=>x.remove());c.classList.remove('cf-tight');const B=[...c.children].slice(1).filter(x=>!x.classList.contains('faint'));B.forEach(x=>x.hidden=false);
   if(c.scrollWidth<=c.clientWidth+1||B.length<1)return;const m=document.createElement('span');m.className='cf-more';c.appendChild(m);let n=0;
-  for(let i=B.length-1;i>=0&&c.scrollWidth>c.clientWidth+1;i--){B[i].hidden=true;n++;m.textContent='+'+n}if(!n)m.remove()})}
+  for(let i=B.length-1;i>=0&&c.scrollWidth>c.clientWidth+1;i--){B[i].hidden=true;n++;m.textContent='+'+n}if(!n)m.remove();if(c.scrollWidth>c.clientWidth+1)c.classList.add('cf-tight')})}
+// recalcul des cases quand la largeur change (polices chargées, barre de défilement, panneau latéral…)
+{let w0=0;const mo=new ResizeObserver(E=>{const w=Math.round(E[0].contentRect.width);if(w!==w0){w0=w;requestAnimationFrame(cellFit)}});const m=document.getElementById('main');if(m)mo.observe(m)}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>cellFit());
 function semiFit(){document.querySelectorAll('#head .hb-w[data-box="agg"] .sl').forEach(sl=>{const ts=sl.querySelector('.s-ts');if(!ts||!ts.querySelector('.s-t.old'))return;
   sl.classList.add('fit');const ok=ts.scrollWidth<=ts.clientWidth+1&&ts.scrollHeight<=ts.clientHeight+1;if(!ok)sl.classList.remove('fit')})}
 // tirettes entre les encadrés : glisser pour élargir l'un et rétrécir le voisin ; double-clic = largeurs égales
@@ -365,9 +386,9 @@ function watchItems(iso){
   const pd=pendingOn(iso).length;if(pd)it.push(`<button class="chip bad blink" data-act="tab" data-v="planning">${pd} à valider ce jour</button>`);
   os.forEach(o=>{if(o.modv)it.push(`<button class="chip warn" data-act="focus" data-oid="${o.id}">Modif. à valider · ${esc(cl(o.cl).n)}</button>`)});
   os.forEach(o=>{if(o.pompe&&o.pompe.t==='BQA'&&!/bqa/i.test(o.f))it.push(`<button class="chip bad" data-act="focus" data-oid="${o.id}">BQA requise · ${esc(siteName(o))}</button>`)});
-  S.orders.filter(o=>o.pay&&!o.pay.paye&&o.date<=iso&&o.kind!=='aplacer'&&statut(o)!=='annulee').forEach(o=>it.push(`<button class="chip bad" data-act="focus" data-oid="${o.id}">Paiement · ${esc(cl(o.cl).n)}</button>`));
-  const ap=S.orders.filter(o=>o.kind==='aplacer').length;if(ap)it.push(`<button class="chip info" data-act="tab" data-v="demandes">${ap} à placer</button>`);
-  const dm=S.demandes.filter(r=>!r.done).length;if(dm)it.push(`<button class="chip info" data-act="tab" data-v="demandes">${dm} demande${dm>1?'s':''}</button>`);
+  S.orders.filter(o=>!o.masq&&o.pay&&!o.pay.paye&&o.date<=iso&&o.kind!=='aplacer'&&statut(o)!=='annulee').forEach(o=>it.push(`<button class="chip bad" data-act="focus" data-oid="${o.id}">Paiement · ${esc(cl(o.cl).n)}</button>`));
+  const ap=S.orders.filter(o=>o.kind==='aplacer'&&!o.masq).length;if(ap)it.push(`<button class="chip info" data-act="tab" data-v="demandes">${ap} à placer</button>`);
+  const dm=S.demandes.filter(r=>demOuvert(r)).length;if(dm)it.push(`<button class="chip info" data-act="tab" data-v="demandes">${dm} demande${dm>1?'s':''}</button>`);
   return it;
 }
 function footHTML(iso){
@@ -496,7 +517,7 @@ function dayHTML(iso){
   return `  ${pend.length?`<p class="half-l val">À valider · ${pend.length} commande${pend.length>1?'s':''} du commercial</p>${pend.map(pendRow).join('')}`:''}
   ${(()=>{const t=totals(iso);return `<div class="day-stats"><span class="ft">camions <b>${t.k}</b></span><span class="ft">chantiers <b>${t.c}</b></span>${role()==='centraliste'?'<span class="legend"><span><i></i>prévu</span><span><i class="on"></i>chargé</span><span><i class="cp"></i>complément</span></span>':''}</div>`})()}${LH}${band}${veille.length?`<p class="half-l nuit-v">Nuit précédente · depuis ${esc(dayShort(prevD).toLowerCase())} soir · ${sub(veille)}</p>${veille.map(o=>rowHTML(o,editors).replace('class="row ','class="row veille ')).join('')}`:''}<p class="half-l ${cw&&cw.de<=0&&cw.a>=720?'closed':''}">Matin · ${sub(am)}</p>${am.length?rows(am,0,720):'<p class="empty">Aucune commande le matin.</p>'}
   <p class="half-l pm ${cw&&cw.de<=720&&cw.a>=1440?'closed':''}">Après-midi · ${sub(pm)}</p>${conts}${pm.length?rows(pm,720,NUIT):(conts?'':'<p class="empty">Aucune commande l\'après-midi.</p>')}
-  ${nu.length?`<p class="half-l nuit">Nuit · à partir de ${NUIT/60} h, se poursuit le ${esc(dayShort(addDays(iso,1)).toLowerCase())} matin · ${sub(nu)}</p>${rows(nu,NUIT,1440)}`:''}`;
+  ${nu.length?`<p class="half-l nuit">Nuit · à partir de ${NUIT/60} h, se poursuit le ${esc(dayShort(addDays(iso,1)).toLowerCase())} matin · ${sub(nu)}</p>${rows(nu,NUIT,1440)}`:''}${prefs.vue==='detail'&&prefs.voirMasq&&!SIM&&!LABO()?(()=>{const mq=ordersOn(iso,true).filter(o=>o.masq);return mq.length?`<p class="half-l masq">Commandes masquées · ${mq.length} · hors totaux · supprimées ${MASQ_J()} jours après le masquage</p>${mq.map(o=>rowHTML(o,editors).replace('class="row ','class="row masq ')).join('')}`:''})():''}`;
 }
 const NUIT=19*60;   // chantiers de nuit : à partir de 19 h, repris en haut du planning du lendemain
 function nowLine(){const n=new Date();return `<div class="now" aria-label="Heure actuelle"><span>${pad(n.getHours())}:${pad(n.getMinutes())}</span></div>`}
@@ -535,7 +556,7 @@ function weekHTML(){
 const DEM_CAT={formule:'labo',compo:'labo',resultats:'labo',eprouvettes:'labo',contrat:'labo',chantier:'chantiers',info:'chantiers',visite:'chantiers',modif:'modifs',autre:'autres'};
 function demandesHTML(){
   const f=view.dfilter==='envoyees'||view.dfilter==='moi'?view.dfilter:'tous';const CE=role()==='centraliste',ME=author();
-  const live=S.orders.filter(o=>statut(o)!=='annulee'&&o.date>=addDays(TODAY,-30));
+  const live=S.orders.filter(o=>!o.masq&&statut(o)!=='annulee'&&o.date>=addDays(TODAY,-30));
   const soon=o=>o.date>=TODAY&&o.date<=step(TODAY,1);
   const mine=o=>CE||o.by===ME||role()==='commercial';
   const fdem=r=>f==='moi'?r.pour===role():f==='envoyees'?(r.deRole===role()||r.de===ME):true;
@@ -544,7 +565,7 @@ function demandesHTML(){
   const voir=o=>`<button class="btn sm" data-act="focus" data-oid="${o.id}">Voir</button>`;
   const cats=[];const add=(k,label,rows)=>{if(rows.length)cats.push({k,label,rows})};
   // 1. placement de chantier (commandes du commercial)
-  add('place','Demandes de placement de chantier',f==='moi'&&!CE?[]:S.orders.filter(o=>o.kind==='aplacer'&&(CE||o.by===ME)).sort((a,b)=>(a.cre||a.date).localeCompare(b.cre||b.date)).map(o=>dl('ap',o.id,o.cre||o.date,'<span class="chip info">Placement</span>','Centraliste',`${oTxt(o)} · <span class="mono">${esc(o.f)}</span> · souhait ${esc(dayShort(o.date))}${o.souhait?' · '+esc(o.souhait):''}${o.pills.length?' · '+o.pills.map(p=>esc(p.t)).join(' · '):''}`,o.by,peutValider()?`<button class="btn sm primary" data-act="ap-ok">Placer le ${esc(dayShort(o.date))}</button><button class="btn sm" data-act="ap-show">Afficher le planning</button>`:'<span class="muted">En attente du centraliste</span>')));
+  add('place','Demandes de placement de chantier',f==='moi'&&!CE?[]:S.orders.filter(o=>o.kind==='aplacer'&&!o.masq&&(CE||o.by===ME)).sort((a,b)=>(a.cre||a.date).localeCompare(b.cre||b.date)).map(o=>dl('ap',o.id,o.cre||o.date,'<span class="chip info">Placement</span>','Centraliste',`${oTxt(o)} · <span class="mono">${esc(o.f)}</span> · souhait ${esc(dayShort(o.date))}${o.souhait?' · '+esc(o.souhait):''}${o.pills.length?' · '+o.pills.map(p=>esc(p.t)).join(' · '):''}`,o.by,peutValider()?`<button class="btn sm primary" data-act="ap-ok">Placer le ${esc(dayShort(o.date))}</button><button class="btn sm" data-act="ap-show">Afficher le planning</button>`:'<span class="muted">En attente du centraliste</span>')));
   // 2. modifications à valider
   add('modv','Modifications à valider',peutValider()&&f!=='envoyees'?live.filter(o=>o.modv&&o.kind!=='aplacer').map(o=>dl('',o.id,o.date,'<span class="chip warn">Modification</span>','Centraliste',`${oTxt(o)} · modifiée par ${esc(o.modv.by)}${modTxt(o)?`<br><small class="mod-sum">${esc(modTxt(o))}</small>`:''}`,o.modv.by,`<button class="btn sm primary" data-act="modv">Valider</button>${voir(o)}`)):[]);
   // 3. pompes
@@ -556,11 +577,11 @@ function demandesHTML(){
     // 4. camions SP4 / SP6
     add('camions','Camions à réserver',live.filter(o=>o.resa==='todo'&&o.cam&&o.date>=TODAY&&mine(o)).map(o=>dl('bad',o.id,o.date,`<span class="chip bad">${esc(o.cam)}</span>`,'Centraliste',oTxt(o),cl(o.cl).n,peutValider()?`<button class="btn sm primary" data-act="resa">Réservé</button>${voir(o)}`:voir(o))));
     // 5. paiements
-    add('pay','Paiements',S.orders.filter(o=>o.pay&&!o.pay.paye&&o.kind!=='aplacer'&&statut(o)!=='annulee'&&o.date<=step(TODAY,1)&&mine(o)).sort((a,b)=>a.date.localeCompare(b.date)).map(o=>dl('bad',o.id,o.date,'<span class="chip bad">Comptant</span>',o.date<TODAY?'En retard':'Avant chargement',oTxt(o),cl(o.cl).n,`<button class="btn sm primary" data-act="pay">Paiement reçu</button>${voir(o)}`)));
+    add('pay','Paiements',S.orders.filter(o=>!o.masq&&o.pay&&!o.pay.paye&&o.kind!=='aplacer'&&statut(o)!=='annulee'&&o.date<=step(TODAY,1)&&mine(o)).sort((a,b)=>a.date.localeCompare(b.date)).map(o=>dl('bad',o.id,o.date,'<span class="chip bad">Comptant</span>',o.date<TODAY?'En retard':'Avant chargement',oTxt(o),cl(o.cl).n,`<button class="btn sm primary" data-act="pay">Paiement reçu</button>${voir(o)}`)));
     // formules en attente
     var att=live.filter(o=>(attente(o.f)||fstOf(o)!=='ok')&&o.date>=TODAY).map(o=>dl('',o.id,o.date,'<span class="chip warn">Formule</span>',{compo:'Labo',prod:'Labo + commercial'}[fstOf(o)]||(/labo/i.test(attente(o.f))?'Labo':'Commercial'),`${oTxt(o)} · ${esc(fstOf(o)!=='ok'?FST[fstOf(o)]:attente(o.f))}${o.fLabo?` · <b>labo : ${esc(o.fLabo.f)}</b>`:''}`,cl(o.cl).n,(role()==='labo'?`<button class="btn sm ${o.fLabo?'':'primary'}" data-act="formule">${o.fLabo?'Modifier la proposition':'Proposer la formule'}</button>`:o.fLabo?'<button class="btn sm primary" data-act="flabo">Appliquer la formule du labo</button>':'')+voir(o)))}
   // 6. demandes entre services, par thème
-  const D=S.demandes.map((r,i)=>({r,i})).filter(x=>!x.r.done&&fdem(x.r)).sort((a,b)=>(a.r.le||'').localeCompare(b.r.le||''));
+  const D=S.demandes.map((r,i)=>({r,i})).filter(x=>demOuvert(x.r)&&fdem(x.r)).sort((a,b)=>(a.r.le||'').localeCompare(b.r.le||''));
   const dline=({r,i},cls)=>{const o=r.oid?byId(r.oid):null;return dl((cls||'')+(r.done?' done':''),'',r.le,`<span class="chip ${r.pour==='labo'?'ok':'info'}">${esc(DEM_TYPES[r.type]||r.type)}</span>`,POUR[r.pour]||r.pour,`${esc(r.t)}${o?` · <a href="#" data-act="focus" data-oid="${o.id}">${esc(siteName(o))}, ${esc(dayShort(o.date))}</a>`:''}${(r.rep||[]).map(a=>`<span class="rep" style="display:block">↳ ${esc(a.by)} : ${esc(a.t)}</span>`).join('')}`,r.de,`<button class="btn sm" data-act="dem-rep" data-i="${i}">Répondre</button><button class="btn sm ${r.done?'':'primary'}" data-act="dem-done" data-i="${i}">${r.done?'Rouvrir':'Traité'}</button>`)};
   add('labo','Formules et labo',(typeof att!=='undefined'?att:[]).concat(D.filter(x=>DEM_CAT[x.r.type]==='labo').map(x=>dline(x))));
   add('modifs','Modifications de commande',D.filter(x=>DEM_CAT[x.r.type]==='modifs').map(x=>dline(x)));
@@ -604,7 +625,7 @@ function camionsHTML(){
   </tbody>${(()=>{const T=toursBy(mo+'-01',mo+'-'+pad(nd));const per=mo===TODAY.slice(0,7)?'depuis le 1er':'sur le mois';return `<tfoot><tr class="tours-r"><td class="d">Tours ${per}</td>${pl.map(p=>`<td><b>${T[p.c]||0}</b></td>`).join('')}<td class="tours-tot"><b>${pl.reduce((a,p)=>a+(T[p.c]||0),0)}</b> au total<br><button class="btn sm" data-act="tours-per">Imprimer par période</button></td></tr></tfoot>`})()}</table></div>`;
 }
 /* tours chargés par camion de la centrale entre deux dates (jusqu'à aujourd'hui) */
-function toursBy(a,b){const T={};const hi=b<TODAY?b:TODAY;S.orders.forEach(o=>{if(o.date<a||o.date>hi||statut(o)==='annulee')return;o.tours.forEach(t=>{if(t.s&&t.p&&!t.mv)T[t.p]=(T[t.p]||0)+1})});return T}
+function toursBy(a,b){const T={};const hi=b<TODAY?b:TODAY;S.orders.forEach(o=>{if(o.masq||o.date<a||o.date>hi||statut(o)==='annulee')return;o.tours.forEach(t=>{if(t.s&&t.p&&!t.mv)T[t.p]=(T[t.p]||0)+1})});return T}
 const monthEnd=mo=>{const y=+mo.slice(0,4),m=+mo.slice(5,7);return `${mo}-${pad(new Date(Date.UTC(y,m,0)).getUTCDate())}`};
 function monthsBetween(m1,m2){const out=[];let y=+m1.slice(0,4),m=+m1.slice(5,7);while(`${y}-${pad(m)}`<=m2&&out.length<36){out.push(`${y}-${pad(m)}`);m++;if(m>12){m=1;y++}}return out}
 async function toursPDF(m1,m2,fm){const J=await loadPdf();const doc=new J({orientation:'landscape',unit:'mm',format:fm.toLowerCase()});const W=doc.internal.pageSize.getWidth(),M=9,big=fm==='A3';
@@ -672,6 +693,7 @@ const AIDE=[
   ['tous','Modifier, dupliquer, annuler une commande',`<ul><li>Menu <b>⋯</b> au bout de la ligne : <b>Modifier la commande</b>, <b>Dupliquer…</b> sur d'autres dates, <b>Reporter au…</b> (rien de chargé : toute la commande change de jour ; des tours déjà chargés : ils restent, et la suite devient une commande le jour choisi ; avec une pompe, on confirme qu'elle est réservée pour le nouveau jour, sinon elle repasse « à réserver »), statut (automatique, en attente, en cours, terminée, annulée), supprimer.</li><li>Statut passé à la main en <b>Terminée</b> ou <b>Annulée</b> : le complément prévu est retiré et plus aucun complément n'est proposé.</li><li><b>Clic droit sur le cubage</b> (appui long sur téléphone, centraliste) : changer le cubage demandé et cocher « Et plus » si le client veut un complément. Affichage <b>7,5/7,5+</b> avec complément, <b>7,5/7,5</b> sans. Les tours déjà chargés ne bougent pas, les autres sont recalculés.</li><li>Clic sur la <b>formule</b> pour la changer : la nouvelle formule est <b>confirmée</b> avant d'être appliquée. Le code SAP s'affiche au survol.</li><li>Après chaque action (bulle chargée, statut, info retirée, commande enregistrée…), le message en bas propose <b>Annuler</b> pendant 6 secondes : tout revient comme avant.</li><li>Annuler ou supprimer une commande demande une <b>confirmation</b>. Les commandes annulées ne se voient qu'en vue Détaillé.</li><li>Tours et compléments (ajouter, charger une bulle) : <b>centraliste uniquement</b>. Le commercial et le labo les voient.</li></ul>`],
   ['centraliste','Valider une commande du commercial',`<p>Les commandes du commercial arrivent dans la bande rouge <b>« À valider »</b> en haut du jour, et dans la ligne À surveiller.</p><ol><li>Les modifier si besoin.</li><li><b>Valider</b> → confirmation → la commande prend sa place au planning.</li></ol><p>Une modification faite ensuite par le commercial est marquée <b>« Modif. à valider »</b> : la fenêtre de validation montre <b>ce qui a changé</b> (avant → après : jour, heure, cubage, formule, chantier, camion, pompe…). Si le commercial revient à la version validée, il n'y a plus rien à valider.</p>`],
   ['tous','Formule en attente : proposition du labo',`<ul><li>Une commande dont la formule est <b>en attente</b> (labo ou commercial) apparaît dans la page À traiter.</li><li>Le <b>labo</b> clique sur la formule et <b>propose</b> la sienne : elle s'affiche à côté, avec le badge <b>LABO</b>. La formule de la commande ne change pas.</li><li>Le <b>centraliste</b> ou le <b>commercial</b> clique sur le badge LABO → <b>appliquer</b> en un clic (avec confirmation). Ils sont prévenus par notification.</li></ul>`],
+  ['tous','Annuler, masquer, supprimer une commande',`<ol><li><b>Annuler</b> (centraliste) : ⋯ → Statut → <b>Annulée</b> → confirmation. La commande reste visible, barrée, en vue Détaillé.</li><li><b>Masquer</b> : ⋯ → <b>Masquer la commande</b> (seulement une commande annulée). Elle disparaît du planning, des totaux, du besoin en liants, de la ligne À surveiller, des demandes, de l'impression et de la recherche. Centraliste, ou commercial pour ses propres commandes.</li><li><b>Retrouver</b> : Réglages → <b>Afficher les commandes masquées</b> (sur ce poste). Elles apparaissent grisées en bas de la vue <b>Détaillé</b> et dans la recherche (étiquette « Masquée »). ⋯ → <b>Restaurer la commande</b> : elle revient, toujours annulée.</li><li><b>Supprimer définitivement</b> (centraliste) : ⋯ sur une commande masquée → taper <b>SUPPR</b>. Impossible à annuler.</li><li>Sans rien faire, les commandes masquées sont supprimées au bout de <b>90 jours</b> (30, 60 ou 90 : Administration › Commandes).</li><li><b>Commande chargée</b> (un tour chargé, ou En cours, ou Terminée) : elle ne peut plus être annulée, masquée ni supprimée ; les boutons sont grisés.</li><li><b>Terminée</b> à la main alors que des tours ne sont pas chargés : confirmation (« 2 tours non chargés seront retirés · 15 m³ livrés sur 30 »), puis ces tours sont retirés.</li></ol>`],
   ['tous','Paiements comptant',`<ul><li>L'étiquette <b>€ attente</b> sur la ligne : paiement non reçu. Clic dessus → <b>« Confirmer : paiement reçu ? »</b> → Oui.</li><li><b>Clic droit</b> (appui long sur téléphone) : le détail, <b>une ligne par paiement</b> du client : montant, mode (Carte, CB, Virement, Attente) et 4 chiffres CB. <b>+ Autre paiement</b> pour un client qui paie en plusieurs fois ; le total s'affiche.</li><li>Dans la commande, la case <b>Paiement</b> montre le type du client (<b>Comptant</b> ou <b>En compte</b>). La changer modifie la fiche du client pour toutes ses commandes.</li><li>Le paiement passe à « Payé » quand plus rien n'est en attente. Tant que ce n'est pas payé, l'alerte « Paiement · client » reste dans la ligne À surveiller.</li></ul>`],
   ['tous','Pompes, bon de pompe et réservations',`<ul><li>Camion SP4 / SP6 ou pompe <b>« À RES »</b> (à réserver, rouge clignotant) : le centraliste clique dessus quand c'est réservé → confirmation → <b>« RES »</b> (réservé) en vert.</li><li>Abréviations des cases Camion et Pompe : <b>RES</b> réservé · <b>À RES</b> à réserver · <b>DRG</b> dérogation validée · <b>DRG ?</b> dérogation en attente · <b>ACC</b> accès particulier. Quand tout ne tient pas, un compteur orange <b>+N</b> indique les étiquettes cachées : survolez la case pour voir tout le détail et le bouton <b>Modifier la commande</b>.</li><li><b>Bon de pompe</b> : clic sur l'étiquette quand il est fait → confirmation.</li><li>Pompe BQA sur une formule sans BQA : alerte « BQA requise ».</li><li><b>Betobag</b> (sac de lavage) : case dans la partie Pompe de la commande ; il s'affiche à côté de la pompe. Le Citybag est un produit (voir « Citybag et Betobag »).</li><li><b>Rappel chaque matin à 6 h 45</b> (notification) : les bons de pompe pas faits pour le prochain jour travaillé.</li></ul>`]]],
  ['Camions et bulles',[
@@ -1153,8 +1175,8 @@ function sheetDrag(sheet,zone,onClose,actif){
 function closeSheet(){const sc=document.querySelector('.sheet-scrim');if(!sc)return;if(!popEl.classList.contains('as-sheet'))document.documentElement.classList.remove('sheet-open');document.querySelectorAll('.nav-b.open').forEach(b=>b.classList.remove('open'));sc.classList.remove('in');sc.classList.add('out');
   const sh=sc.querySelector('.sheet');if(sh)sh.style.transform='';setTimeout(()=>sc.remove(),window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:260)}
 function sideHTML(){
-  const nd=S.orders.filter(o=>o.kind==='aplacer').length+S.demandes.filter(r=>!r.done).length;
-  const mine=S.demandes.filter(r=>!r.done&&r.pour===role()).length;
+  const nd=S.orders.filter(o=>o.kind==='aplacer'&&!o.masq).length+S.demandes.filter(r=>demOuvert(r)).length;
+  const mine=S.demandes.filter(r=>demOuvert(r)&&r.pour===role()).length;
   const nd2=role()==='centraliste'?nd:mine;
   const all=[['planning',role()==='centraliste'?'Aujourd\'hui':(isPhone()?'Planning':'Commandes'),role()==='centraliste'?'Aujourd.':'Commandes'],['demandes','Demandes','Demandes'],['agregats','Agrégats','Agrégats'],['camions','Camions','Camions'],['adjuvants','Adjuvants','Adjuv.'],['liens','Raccourcis','Liens']];
   const it=(role()==='centraliste'?all:all.slice(0,2)).concat(prefs.aideOn?[['aide','Mode d\'emploi','Aide']]:[]).concat(isPhone()&&!RO()?[['chat','Chat','Chat']]:[]);
@@ -1302,6 +1324,8 @@ const SUG_CH_MOIS=()=>+(S.config&&S.config.chExp)||6,SUG_CL_MOIS=()=>+(S.config&
 /* Ménage automatique (une fois par jour, par le centraliste) : chantiers et clients sans commande depuis MENAGE_MOIS mois retirés des listes.
    Leurs noms restent pour l'archive des anciennes commandes ; les sauvegardes quotidiennes gardent tout. */
 function menage(){if(!S||!S.config||role()!=='centraliste'||RO()||OFFLINE_BOOT||prefs.menage===TODAY)return;prefs.menage=TODAY;savePrefs();
+  {const lim=Date.now()-MASQ_J()*864e5,P=S.orders.filter(o=>o.masq&&Date.parse(o.masq.at)<lim);   // commandes masquées depuis plus de MASQ_J jours
+   if(P.length){const ids=new Set(P.map(o=>o.id));S.orders=S.orders.filter(o=>!ids.has(o.id));jlog(TODAY,`Ménage : ${P.length} commande${P.length>1?'s':''} masquée${P.length>1?'s':''} depuis plus de ${MASQ_J()} jours supprimée${P.length>1?'s':''}`);commit()}}
   const lim=addDays(TODAY,-Math.round(MENAGE_MOIS()*30.4)),U=lastUse();
   const chD=S.chantiers.filter(c=>(U.ch[c.id]||'')<lim),chIds=new Set(chD.map(c=>c.id));
   const clD=S.clients.filter(c=>(U.cl[c.id]||'')<lim&&!S.chantiers.some(h=>h.cl===c.id&&!chIds.has(h.id)));
@@ -1438,26 +1462,28 @@ function orderMenu(o,anchor){const id=o.id;
      info(){const a=popAnchor;setTimeout(()=>act('addpill',a,byId(id),{}));return 'close'}});
   setEditing(id);
   const PHq=innerWidth<=760,ce=role()==='centraliste',ti=o.tours.findIndex(t=>!t.s&&!t.mv);
-  const Q=PHq?[ce&&ti>=0?['q-tour','Charger','tour '+(ti+1)]:null,o.pay?['q-pay','Paiement',o.pay.paye?'payé':'en attente']:null,o.pompe?['q-pompe','Bon de pompe',o.pompe.bon?'fait':'à faire']:null,
+  const Q=PHq&&!o.masq?[ce&&ti>=0?['q-tour','Charger','tour '+(ti+1)]:null,o.pay?['q-pay','Paiement',o.pay.paye?'payé':'en attente']:null,o.pompe?['q-pompe','Bon de pompe',o.pompe.bon?'fait':'à faire']:null,
     ['q-der','Accès',o.der?DER[o.der].replace('Dérogation ','dérog. '):'dérogation'],['q-info','+ Info',''],['q-map','Carte',''],['q-form','Formule',''],ce?['q-vol','Cubage',fmt(total(o))+(o.plus?'+':'')+' m³']:null].filter(Boolean):[];
   const qh=Q.length?`<div class="om-quick">${Q.map(([k,l,sub])=>`<button type="button" class="om-q" data-pa="${k}"><b>${l}</b>${sub?`<small>${esc(sub)}</small>`:''}</button>`).join('')}</div>`:'';
   const go=(a,extra)=>{const row=document.getElementById('row-'+id)||anchor;setTimeout(()=>{const x=byId(id);if(!x)return;if(a==='tour'){const k=x.tours.findIndex(t=>!t.s&&!t.mv);if(k>=0)platePick(x,k,row);return}if(a==='vol')return volPop(x,row);act(a,row,x,{})},60);return 'close'};
   openPop(anchor,`<div class="pop-h">${esc(cl(o.cl).n)} · ${esc(siteName(o))}</div>${qh}${o.maj?`<p class="muted" style="margin:0;font-size:12.5px">Dernière modification : ${esc(o.maj.by)}, ${esc(dayShort(o.maj.at.slice(0,10)))} à ${esc(hm(o.maj.at.slice(11)))}</p>`:''}<p class="muted" style="margin:0;font-size:12.5px">Saisie par ${esc(o.by||'?')}</p>
-    ${role()==='centraliste'?`<div class="pop-l">Statut</div><div class="pop-grid">${[['','Auto'],['attente','En attente'],['encours','En cours'],['terminee','Terminée'],['annulee','Annulée']].map(([k,l])=>`<button class="pop-c txt ${(o.st||'')===k?'on':''}" data-pa="st" data-v="${k}">${l}</button>`).join('')}</div>`:`<button class="pop-b" data-pa="askc">Demander une modification au centraliste…</button>`}
-    <button class="pop-b" data-pa="edit">Modifier la commande</button>
-    <button class="pop-b" data-pa="pedit">Modifier les infos${o.pills.length?` (${o.pills.length})`:''}</button>
+    ${role()==='centraliste'&&!o.masq?`<div class="pop-l">Statut</div><div class="pop-grid">${[['','Auto'],['attente','En attente'],['encours','En cours'],['terminee','Terminée'],['annulee','Annulée']].map(([k,l])=>{const off=k==='annulee'&&o.st!=='annulee'&&LOCK(o);return `<button class="pop-c txt ${(o.st||'')===k?'on':''}" data-pa="st" data-v="${k}" ${off?`aria-disabled="true" title="${LOCK_T}"`:''}>${l}</button>`}).join('')}</div>`:o.masq?'<p class="ps-note">Commande masquée'+(o.masq.by?' par '+esc(o.masq.by):'')+' · hors planning et totaux</p>':`<button class="pop-b" data-pa="askc">Demander une modification au centraliste…</button>`}
+    ${o.masq?'':`<button class="pop-b" data-pa="edit">Modifier la commande</button>
+    <button class="pop-b" data-pa="pedit">Modifier les infos${o.pills.length?` (${o.pills.length})`:''}</button>`}
     <button class="pop-b" data-pa="dup">Dupliquer…</button>
-    ${role()!=='labo'&&o.kind==='cmd'?'<button class="pop-b" data-pa="rep">Reporter au…</button>':''}
+    ${o.masq?'':`${role()!=='labo'&&o.kind==='cmd'?'<button class="pop-b" data-pa="rep">Reporter au…</button>':''}
     <button class="pop-b" data-pa="spec">${o.spec?'Retirer la mise en avant':'Mettre en avant (commande spéciale)'}</button>
-    <button class="pop-b" data-pa="ask">${role()==='centraliste'?'Demander au commercial et/ou au labo…':role()==='labo'?'Demander au commercial…':'Demander au labo…'}</button>
-    ${role()==='centraliste'?'<button class="pop-b danger" data-pa="del">Supprimer…</button>':''}`,
+    <button class="pop-b" data-pa="ask">${role()==='centraliste'?'Demander au commercial et/ou au labo…':role()==='labo'?'Demander au commercial…':'Demander au labo…'}</button>`}
+    ${o.masq?(peutMasquer(o)?`<button class="pop-b" data-pa="restaure">Restaurer la commande</button>`:'')+(peutSupprimer()?'<button class="pop-b danger" data-pa="del">Supprimer définitivement…</button>':'')
+      :peutMasquer(o)?(()=>{const why=LOCK(o)?LOCK_T:statut(o)!=='annulee'?'Annulez d\'abord la commande pour pouvoir la masquer':'';return `<button class="pop-b pb-masq" data-pa="masq" ${why?`aria-disabled="true" title="${why}"`:'title="La commande disparaît du planning, des totaux et des listes"'}>${ICO_MASQ}Masquer la commande</button>`})():''}`,
   {'q-tour':()=>go('tour'),'q-pay':()=>go('pay'),'q-pompe':()=>go('pompe'),'q-der':()=>go('der'),'q-info':()=>go('addpill'),'q-map':()=>go('map'),'q-form':()=>go('formule'),'q-vol':()=>go('vol'),
    edit(){setTimeout(()=>openOrderForm(byId(id)));return 'close'},pedit(){const a=popAnchor;setTimeout(()=>pillsPop(a,id));return 'close'},rep(){const a=popAnchor;setTimeout(()=>calPop(a,'Reporter vers quel jour ?',d=>{setTimeout(()=>reportPop(a,id,d));return 'close'}));return 'close'},
    dup(){const a=popAnchor;setTimeout(()=>calPop(a,'Dupliquer vers quel jour ?',d=>{setTimeout(()=>openOrderForm(byId(id),{dup:true,date:d}));return 'close'}));return 'close'},
-   spec(){const x=byId(id);x.spec=!x.spec},st(el){const v=el.dataset.v||null,x=byId(id);if(v==='annulee'&&x.st!=='annulee')return confirmPop(null,'Annuler cette commande ?',ordLbl(x),'Oui, annuler la commande',()=>{byId(id).st='annulee';toast('Commande annulée')},true);x.st=v},
+   spec(){const x=byId(id);x.spec=!x.spec},st(el){return setStatut(id,el.dataset.v||null,null)},masq(){masquer(id)},restaure(){restaurer(id)},
    ask(){const a=popAnchor;setTimeout(()=>demPop(a,id));return 'close'},askc(){const a=popAnchor;setTimeout(()=>demPop(a,id,'modif','centraliste'));return 'close'},
-   del(){popEl.innerHTML=`<div class="pop-h">Supprimer cette commande ?</div><p class="muted" style="margin:0">${esc(cl(o.cl).n)} · ${esc(siteName(o))} · ${esc(dayShort(o.date))}</p><button class="btn" data-pa="delok" style="color:var(--bad-ink)">Supprimer définitivement</button><button class="pop-b" data-pa="cancel">Annuler</button>`;return 'keep'},
-   delok(){S.orders=S.orders.filter(x=>x.id!==id);toast('Commande supprimée')},cancel(){}});
+   del(){if(!peutSupprimer()||!byId(id).masq)return 'close';popEl.innerHTML=`<div class="pop-h">Supprimer définitivement ?</div><p class="muted" style="margin:0">${esc(cl(o.cl).n)} · ${esc(siteName(o))} · ${esc(dayShort(o.date))}</p><p style="margin:6px 0 0">Impossible à annuler. Tapez <b class="mono">SUPPR</b> pour confirmer.</p><form data-pa="delok" class="del-f"><input id="del-c" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Tapez SUPPR"><button class="btn danger" id="del-b" disabled>Supprimer définitivement</button></form><button class="pop-b" data-pa="cancel">Annuler</button>`;
+     const i=popEl.querySelector('#del-c'),b=popEl.querySelector('#del-b');i.addEventListener('input',()=>{b.disabled=i.value.trim().toUpperCase()!=='SUPPR'});setTimeout(()=>i.focus(),30);return 'keep'},
+   delok(f){if((f.querySelector('#del-c').value||'').trim().toUpperCase()!=='SUPPR')return 'keep';const x=byId(id);if(!x||!x.masq||!peutSupprimer())return 'close';S.orders=S.orders.filter(y=>y.id!==id);jlog(x.date,`Commande supprimée définitivement : ${cl(x.cl).n} · ${siteName(x)}`);toast('Commande supprimée définitivement')},cancel(){return 'close'}});
 }
 /* Reporter : rien de chargé → toute la commande change de jour ; déjà des tours chargés → la suite devient une commande le jour choisi.
    Pompe : réservation à confirmer pour le nouveau jour, sinon elle repasse « à réserver » (alerte « Pompe à réserver »). */
@@ -1515,6 +1541,7 @@ function act(a,el,o,e){
   if(o&&LABO()&&!LABO_OK.includes(a)){if(e&&e.preventDefault)e.preventDefault();toast(LABO_MSG,5000);return}
   if(o&&TOUR_ACTS.includes(a)&&role()!=='centraliste'){toast('Tours et compléments : réservés au centraliste');return}
   if(o&&!['focus','pills-all','map','menu'].includes(a)&&closedStop(o.date))return;
+  if(o&&o.masq&&!['focus','pills-all','map','menu'].includes(a)){toast('Commande masquée : restaurez-la d\'abord (menu ⋯)');return}
   if(!o&&/^(semi|cim|s-)/.test(a||'')){const dd=el.closest&&el.closest('[data-day]');if(dd&&closedStop(dd.dataset.day))return}
   if(o&&a!=='focus'&&a!=='pills-all'&&lockStop(o.id))return;
   const i=+el.dataset.i;
@@ -1525,7 +1552,7 @@ function act(a,el,o,e){
     case 'mode':view.mode=el.dataset.v;view.tab='planning';return render(true);
     case 'tab':if(isPhone()&&chatOn())chatWin.hidden=true;if(el.dataset.v==='planning'&&role()==='centraliste'){TODAY=realToday();view.mode='jour';if(view.tab==='planning'||view.date!==TODAY){view.tab='planning';return go(TODAY)}}view.tab=el.dataset.v;return render(true);
     case 'goto':view.date=el.dataset.d;view.mode='jour';view.tab='planning';document.getElementById('qres').hidden=true;return render(true);
-    case 'focus':{e.preventDefault();document.getElementById('qres').hidden=true;const x=byId(el.dataset.oid);if(!x)return;view.tab='planning';view.mode='jour';view.date=x.date;view.focus=x.id;return render(true)}
+    case 'focus':{e.preventDefault();document.getElementById('qres').hidden=true;const x=byId(el.dataset.oid);if(!x)return;if(x.masq){prefs.voirMasq=true;prefs.vue='detail';savePrefs();toast('Commande masquée : en bas de la vue Détaillé')}view.tab='planning';view.mode='jour';view.date=x.date;view.focus=x.id;return render(true)}
     case 'new':return openOrderForm(null);
     case 'pickdate':return calPop(el,'Aller au planning du…',d=>{view.tab='planning';view.mode='jour';go(d);return 'close'},view.date.slice(0,7));
     case 'vue':prefs.vue=el.dataset.v;savePrefs();lastAnim='';return render(true);
@@ -1587,7 +1614,7 @@ function act(a,el,o,e){
         {ok(){const x=byId(id);delete x.modv;jlog(x.date,`Modification validée : ${siteName(x)}`);toast('Modification validée')},edit(){setTimeout(()=>openOrderForm(byId(id)));return 'close'},no(){return 'close'}})}
     case 'presa':{if(!peutValider()){toast('Le centraliste valide la réservation');return}const id=o.id;return openPop(el,`<div class="pop-h">Réservation pompe · ${esc(pompeLabel(o.pompe))}</div><p class="muted" style="margin:0">${esc(cl(o.cl).n)} · ${esc(siteName(o))} · ${esc(dayShort(o.date))}</p><div class="pop-cf"><button class="btn primary" data-pa="ok">Oui, pompe réservée</button><button class="btn" data-pa="no">Annuler</button></div>`,{no(){return 'close'},ok(){byId(id).pompe.resa='ok';toast('Pompe réservée')}})}
     case 'resa':{if(!peutValider()){toast('Le centraliste valide la réservation');return}const id=o.id;return openPop(el,`<div class="pop-h">Réservation ${esc(o.cam)}</div><p class="muted" style="margin:0">${esc(cl(o.cl).n)} · ${esc(siteName(o))} · ${esc(dayShort(o.date))}</p><div class="pop-cf"><button class="btn primary" data-pa="ok">Oui, c'est réservé</button><button class="btn" data-pa="no">Annuler</button></div>`,{no(){return 'close'},ok(){byId(id).resa='ok';toast('Réservation validée')}})}
-    case 'statut':{const id=o.id;return listPop(el,'Statut',['Automatique','En attente','En cours','Terminée','Annulée'],v=>{const m={'Automatique':null,'En attente':'attente','En cours':'encours','Terminée':'terminee','Annulée':'annulee'};const x=byId(id);if(m[v]==='annulee'&&x.st!=='annulee')return confirmPop(null,'Annuler cette commande ?',ordLbl(x),'Oui, annuler la commande',()=>{const y=byId(id);y.st='annulee';y.plus=false;toast('Commande annulée')},true);x.st=m[v];if(m[v]==='terminee'&&x.plus){x.plus=false;toast('Commande terminée : complément prévu retiré')}})}
+    case 'statut':{const id=o.id;return listPop(el,'Statut',['Automatique','En attente','En cours','Terminée','Annulée'],v=>{const m={'Automatique':null,'En attente':'attente','En cours':'encours','Terminée':'terminee','Annulée':'annulee'};return setStatut(id,m[v],null)})}
     case 'ap-ok':{if(!peutValider()){toast('Seul le centraliste valide');return}const id=o.id;setEditing(id);return confirmPop(el,'Valider cette commande ?',ordLbl(o)+' · '+o.h+' · '+fmt(total(o))+' m³','Oui, valider au planning',()=>{const x=byId(id);x.kind='cmd';if(view.apPeek===id)view.apPeek=null;view.focus=id;toast('Commande validée et placée le '+dayShort(x.date))})}
     case 'ap-show':{view.tab='planning';view.mode='jour';view.date=o.date;view.apPeek=o.id;render(true);window.scrollTo({top:0});return}
     case 'peek-x':view.apPeek=null;return render(true);
@@ -1849,7 +1876,8 @@ function settingsPop(anchor){
   openPop(anchor,`<div class="pop-h">Réglages</div>
    <section class="ps ps-who"><div class="pop-l">Vous êtes${isAdmin()?' <span class="ps-adm">Admin</span>':''}</div>
      <p class="ps-me ps-line"><span><b>${esc(u.nom||'?')}</b> · ${esc(ROLES[u.role]||'')}</span><span class="ps-mail">${esc(ME?ME.email:'')}</span></p>
-     <div class="pop-row"><button class="pop-b" data-pa="who">Page de connexion</button><button class="pop-b" data-pa="logout">Se déconnecter</button></div></section>
+     <div class="pop-row"><button class="pop-b" data-pa="who">Page de connexion</button><button class="pop-b" data-pa="logout">Se déconnecter</button></div>
+     ${LABO()?'':`<button type="button" class="pop-b ps-tg" data-pa="voirmasq" role="switch" aria-checked="${!!prefs.voirMasq}" title="Sur ce poste uniquement · les commandes masquées apparaissent grisées en bas de la vue Détaillé et dans la recherche">Afficher les commandes masquées<span class="tg" aria-hidden="true"></span></button>`}</section>
    ${isAdmin()?`<section class="ps"><div class="pop-l">Sauvegarde</div><button class="pop-b" data-pa="verifsauv">Vérifier une sauvegarde (sans rien changer)…</button><button class="pop-b" data-pa="importer">Restaurer une sauvegarde…</button></section>`:''}
    ${ce?`<section class="ps"><div class="pop-l">Journée du ${esc(dayShort(d).toLowerCase())}</div>
      <button class="pop-b" data-pa="print">Imprimer / PDF (A3 · A4)…</button></section>
@@ -1866,7 +1894,7 @@ function settingsPop(anchor){
   {install(){const a=popAnchor;setTimeout(()=>installApp(a));return 'close'},notifs(){const a=popAnchor;setTimeout(()=>notifPop(a));return 'close'},journal(){setTimeout(()=>act('journal',document.querySelector('.top .me')||document.body,null,{}));return 'close'},aide(){prefs.aideOn=true;savePrefs();view.tab='aide';setTimeout(()=>render(true));return 'close'},aidepick(){setTimeout(()=>aidePickSet(true),50);return 'close'},
    'lay-reset'(){const k=meKey();const had=prefs.layouts&&prefs.layouts[k];if(had){delete prefs.layouts[k];savePrefs()}applyLayout();toast(had?'Disposition réinitialisée : '+(S.config&&S.config.layout?'celle de la centrale':'celle par défaut'):'Déjà sur la disposition de la centrale');return 'close'},
    'lay-set'(){const L=layoutGet();S.config.layout={order:L.order.slice(),pos:L.pos,w:Object.assign({},L.w)};const k=meKey();if(prefs.layouts&&prefs.layouts[k]){delete prefs.layouts[k];savePrefs()}toast('Disposition de la centrale enregistrée pour tous les centralistes')},
-   moisclot(){setTimeout(()=>clotureMois(view.date));return 'close'},archive(){setTimeout(consulterArchive);return 'close'},print(){const a=popAnchor;setTimeout(()=>act('export',a,null,{}));return 'close'},force(){forceSync().then(()=>{const b=popEl.querySelector('.sync-box');if(b)b.innerHTML=syncDetail()});return 'keep'},cfg(){setTimeout(openConfig);return 'close'},cfgro(){setTimeout(()=>openConfig(null,{ro:true}));return 'close'},theme(el){prefs.theme=el.dataset.v;savePrefs();applyTheme()},who(){prefs.gate='';savePrefs();setTimeout(showGate);return 'close'},logout(){setTimeout(supaLogout);return 'close'},importer(){setTimeout(importerSauvegarde);return 'close'},verifsauv(){setTimeout(verifierSauvegarde);return 'close'}});
+   moisclot(){setTimeout(()=>clotureMois(view.date));return 'close'},archive(){setTimeout(consulterArchive);return 'close'},print(){const a=popAnchor;setTimeout(()=>act('export',a,null,{}));return 'close'},force(){forceSync().then(()=>{const b=popEl.querySelector('.sync-box');if(b)b.innerHTML=syncDetail()});return 'keep'},cfg(){setTimeout(openConfig);return 'close'},cfgro(){setTimeout(()=>openConfig(null,{ro:true}));return 'close'},theme(el){prefs.theme=el.dataset.v;savePrefs();applyTheme()},who(){prefs.gate='';savePrefs();setTimeout(showGate);return 'close'},logout(){setTimeout(supaLogout);return 'close'},voirmasq(el){prefs.voirMasq=!prefs.voirMasq;savePrefs();el.setAttribute('aria-checked',!!prefs.voirMasq);renderPending=true;return 'keep'},importer(){setTimeout(importerSauvegarde);return 'close'},verifsauv(){setTimeout(verifierSauvegarde);return 'close'}});
 }
 function openConfig(focus,opt){const ro=!!(opt&&opt.ro)||RO();
   if(!S.config||!S.config.camions)S.config=CONFIG0();
@@ -1892,7 +1920,8 @@ function openConfig(focus,opt){const ro=!!(opt&&opt.ro)||RO();
         <label class="fl">Chantier plus proposé après<select data-cfgexp="chExp">${[1,2,3,4,6,9,12].map(m=>`<option value="${m}" ${SUG_CH_MOIS()===m?'selected':''}>${m} mois sans commande</option>`).join('')}</select></label>
         <label class="fl">Client plus proposé après<select data-cfgexp="clExp">${[3,6,9,12].map(m=>`<option value="${m}" ${SUG_CL_MOIS()===m?'selected':''}>${m} mois sans commande</option>`).join('')}</select></label>
         <label class="fl">Ménage automatique après<select data-cfgexp="purge">${[3,6,9,12].map(m=>`<option value="${m}" ${MENAGE_MOIS()===m?'selected':''}>${m} mois sans commande</option>`).join('')}</select></label>
-        <p class="muted" style="font-size:12.5px;margin:0;grid-column:1/-1">Le ménage retire des listes les chantiers et clients sans commande depuis ce délai (une fois par jour). Les anciennes commandes gardent leurs noms, et les sauvegardes quotidiennes gardent tout.</p></div></div>
+        <label class="fl">Commandes masquées supprimées après<select data-cfgexp="masqJ">${[30,60,90].map(j=>`<option value="${j}" ${MASQ_J()===j?'selected':''}>${j} jours</option>`).join('')}</select></label>
+        <p class="muted" style="font-size:12.5px;margin:0;grid-column:1/-1">Le ménage retire des listes les chantiers et clients sans commande depuis ce délai (une fois par jour). Les anciennes commandes gardent leurs noms, et les sauvegardes quotidiennes gardent tout. Les commandes masquées sont supprimées définitivement après le délai choisi.</p></div></div>
       <div class="q" id="cfg-ford"><div class="ql">Ordre<small>Fiche commande</small></div><div><div class="ford">${FORM_ORD().map((k,i,a)=>`<div class="ford-r"><b>${i+1}</b><span>${k}</span><button type="button" class="x" data-cfg="ford" data-i="${i}" data-d="-1" ${i?'':'disabled'} aria-label="Monter ${k}">↑</button><button type="button" class="x" data-cfg="ford" data-i="${i}" data-d="1" ${i<a.length-1?'':'disabled'} aria-label="Descendre ${k}">↓</button></div>`).join('')}</div>${Array.isArray(c.formOrd)?'<p class="muted" style="font-size:12.5px;margin:6px 0 0"><button type="button" class="lnk" data-cfg="ford0">Revenir à l\'ordre d\'origine</button></p>':''}</div></div>
       <h3 class="adm-g" id="adm-infos"><span>Infos préfabriquées</span><small>Proposées dans « Infos sur la ligne » à la saisie d'une commande</small></h3>
       <div class="q" id="cfg-infos"><div class="ql">Infos<small>Un clic à la saisie</small></div><div>${list('infos',PCOM(),x=>esc(x))}
@@ -2207,7 +2236,7 @@ function gateDay(){gateOnline();
   const box=document.getElementById('g2-day');if(!box)return;
   const d=D(TODAY);const jour=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'][d.getUTCDay()];
   let t={m3:0,n:0,c:0},ap=0,first=null,ok=false;
-  try{if(S&&S.orders){t=totals(TODAY);ap=S.orders.filter(o=>o.kind==='aplacer').length;first=ordersOn(TODAY).filter(o=>statut(o)!=='annulee')[0]||null;ok=true}}catch(e){}
+  try{if(S&&S.orders){t=totals(TODAY);ap=S.orders.filter(o=>o.kind==='aplacer'&&!o.masq).length;first=ordersOn(TODAY).filter(o=>statut(o)!=='annulee')[0]||null;ok=true}}catch(e){}
   const ps=(typeof peers!=='undefined'?peers:[]).filter(p=>p.kind==='viewer'&&p.presence&&p.presence.nom&&!p.isMe);
   const names=[...new Set(ps.map(p=>p.presence.nom))];
   const v=x=>ok?esc(String(x)):'–';
@@ -2506,7 +2535,7 @@ let DL=null;
 function exportDays(kind,from,to){
   if(kind==='jour')return [view.date];
   if(kind==='semaine'){const m=mondayOf(view.date);return [0,1,2,3,4,5,6].map(i=>addDays(m,i)).filter((d,i)=>i<5||hasOrders(d))}
-  if(kind==='avenir'){const ds=[...new Set(S.orders.filter(o=>o.kind!=='aplacer'&&o.date>=TODAY).map(o=>o.date))];if(!ds.includes(TODAY)&&!isWE(TODAY))ds.push(TODAY);return ds.sort()}
+  if(kind==='avenir'){const ds=[...new Set(S.orders.filter(o=>o.kind!=='aplacer'&&!o.masq&&o.date>=TODAY).map(o=>o.date))];if(!ds.includes(TODAY)&&!isWE(TODAY))ds.push(TODAY);return ds.sort()}
   const out=[];let d=from;for(let i=0;i<62&&d<=to;i++){if(!isWE(d)||hasOrders(d))out.push(d);d=addDays(d,1)}return out;
 }
 function printHTML(days,fmtP){
@@ -2925,7 +2954,7 @@ async function clotureMois(ref){
   const nomM=MOISL[+m.slice(5,7)-1]+' '+m.slice(0,4);
   try{if(DB&&DB.extend)await DB.extend(first)}catch(e){}
   const days=exportDays('plage',first,last).filter(d=>hasOrders(d));
-  const orders=S.orders.filter(o=>o.kind!=='aplacer'&&String(o.date||'').slice(0,7)===m).map(clone);
+  const orders=S.orders.filter(o=>o.kind!=='aplacer'&&!o.masq&&String(o.date||'').slice(0,7)===m).map(clone);
   const dys={};Object.keys(S.days||{}).filter(k=>k.slice(0,7)===m).forEach(k=>dys[k]=clone(S.days[k]));
   const used=new Set(orders.map(o=>o.cl)),usedCh=new Set(orders.map(o=>o.ch));
   const donnees={orders,days:dys,clients:S.clients.filter(c=>used.has(c.id)).map(clone),chantiers:S.chantiers.filter(c=>usedCh.has(c.id)).map(clone),formules:clone(S.formules||[]),config:clone(S.config||{})};
@@ -3209,8 +3238,8 @@ function boot(){
   const q=document.getElementById('q'),qres=document.getElementById('qres');
   q.addEventListener('input',()=>{const s=q.value.trim().toLowerCase();if(s.length<2){qres.hidden=true;return}
     const dd=parseDate(s);const dateBtn=dd?`<button data-act="goto" data-d="${dd}"><span class="mono" style="font-size:12.5px">${esc(dayShort(dd))}</span><span><b>Ouvrir le planning du ${esc(dayLong(dd))}</b> · ${fmt(totals(dd).m3)} m³</span></button>`:'';
-    const res=S.orders.filter(o=>{const c=cl(o.cl),ch=chan(o.ch);return (c.n+' '+(ch?ch.nom+' '+ch.adr:'')).toLowerCase().includes(s)}).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
-    qres.innerHTML=dateBtn+(res.length?res.map(o=>`<button data-act="focus" data-oid="${o.id}"><span class="mono" style="font-size:12.5px">${esc(dayShort(o.date))}</span><span><b>${esc(cl(o.cl).n)}</b> · ${esc(siteName(o))} · ${fmt(total(o))} m³${o.kind==='aplacer'?' · à placer':''}</span></button>`).join(''):(dateBtn?'':'<p class="empty">Aucun résultat</p>'));qres.hidden=false});
+    const res=S.orders.filter(o=>{if(o.masq&&(!prefs.voirMasq||LABO()))return false;const c=cl(o.cl),ch=chan(o.ch);return (c.n+' '+(ch?ch.nom+' '+ch.adr:'')).toLowerCase().includes(s)}).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
+    qres.innerHTML=dateBtn+(res.length?res.map(o=>`<button data-act="focus" data-oid="${o.id}"><span class="mono" style="font-size:12.5px">${esc(dayShort(o.date))}</span><span><b>${esc(cl(o.cl).n)}</b> · ${esc(siteName(o))} · ${fmt(total(o))} m³${o.kind==='aplacer'?' · à placer':''}${o.masq?' <span class="q-masq">Masquée</span>':''}</span></button>`).join(''):(dateBtn?'':'<p class="empty">Aucun résultat</p>'));qres.hidden=false});
   q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';qres.hidden=true;q.blur()}});
   // clavier
   document.addEventListener('keydown',e=>{

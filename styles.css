@@ -1892,8 +1892,9 @@ body.aide-pick .aide-hl{outline:2px dashed var(--orange)!important;outline-offse
 /* Lignes de commande sur écran moyen : rien ne se perd. Les étiquettes se resserrent (…), la bulle d'aide montre tout. */
 @media (min-width:761px){
   .row>.r-cam,.row>.r-pom{display:flex;flex-wrap:nowrap;gap:2px;align-items:center;white-space:nowrap;overflow:hidden;min-width:0}
-  .row>.r-cam>*,.row>.r-pom>*{flex:none;white-space:nowrap}   /* étiquettes entières ; ce qui ne tient pas passe dans « +N » */
-  .row>.r-cam>.mo:first-child,.row>.r-pom>.mo:first-child{flex:0 1 auto;min-width:2.5em;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .row>.r-cam>*,.row>.r-pom>*{flex:none;white-space:nowrap;margin-inline:0}   /* étiquettes entières ; ce qui ne tient pas passe dans « +N » */
+  .row>.r-cam>.mo:first-child,.row>.r-pom>.mo:first-child{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .row>.cf-tight>.mo:first-child{flex:0 1 auto;min-width:2.5em}   /* même seul avec « +N », le nom ne tient pas : il se resserre */
   .cols>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 .lh>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2106,7 +2107,7 @@ span.r-site{cursor:default}
 #off-band b{font:700 13px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border:1px solid rgba(255,255,255,.7)}
 #off-band em{font-style:normal;font-weight:700;margin-left:auto;background:rgba(255,255,255,.18);padding:2px 8px}
 @media print{#off-band{display:none}}
-.exp-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}
+.exp-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 12px}
 @media (max-width:760px){.exp-g{grid-template-columns:1fr}}
 
 /* panneaux, petites fenêtres, chat et feuilles : le défilement ne passe pas à la page derrière (Modern Web Guidance) */
@@ -2137,3 +2138,17 @@ dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}
 .pk-m{width:auto!important;padding:0 12px!important;font-size:13px!important;letter-spacing:.04em!important}
 .r-vol[data-act=vol]{cursor:pointer}
 .row .r-cam>[hidden],.row .r-pom>[hidden]{display:none!important}
+/* Masquer / restaurer / supprimer */
+.pop [aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.pop-b.pb-masq{display:flex;align-items:center;gap:8px}
+.ico-m{flex:none}
+.del-f{display:flex;gap:6px;margin-top:6px}.del-f input{flex:1;min-width:0;font:600 14px var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.row.masq{background:repeating-linear-gradient(-45deg,transparent 0 8px,color-mix(in srgb,var(--ink) 4%,transparent) 8px 9px)}
+.row.masq>*:not(.r-menu):not(.editby){opacity:.4;filter:grayscale(1)}
+.half-l.masq{color:var(--muted);border-top:1px dashed var(--line);margin-top:18px}
+.q-masq{display:inline-block;padding:0 5px;border:1px solid var(--muted);color:var(--muted);font:700 10.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;vertical-align:1px}
+.pop-b.ps-tg{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.ps-tg .tg{flex:none;width:34px;height:20px;border-radius:10px;background:var(--line);position:relative;transition:background .15s}
+.ps-tg .tg::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.ps-tg[aria-checked="true"] .tg{background:#1E9E4A}
+.ps-tg[aria-checked="true"] .tg::after{transform:translateX(14px)}
