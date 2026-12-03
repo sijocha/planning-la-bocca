@@ -31,6 +31,19 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - **Commande chargée** (un tour chargé, En cours ou Terminée) : elle ne peut plus être annulée, masquée ni supprimée ; les boutons sont grisés et expliquent pourquoi.
 - **Terminée à la main** avec des tours non chargés : confirmation « 2 tours non chargés seront retirés · 15 m³ livrés sur 30 », puis ces tours sont retirés.
 
+### Vues du jour : SIMPLE · EN COURS · DÉTAILLÉ
+- **En cours** (« En cours et à venir ») remplace Normal : même mise en page que Détaillé, sans les commandes terminées, annulées ni masquées. Les commandes avec un complément [+] restent.
+- Une commande qui vient de se terminer reste **10 minutes, grisée**, avant de disparaître.
+- Les totaux comptent toujours la journée entière ; en bas s'ajoute **« reste : X m³ · N tours »**.
+- Un **jour passé** affiche « Journée terminée » avec un bouton **Voir en Détaillé**.
+- **Détaillé** montre tout ; c'est la seule vue avec la section des commandes masquées.
+- Ceux qui étaient en vue Normal passent en En cours. Simple, la vue semaine et l'impression ne changent pas. Sur téléphone, rien ne change.
+
+### Corrections
+- Retour de veille sur téléphone : la liste « qui est connecté » se relançait parfois en erreur ; l'ancienne connexion est maintenant fermée avant d'en ouvrir une nouvelle.
+- Administration › Erreurs : plus de fausses « Lenteur » quand l'ordinateur était en veille ou l'onglet caché, et retrait d'une mesure expérimentale qui gonflait les durées d'affichage.
+- Cases Camion et Pompe : l'étiquette tient de nouveau à côté du nom du camion sur un écran de 1440 px.
+
 ## 2 décembre 2026
 
 ### Fiche commande

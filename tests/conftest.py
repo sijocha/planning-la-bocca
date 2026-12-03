@@ -17,7 +17,7 @@ def page_html():
 
 SETUP = """(role)=>{ %s
  S=buildDemo();MODE='local';ready.o=ready.d=ready.r=true;ME={email:'t@x',nom:'JO',role:role,actif:true};
- prefs.user={nom:'JO',role:role==='admin'?'centraliste':role};prefs.gate=TODAY;prefs.email='t@x';savePrefs&&savePrefs();
+ prefs.user={nom:'JO',role:role==='admin'?'centraliste':role};prefs.gate=TODAY;prefs.vue=prefs.vue==='simple'?'simple':'detail';prefs.email='t@x';savePrefs&&savePrefs();
  const g=document.getElementById('gate');if(g)g.hidden=true;render(true);return 'ok'}""" % DEMO
 
 

@@ -2152,3 +2152,7 @@ dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}
 .ps-tg .tg::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
 .ps-tg[aria-checked="true"] .tg{background:#1E9E4A}
 .ps-tg[aria-checked="true"] .tg::after{transform:translateX(14px)}
+/* Vue En cours : commande terminée depuis moins de 10 min, grisée avant de disparaître */
+.row.fin-r>*:not(.r-menu):not(.editby){opacity:.45}
+.row.fin-r{background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.ft-reste b{color:var(--orange)}

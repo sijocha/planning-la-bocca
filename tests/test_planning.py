@@ -910,6 +910,7 @@ def test_case_camion_abreviations_et_plus_n(ouvrir):
     pg2 = ouvrir(w=1440, h=900); jour(pg2)
     assert "À RES" in pg2.inner_text("#main")
     # survol : détail complet + « Modifier la commande » qui ouvre la commande
+    pg2.evaluate("()=>document.querySelector('.row .r-cam:has(.resa)').scrollIntoView({block:'center'})"); pg2.wait_for_timeout(400)
     pg2.hover(".row .r-cam:has(.resa)"); pg2.wait_for_timeout(700)
     t = pg2.evaluate("()=>[...document.querySelectorAll('.plist')].filter(x=>!x.hidden).map(x=>x.innerText).join(' ')")
     assert "Réservation" in t and "MODIFIER LA COMMANDE" in t.upper(), t
@@ -1008,3 +1009,44 @@ def test_masquer_droits_et_purge(ouvrir):
     pc.click("#pop [data-pa=voirmasq]"); pc.wait_for_timeout(100)
     assert pc.evaluate("()=>[!!prefs.voirMasq,document.querySelector('#pop [data-pa=voirmasq]').getAttribute('aria-checked')]") == [True, "true"]
     assert not pg.errs and not pl.errs and not pc.errs
+
+
+# ---------- Vues SIMPLE | EN COURS | DÉTAILLÉ ----------
+def test_vue_en_cours(ouvrir):
+    pg = ouvrir()
+    assert pg.evaluate("()=>{localStorage.clear();return VUES.map(v=>v[0]).join()}") == "simple,encours,detail"
+    # aujourd'hui : on recopie la journée de démo sur TODAY
+    pg.evaluate(f"""()=>{{S.orders.forEach(o=>{{if(o.date==='{JOUR}')o.date=TODAY}});view.date=TODAY;view.tab='planning';view.mode='jour';prefs.vue='encours';render(true)}}""")
+    b = pg.locator(".foot [data-v=encours]"); assert b.inner_text().upper() == "EN COURS" and b.get_attribute("title") == "En cours et à venir"
+    tot = pg.evaluate("()=>totals(TODAY)")
+    ids = pg.evaluate("()=>ordersOn(TODAY).filter(o=>statut(o)!=='annulee').map(o=>o.id)")
+    a, t = ids[0], ids[1]
+    # une terminée depuis longtemps disparaît, une terminée il y a 2 min reste grisée
+    pg.evaluate(f"""()=>{{const x=byId('{a}');x.st='terminee';x.fin=new Date(Date.now()-3600e3).toISOString();
+        const y=byId('{t}');y.st='terminee';y.fin=new Date(Date.now()-120e3).toISOString();render(true)}}""")
+    assert pg.locator(f"#row-{a}").count() == 0
+    assert "fin-r" in pg.get_attribute(f"#row-{t}", "class")
+    # totaux : toujours la journée entière, plus « reste »
+    f = pg.inner_text(".foot").replace("\n", " ").lower()
+    assert "reste" in f
+    assert pg.evaluate("()=>totals(TODAY).m3") == tot["m3"]
+    # une annulée n'apparaît pas ; en Détaillé tout revient
+    pg.evaluate("()=>{prefs.vue='detail';render(true)}")
+    assert pg.locator(f"#row-{a}").count() == 1 and "reste" not in pg.inner_text(".foot").lower()
+    # heure de fin posée au moment où la commande se termine
+    r = pg.evaluate(f"""()=>{{const o=byId('{ids[2]}');delete o.st;delete o.fin;synced['orders/'+o.id]=stable(o);
+        o.tours.forEach(x=>{{x.s=1;x.p=x.p||'AA'}});o.plus=false;commit();return [statut(o),!!o.fin]}}""")
+    assert r == ["terminee", True]
+    # jour passé : « Journée terminée » et bouton vers Détaillé
+    pg.evaluate("()=>{S.orders.forEach(o=>{if(o.date===TODAY)o.date='2026-11-04'});view.date='2026-11-04';prefs.vue='encours';render(true)}")
+    assert "JOURNÉE TERMINÉE" in pg.inner_text("#main").upper()
+    pg.click("#main [data-act=vue][data-v=detail]"); pg.wait_for_timeout(200)
+    assert pg.evaluate("()=>prefs.vue") == "detail" and pg.locator("#main .row").count() > 3
+    assert not pg.errs
+
+
+def test_ancienne_vue_normal_devient_en_cours(ouvrir):
+    pg = ouvrir()
+    pg.evaluate("()=>{const p=JSON.parse(localStorage.getItem(LS_PREF)||'{}');p.vue='normal';localStorage.setItem(LS_PREF,JSON.stringify(p));location.reload()}")
+    pg.wait_for_timeout(800)
+    assert pg.evaluate("()=>prefs.vue") == "encours"
