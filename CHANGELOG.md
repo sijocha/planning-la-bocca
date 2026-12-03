@@ -39,6 +39,13 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - **Détaillé** montre tout ; c'est la seule vue avec la section des commandes masquées.
 - Ceux qui étaient en vue Normal passent en En cours. Simple, la vue semaine et l'impression ne changent pas. Sur téléphone, rien ne change.
 
+### Vue Simple
+- Le bouton **⋯** reprend la même petite largeur que dans les autres vues ; la place libérée va au chantier, à la formule et surtout à « Tours · pompe · infos ».
+- Le paiement s'affiche en entier : **€ ATTENTE** (avec le montant s'il est saisi) ou **PAYÉ**. Les dérogations et accès (**DRG**, **ACC**) s'affichent aussi.
+
+### Paiement comptant dès la saisie
+- Client **Comptant** dans la fiche commande : une partie **Prix et paiement** apparaît (montant, mode, 4 chiffres CB, + Autre paiement), pour le commercial comme pour le centraliste. Montant en **Attente** = prix à encaisser ; Carte, CB ou Virement = paiement reçu.
+
 ### Corrections
 - Retour de veille sur téléphone : la liste « qui est connecté » se relançait parfois en erreur ; l'ancienne connexion est maintenant fermée avant d'en ouvrir une nouvelle.
 - Administration › Erreurs : plus de fausses « Lenteur » quand l'ordinateur était en veille ou l'onglet caché, et retrait d'une mesure expérimentale qui gonflait les durées d'affichage.

@@ -1050,3 +1050,36 @@ def test_ancienne_vue_normal_devient_en_cours(ouvrir):
     pg.evaluate("()=>{const p=JSON.parse(localStorage.getItem(LS_PREF)||'{}');p.vue='normal';localStorage.setItem(LS_PREF,JSON.stringify(p));location.reload()}")
     pg.wait_for_timeout(800)
     assert pg.evaluate("()=>prefs.vue") == "encours"
+
+
+# ---------- Comptant : prix et paiement dès la saisie ----------
+def test_comptant_prix_et_paiement_dans_la_fiche(ouvrir):
+    pg = ouvrir("commercial"); jour(pg)
+    pg.evaluate("()=>openOrderForm(null)"); pg.wait_for_timeout(300)
+    assert pg.evaluate("()=>document.getElementById('f-pay').hidden") is True
+    pg.fill("#f-cl", "DUPONT Jean"); pg.fill("#f-chn", "Garage"); pg.fill("#fx-q", "25 d20 s4 c1"); pg.fill("#f-m3", "3")
+    pg.select_option("#f-ct", "comptant"); pg.wait_for_timeout(100)
+    assert pg.evaluate("()=>document.getElementById('f-pay').hidden") is False
+    pg.fill("#f-pay .pay-m", "540")      # prix, mode « Attente » par défaut
+    pg.evaluate("()=>document.getElementById('oform').requestSubmit()"); pg.wait_for_timeout(400)
+    o = pg.evaluate("()=>{const o=S.orders[S.orders.length-1];return [o.kind,o.pay.paye,payTxt(o.pay)]}")
+    assert o[1] is False and o[2].startswith("540 €") and "Attente" in o[2], o
+    # le centraliste rouvre : paiement reçu par CB
+    pc = ouvrir(); jour(pc)
+    pc.evaluate("()=>{const c={id:'cx',n:'DUPONT Jean',t:'comptant'};S.clients.push(c);const o=S.orders.find(o=>o.kind==='cmd');o.cl='cx';o.pay={paye:false,lignes:[{m:540,mode:'attente',code:''}]};openOrderForm(o)}")
+    pc.wait_for_timeout(300)
+    assert pc.input_value("#f-pay .pay-m") == "540"
+    pc.select_option("#f-pay .pay-mode", "cb"); pc.fill("#f-pay .pay-code", "4321")
+    pc.evaluate("()=>document.getElementById('oform').requestSubmit()"); pc.wait_for_timeout(400)
+    assert pc.evaluate("()=>{const o=S.orders.find(o=>o.cl==='cx');return [o.pay.paye,payTxt(o.pay)]}") == [True, "540 € CB ·4321"]
+    # vue Simple : l'étiquette complète
+    pc.evaluate("()=>{prefs.vue='simple';const o=S.orders.find(o=>o.cl==='cx');o.pay.paye=false;view.date=o.date;render(true)}")
+    assert "€ ATTENTE" in pc.inner_text("#main").upper()
+    assert not pg.errs and not pc.errs
+
+
+def test_vue_simple_menu_etroit(ouvrir):
+    pg = ouvrir(w=1920, h=900); pg.evaluate("()=>{prefs.vue='simple'}"); jour(pg)
+    w = pg.evaluate("()=>[...document.querySelectorAll('#main .row .r-menu')].map(x=>Math.round(x.getBoundingClientRect().width))")
+    assert w and max(w) <= 34, w
+    assert pg.evaluate("()=>{const r=document.querySelector('#main .row');return Math.round(r.lastElementChild.getBoundingClientRect().right)>=Math.round(r.getBoundingClientRect().right)-2}")

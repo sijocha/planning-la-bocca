@@ -2156,3 +2156,11 @@ dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}
 .row.fin-r>*:not(.r-menu):not(.editby){opacity:.45}
 .row.fin-r{background:color-mix(in srgb,var(--ink) 3%,transparent)}
 .ft-reste b{color:var(--orange)}
+/* Vue Simple : 7 colonnes (le ⋯ garde 32 px comme dans les autres vues ; la place va à chantier, formule, tours · pompe · infos) */
+#main.cols.compact{--c:58px minmax(110px,1fr) 82px minmax(120px,1.1fr) minmax(170px,1.1fr) minmax(280px,2.2fr) 32px !important}
+#main.compact .row>.r-cl{gap:6px}
+#main.compact .row>.r-cl .tag.pay{flex:none;white-space:nowrap}
+/* Fiche commande : prix et paiement d'un client comptant */
+.f-pay{display:grid;gap:6px}.f-pay[hidden]{display:none}
+.f-pay .pay-ls{display:grid;gap:6px}
+.f-pay .pay-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
