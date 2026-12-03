@@ -11,6 +11,17 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 ### Liants
 - Filler et Laitier repassent en **Additions minérales** (le type ADDITION MINERALE avait été supprimé de la liste ; il est rétabli).
 
+### Commande à valider
+- Le bouton « ⋯ » du bandeau devient **« Modifier la commande ⋯ »** et son menu s'ouvre de nouveau.
+- **Valider au planning** : la confirmation s'affiche de nouveau (elle s'ouvrait hors de l'écran).
+
+### Fiche commande
+- **Paiement** : la case montre le vrai type du client (**Comptant** ou **En compte**) et se règle directement ; le changement s'applique à la fiche du client.
+
+### Planning
+- **Clic sur les m³** d'une ligne : changement du cubage demandé sans ouvrir la commande, avec une confirmation « 30 m³ → 36 m³ ».
+- **Cases Camion et Pompe** : étiquettes abrégées (**RES**, **À RES**, **DRG**, **DRG ?**, **ACC**). Quand tout ne tient pas, un compteur orange **+N** remplace les étiquettes cachées ; le survol montre tout le détail et un bouton **Modifier la commande**.
+
 ## 2 décembre 2026
 
 ### Fiche commande

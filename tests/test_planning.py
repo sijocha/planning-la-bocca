@@ -311,6 +311,8 @@ def test_clic_droit_cubage(ouvrir):
     pg.evaluate("()=>{view.date='2026-11-04';const o=byId('o19');o.tours.forEach(t=>{t.s=0;delete t.p});o.tours[0].s=1;o.tours[0].p='AA';o.plus=false;render(true)}")
     pg.click("#row-o19 .r-vol", button="right"); pg.wait_for_timeout(300)
     pg.fill("#pf0", "22,5"); pg.check("#pf1"); pg.evaluate("()=>popEl.querySelector('form').requestSubmit()"); pg.wait_for_timeout(300)
+    assert "30 m³ → 22,5+ m³" in pg.inner_text("#pop")          # double validation
+    pg.click("#pop >> text=Oui, changer le cubage"); pg.wait_for_timeout(300)
     r = pg.evaluate("()=>{const o=byId('o19');return [total(o),o.plus,o.tours[0].s,o.tours[0].p,document.querySelector('#row-o19 .r-vol').textContent.replace(/\\s/g,'')]}")
     assert r[0] == 22.5 and r[1] is True and r[2] == 1 and r[3] == "AA" and r[4].endswith("/22,5+")
     # plus petit que le déjà chargé : refusé
@@ -319,6 +321,7 @@ def test_clic_droit_cubage(ouvrir):
     pg.fill("#pf0", "1"); pg.uncheck("#pf1"); pg.evaluate("()=>popEl.querySelector('form').requestSubmit()"); pg.wait_for_timeout(300)
     assert pg.evaluate("()=>total(byId('o19'))") == 22.5
     pg.fill("#pf0", str(v0).replace('.', ',')); pg.evaluate("()=>popEl.querySelector('form').requestSubmit()"); pg.wait_for_timeout(300)
+    pg.click("#pop >> text=Oui, changer le cubage"); pg.wait_for_timeout(300)
     assert pg.evaluate("()=>[total(byId('o19')),byId('o19').plus,document.querySelector('#row-o19 .r-vol').textContent.includes('+')]") == [v0, False, False]
     # réservé au centraliste
     pg2 = ouvrir("commercial"); pg2.evaluate("()=>{view.date='2026-11-04';render(true)}")
@@ -853,3 +856,58 @@ def test_option_bqa_sur_tous_les_betons(ouvrir):
     assert "BQA requise" in pg.evaluate("()=>watchItems(view.date).join(' ')")
     pg.evaluate("()=>{byId('o19').f='C25/30 D20 S4 XC2 · BQA';render(true)}")
     assert "BQA requise" not in pg.evaluate("()=>watchItems(view.date).join(' ')")
+
+
+# ---------- Bandeau « Commande à valider » : menus visibles à l'écran ----------
+def test_bandeau_a_valider_menus_a_l_ecran(ouvrir):
+    pg = ouvrir()
+    pg.evaluate("()=>{const o=S.orders.find(o=>o.kind==='aplacer');view.tab='planning';view.mode='jour';view.date=o.date;view.apPeek=o.id;render(true)}")
+    b = pg.locator("#peek .pk-m"); assert "MODIFIER LA COMMANDE" in b.inner_text().upper()
+    for sel in ("#peek .pk-m", "#peek [data-act=ap-ok]"):
+        pg.click(sel); pg.wait_for_timeout(250)
+        r = pg.evaluate("()=>{const p=document.getElementById('pop');const q=p.getBoundingClientRect();return [p.hidden,q.top,q.left,q.bottom<=innerHeight+1,q.right<=innerWidth+1,q.width]}")
+        assert r[0] is False and r[1] >= 0 and r[2] >= 0 and r[3] and r[4] and r[5] > 50, (sel, r)
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+    assert not pg.errs
+
+
+# ---------- Paiement : type réel du client, modifiable ----------
+def test_paiement_type_du_client(ouvrir):
+    pg = ouvrir()
+    pg.evaluate("()=>{const o=S.orders.find(o=>o.kind==='cmd');const c=cl(o.cl);c.t='comptant';view.date=o.date;render(true);openOrderForm(o)}")
+    pg.wait_for_timeout(300)
+    assert pg.input_value("#f-ct") == "comptant"
+    pg.select_option("#f-ct", "compte")
+    pg.evaluate("()=>document.getElementById('oform').requestSubmit()"); pg.wait_for_timeout(400)
+    assert pg.evaluate("()=>cl(S.orders.find(o=>o.kind==='cmd').cl).t") != "comptant"
+    assert not pg.errs
+
+
+# ---------- Clic sur les m³ : cubage avec double validation ----------
+def test_clic_m3_double_validation(ouvrir):
+    pg = ouvrir(); jour(pg)
+    id = pg.evaluate("()=>{const r=document.querySelector('.row .r-vol[data-act=vol]');return r.closest('[data-id]').dataset.id}")
+    avant = pg.evaluate(f"()=>total(byId('{id}'))")
+    pg.click(f"[data-id='{id}'] .r-vol"); pg.wait_for_timeout(250)
+    inp = pg.locator("#pf0"); inp.fill(str(avant + 6).replace(".0","")); inp.press("Enter"); pg.wait_for_timeout(250)
+    assert "Changer le cubage" in pg.inner_text("#pop")
+    assert pg.evaluate(f"()=>total(byId('{id}'))") == avant          # rien tant que non confirmé
+    pg.click("#pop >> text=Oui, changer le cubage"); pg.wait_for_timeout(300)
+    assert abs(pg.evaluate(f"()=>total(byId('{id}'))") - (avant + 6)) < .01
+    assert not pg.errs
+
+
+# ---------- Case Camion : abréviations et « +N » ----------
+def test_case_camion_abreviations_et_plus_n(ouvrir):
+    pg = ouvrir(w=1100, h=800); jour(pg)
+    r = pg.evaluate("()=>{const c=document.querySelector('.row .r-cam:has(.cf-more)');return c&&[c.scrollWidth<=c.clientWidth+1,c.querySelector('.cf-more').textContent]}")
+    assert r and r[0] and r[1].startswith("+"), r
+    pg2 = ouvrir(w=1440, h=900); jour(pg2)
+    assert "À RES" in pg2.inner_text("#main")
+    # survol : détail complet + « Modifier la commande » qui ouvre la commande
+    pg2.hover(".row .r-cam:has(.resa)"); pg2.wait_for_timeout(700)
+    t = pg2.evaluate("()=>[...document.querySelectorAll('.plist')].filter(x=>!x.hidden).map(x=>x.innerText).join(' ')")
+    assert "Réservation" in t and "MODIFIER LA COMMANDE" in t.upper(), t
+    pg2.click(".plist:not([hidden]) [data-act=edit]"); pg2.wait_for_timeout(500)
+    assert pg2.evaluate("()=>drawerEl.open") is True
+    assert not pg.errs and not pg2.errs

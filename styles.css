@@ -1891,9 +1891,9 @@ body.aide-pick .aide-hl{outline:2px dashed var(--orange)!important;outline-offse
 @media (max-width:1180px) and (min-width:761px){#head .hb-w.agg{height:calc(var(--headH) * .74)}#head .hb-w.agg .hb{max-height:calc(var(--headH) * .74)}#head .hb-w.agg .hb:hover,#head .hb-w.agg .hb.open{max-height:none}}
 /* Lignes de commande sur écran moyen : rien ne se perd. Les étiquettes se resserrent (…), la bulle d'aide montre tout. */
 @media (min-width:761px){
-  .row>.r-cam,.row>.r-pom{display:flex;flex-wrap:nowrap;gap:3px;align-items:center;white-space:nowrap;overflow:hidden;min-width:0}
-  .row>.r-cam>*,.row>.r-pom>*{flex:0 1 auto;min-width:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .row>.r-cam>.mo:first-child,.row>.r-pom>.mo:first-child{flex-shrink:0;max-width:100%}
+  .row>.r-cam,.row>.r-pom{display:flex;flex-wrap:nowrap;gap:2px;align-items:center;white-space:nowrap;overflow:hidden;min-width:0}
+  .row>.r-cam>*,.row>.r-pom>*{flex:none;white-space:nowrap}   /* étiquettes entières ; ce qui ne tient pas passe dans « +N » */
+  .row>.r-cam>.mo:first-child,.row>.r-pom>.mo:first-child{flex:0 1 auto;min-width:2.5em;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .cols>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 .lh>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2130,3 +2130,10 @@ dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}
   .acc-t td:nth-child(5){justify-self:end;white-space:nowrap}
   .acc-t td input.acc-nom{padding:0 6px}
 }
+/* case Camion / Pompe : compteur des étiquettes masquées, comme les commentaires */
+.row .r-cam,.row .r-pom{overflow:hidden;flex-wrap:nowrap}
+.cf-more{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 2px;background:var(--orange);color:#fff;font:700 11px var(--mono);margin-left:0;letter-spacing:-.02em}
+.plist .pl-a{margin-top:8px;display:flex;justify-content:flex-end}
+.pk-m{width:auto!important;padding:0 12px!important;font-size:13px!important;letter-spacing:.04em!important}
+.r-vol[data-act=vol]{cursor:pointer}
+.row .r-cam>[hidden],.row .r-pom>[hidden]{display:none!important}
