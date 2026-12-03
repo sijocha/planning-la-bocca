@@ -512,6 +512,15 @@ def test_fenetres_ancrees_et_listes_au_clavier(ouvrir):
     assert pg.errs == []
 
 
+def test_reglages_telephone_pleine_largeur(ouvrir):
+    pg = ouvrir(tel=True); jour(pg)
+    pg.evaluate("()=>navMore(document.querySelector('.side .nav-b')||document.body)"); pg.wait_for_timeout(500)
+    pg.click(".sheet-scrim [data-me]"); pg.wait_for_timeout(700)
+    w = pg.evaluate("()=>[popEl.classList.contains('as-sheet'),popEl.classList.contains('ancre'),Math.round(popEl.getBoundingClientRect().width),innerWidth]")
+    assert w[0] and not w[1] and w[2] >= w[3] - 2, w
+    assert pg.errs == []
+
+
 def test_glisser_encadre_apres_tirette(ouvrir):
     pg = ouvrir(w=1920, h=900); jour(pg)
     # largeurs réglées puis déplacement d'un encadré : pas de plantage

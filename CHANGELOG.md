@@ -2,6 +2,15 @@
 
 Les nouveautés du Planning La Bocca, session par session (la plus récente en haut).
 
+## 3 décembre 2026
+
+### Corrections téléphone
+- **Réglages** (Plus › votre nom) : la feuille reprend toute la largeur de l'écran ; elle était placée comme une petite fenêtre depuis la mise à jour de la veille.
+- **Administration › Accès** : prénom, rôle, case « actif » et suppression sur une seule ligne ; adresse et date dessous.
+
+### Liants
+- Filler et Laitier repassent en **Additions minérales** (le type ADDITION MINERALE avait été supprimé de la liste ; il est rétabli).
+
 ## 2 décembre 2026
 
 ### Fiche commande

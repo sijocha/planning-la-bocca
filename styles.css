@@ -2119,5 +2119,14 @@ dialog#drawer::backdrop{background:transparent;overflow:hidden;overscroll-behavi
 dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}
 /* petites fenêtres placées par le navigateur contre leur bouton, retournées au bord de l'écran (Modern Web Guidance) */
 @supports (position-area: block-end) and (anchor-name: --a){
-  .pop.ancre{position-anchor:--pop-ancre;inset:auto;margin:6px 0;position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;max-height:calc(100dvh - 16px);overflow-y:auto}
+  .pop.ancre:not(.as-sheet){position-anchor:--pop-ancre;inset:auto;margin:6px 0;position-area:block-end span-inline-end;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;max-height:calc(100dvh - 16px);overflow-y:auto}
+}
+/* Administration › Accès sur téléphone : prénom, rôle, actif et suppression sur une seule ligne */
+@media (max-width:760px){
+  .acc-t tr{grid-template-columns:minmax(64px,.8fr) minmax(0,1fr) 30px 34px!important;grid-template-areas:"nom role act del" "em em date date"!important}
+  .acc-t td:nth-child(4){align-self:center}
+  .acc-t td:nth-child(2){grid-column:1/3!important;grid-row:2}
+  .acc-t td:nth-child(5){grid-column:3/5!important;grid-row:2}
+  .acc-t td:nth-child(5){justify-self:end;white-space:nowrap}
+  .acc-t td input.acc-nom{padding:0 6px}
 }
