@@ -6,7 +6,7 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 ## 4 décembre 2026
 
 ### Nettoyage des styles (étape 1 : les encadrés du haut)
-- Les encadrés du haut (Agrégats, Échantillons, Vie de la centrale) et leurs lignes perdent 28 règles « prioritaires » qui ne servaient plus. Rien ne change à l'écran : les styles calculés ont été comparés un à un, avant et après, sur PC 1080p, 1440 px, petit écran et téléphone, journée vide, survol et glisser-déposer.
+- Les encadrés du haut (Agrégats, Échantillons, Vie de la centrale) et leurs lignes perdent 29 règles « prioritaires » qui ne servaient plus. Rien ne change à l'écran : les styles calculés ont été comparés un à un, avant et après, sur PC 1080p, 1440 px, petit écran et téléphone, journée vide, survol et glisser-déposer.
 
 ## 3 décembre 2026
 
