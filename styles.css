@@ -815,7 +815,7 @@ button.bigdate:hover .d{color:var(--orange)}
 .hb:not(:hover):not(.open):not(:focus-within) .s-more{display:inline-block}
 /* chiffres du jour au-dessus du premier chantier */
 .day-stats{display:flex;align-items:center;gap:18px;padding:7px 6px 3px}
-.day-stats .legend{margin-left:auto;display:flex!important}
+.day-stats .legend{margin-left:auto;display:flex}
 /* alertes du bas : plus de place */
 .foot .watch{gap:8px;padding:0 6px;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 94%,transparent)}
 .foot .watch::-webkit-scrollbar{display:none}
@@ -845,11 +845,11 @@ button.bigdate:hover .d{color:var(--orange)}
 #head .hb-w.hb-arm .hb{box-shadow:0 0 0 2px var(--orange);transition:box-shadow .45s}
 #head .hb-w.hb-arm{cursor:grabbing}
 .hb-ghost{position:fixed;z-index:80;pointer-events:none;opacity:.94}
-.hb-ghost .hb{max-height:100%!important;border-color:var(--orange)!important}
-#head .hb-w.hb-ph .hb{border:1.5px dashed var(--orange)!important;background:color-mix(in srgb,var(--orange) 7%,var(--panel))!important}
+.hb-ghost .hb{max-height:100%;border-color:var(--orange)}
+#head .hb-w.hb-ph .hb{border:1.5px dashed var(--orange);background:color-mix(in srgb,var(--orange) 7%,var(--panel))}
 #head .hb-w.hb-ph .hb>*{opacity:.25}
 body.hb-dragging,body.hb-dragging *{cursor:grabbing!important;user-select:none}
-body.hb-dragging .hb:hover{max-height:var(--headH)!important;overflow:hidden!important;box-shadow:none!important}
+body.hb-dragging .hb:hover{max-height:var(--headH);overflow:hidden;box-shadow:none}
 .hb-hint{position:fixed;z-index:79;height:4px;background:var(--orange);pointer-events:none}
 .hb-hint::after{content:attr(data-x);position:absolute}
 .hb-hint span{position:absolute;left:0;top:6px;background:var(--orange);color:#fff;padding:3px 9px;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
@@ -969,7 +969,7 @@ body.hb-dragging .hb:hover{max-height:var(--headH)!important;overflow:hidden!imp
 .app.side-mini .side .nav-b .n{box-shadow:none!important}
 .chatwin,.mapwin{box-shadow:0 8px 28px rgba(0,0,0,.14)!important}
 .we-panel{box-shadow:none!important}
-.hb-ghost{box-shadow:0 8px 28px rgba(0,0,0,.18)!important;transform:none!important}
+.hb-ghost{box-shadow:0 8px 28px rgba(0,0,0,.18);transform:none}
 .chat-b.has{animation:none!important}
 .chat-b b{box-shadow:none!important}
 /* bandeau du haut : fond uni, une simple ligne */
@@ -1015,7 +1015,7 @@ a.lk-r:hover{background:color-mix(in srgb,var(--ink) 5%,var(--panel));border-col
 .hb-add{flex:none;display:flex;gap:4px;align-items:center;border-top:1px solid var(--line);padding-top:5px;margin-top:2px;overflow:hidden;white-space:nowrap}
 .hb-add .chip{flex:none;font-size:12px;padding:0 7px;height:24px}
 .hb:hover .hb-add,.hb.open .hb-add,.hb:has(:focus-visible) .hb-add{flex-wrap:wrap;white-space:normal}
-.hb::after{display:none!important}
+.hb::after{display:none}
 .chip.prod{border:1px solid var(--orange);background:color-mix(in srgb,var(--orange) 10%,var(--panel))}
 
 .sl{grid-template-columns:auto auto minmax(0,1fr) auto!important}
@@ -1111,7 +1111,7 @@ button.tag{cursor:pointer}
   body.has-phv .toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 }
 @media (min-width:761px){.phviews{display:none!important}}
-@media (max-width:760px){.day-stats{flex-wrap:wrap;gap:6px 14px}.day-stats .legend{display:none!important}html,body{overflow-x:hidden;max-width:100%}}
+@media (max-width:760px){.day-stats{flex-wrap:wrap;gap:6px 14px}.day-stats .legend{display:none}html,body{overflow-x:hidden;max-width:100%}}
 /* mode d'emploi : fermer à côté du titre, boutons dessous, recherche dessous */
 .aide-top{display:flex;flex-direction:column;gap:10px;margin:8px 0 14px;max-width:880px}
 .aide-t{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -1458,7 +1458,7 @@ p.empty { padding: 28px 16px !important; background-image: radial-gradient(color
 @keyframes ui-chat-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 
 /* Encadrés du haut : dépliage au survol plus souple */
-.hb { transition: max-height .25s var(--m3-standard) .08s, box-shadow .2s var(--m3-standard) !important; }
+.hb { transition: max-height .25s var(--m3-standard) .08s, box-shadow .2s var(--m3-standard); }
 
 /* Toast */
 .toast { animation: ui-toast-in .22s var(--m3-standard) both; }
@@ -1868,7 +1868,7 @@ body.aide-pick .aide-hl{outline:2px dashed var(--orange)!important;outline-offse
 #head .hb-h .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #head .hb-h .chip{flex:none;height:20px;padding:0 7px;font-size:12px}
 /* agrégats : les boutons + Semi / + Liant montent dans le titre, la ligne de semi gagne de la hauteur */
-#head .hb-w[data-box="agg"] .hb-add{position:absolute;top:5px;right:8px;border-top:0;padding:0;margin:0;background:none;flex-wrap:nowrap!important}
+#head .hb-w[data-box="agg"] .hb-add{position:absolute;top:5px;right:8px;border-top:0;padding:0;margin:0;background:none;flex-wrap:nowrap}
 #head .hb-w[data-box="agg"] .hb-add .chip{height:20px;font-size:12px;padding:0 6px}
 #head .hb-w[data-box="agg"] .hb-h{padding-right:120px}
 #head .hb-w[data-box="agg"] .hb:not(:hover):not(.open):not(:focus-within) .sl:not(.cim) .s-ts{flex-wrap:wrap;max-height:50px;overflow:hidden}
@@ -1968,7 +1968,7 @@ body.aide-pick .aide-hl{outline:2px dashed var(--orange)!important;outline-offse
 @media (prefers-color-scheme: dark){:root:not([data-theme]){--muted:#a9ada7;--faint:#8e918b}}
 .chip small{opacity:.88}
 /* Journal de bord : boutons d'ajout sur une seule ligne (défilement), la ligne des présents reste visible */
-#head .hb-w[data-box="vie"] .hb-add{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+#head .hb-w[data-box="vie"] .hb-add{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
 #head .hb-w[data-box="vie"] .hb-add::-webkit-scrollbar{display:none}
 #head .hb-w[data-box="vie"] .hb-add .chip{flex:none}
 .aide-k{border-collapse:collapse;font-size:13.5px}.aide-k td{padding:4px 10px 4px 0;vertical-align:top}
@@ -1997,7 +1997,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 /* téléphone : le menu ⋯ garde une grande cible sans dépasser de l'écran */
 @media (max-width:760px){.row .r-menu{min-width:40px;margin-right:0}}
 /* Planning camions : boutons d'ajout dans le titre, les lignes (renforts, détachements, absents) restent visibles */
-#head .hb-w[data-box="ech"] .hb-add{position:absolute;top:5px;right:8px;border-top:0;padding:0;margin:0;background:none;flex-wrap:nowrap!important;gap:4px}
+#head .hb-w[data-box="ech"] .hb-add{position:absolute;top:5px;right:8px;border-top:0;padding:0;margin:0;background:none;flex-wrap:nowrap;gap:4px}
 #head .hb-w[data-box="ech"] .hb-add .chip{height:20px;font-size:12px;padding:0 6px}
 #head .hb-w[data-box="ech"] .hb-h{padding-right:250px}
 @container (max-width:470px){#head .hb-w[data-box="ech"] .hb-add .chip{font-size:0;padding:0 7px}#head .hb-w[data-box="ech"] .hb-add .chip::before{content:attr(data-court);font-size:12px}#head .hb-w[data-box="ech"] .hb-h{padding-right:218px}}
@@ -2041,9 +2041,9 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 .fst-r{height:auto!important;overflow:visible!important}
 .fst-r label{height:auto!important;display:inline-flex!important}
 .pf-fst{flex:none}
-#head.tout-vide .hb-w.hb-vide .hb{align-items:flex-start!important;padding-top:10px!important}
+#head.tout-vide .hb-w.hb-vide .hb{align-items:flex-start;padding-top:10px}
 /* Journal de bord : boutons d'ajout en haut à droite (comme camions et agrégats), état de la centrale sous le titre */
-#head .hb-w[data-box="vie"] .hb-add{position:absolute!important;top:5px;right:8px;border-top:0;padding:0;margin:0!important;background:none;flex-wrap:nowrap!important;gap:4px;overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important;max-width:none}
+#head .hb-w[data-box="vie"] .hb-add{position:absolute;top:5px;right:8px;border-top:0;padding:0;margin:0;background:none;flex-wrap:nowrap;gap:4px;overflow:visible!important;-webkit-mask-image:none;mask-image:none!important;max-width:none}
 #head .hb-w[data-box="vie"] .hb-add .chip{height:20px;font-size:12px;padding:0 6px}
 #head .hb-w[data-box="vie"] .hb-h{padding-right:440px;min-width:0}
 #head .hb-w[data-box="vie"] .et-l{margin:0 0 2px}
@@ -2052,13 +2052,13 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--l
 .sec-h.lk-h{max-width:880px}
 .sec-h.lk-h .btn{margin-left:auto}
 /* journée vide : titres lisibles, boutons d'ajout entiers */
-#head.tout-vide .hb-w.hb-vide .hb-h{flex:1 1 auto!important;min-width:0}
-#head.tout-vide .hb-w.hb-vide[data-box="ech"] .hb-add,#head.tout-vide .hb-w.hb-vide[data-box="agg"] .hb-add{overflow:visible!important;-webkit-mask-image:none!important;mask-image:none!important;margin:0!important}
+#head.tout-vide .hb-w.hb-vide .hb-h{flex:1 1 auto;min-width:0}
+#head.tout-vide .hb-w.hb-vide[data-box="ech"] .hb-add,#head.tout-vide .hb-w.hb-vide[data-box="agg"] .hb-add{overflow:visible;-webkit-mask-image:none;mask-image:none;margin:0}
 .sec-h.lk-h{flex-wrap:nowrap;align-items:center}
 .sec-h.lk-h h2{flex:none}.sec-h.lk-h p{flex:1 1 auto;min-width:0}.sec-h.lk-h .btn{flex:none}
 @media (max-width:640px){.sec-h.lk-h{flex-wrap:wrap}}
-#head .sl.fit .s-t.old{display:inline-flex!important}
-#head .sl.fit .s-more{display:none!important}
+#head .sl.fit .s-t.old{display:inline-flex}
+#head .sl.fit .s-more{display:none}
 #drawer.re .scrim,#drawer.re .drawer{animation:none!important}
 .rep-f{display:flex;flex-direction:column;gap:8px;max-width:420px}
 .rep-w{margin:0;padding:6px 8px;border:1px solid var(--bad,#c62828);color:var(--bad-ink,#b71c1c);font-size:13px}
