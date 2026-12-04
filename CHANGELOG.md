@@ -5,6 +5,9 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 4 décembre 2026
 
+### Nettoyage des styles (étape 2 : les lignes de commande)
+- Les lignes de commande du planning perdent 54 règles « prioritaires » : 33 étaient écrasées par d'autres et ne servaient à rien, 21 n'avaient plus besoin d'être prioritaires. Rien ne change à l'écran : captures identiques au pixel près en vues Simple, En cours et Détaillé, sur PC 1080p, 1440 px, petit écran et téléphone.
+
 ### Nettoyage des styles (étape 1 : les encadrés du haut)
 - Les encadrés du haut (Agrégats, Échantillons, Vie de la centrale) et leurs lignes perdent 29 règles « prioritaires » qui ne servaient plus. Rien ne change à l'écran : les styles calculés ont été comparés un à un, avant et après, sur PC 1080p, 1440 px, petit écran et téléphone, journée vide, survol et glisser-déposer.
 
