@@ -3,6 +3,14 @@
 Les nouveautés du Planning La Bocca, session par session (la plus récente en haut).
 
 
+
+## 5 décembre 2026
+
+### Remise en ordre des styles : ligne de commande sur téléphone
+- Les 59 règles qui décidaient de l'aspect d'une ligne sur téléphone étaient éparpillées en 7 endroits de la feuille de styles. Elles sont regroupées en **un seul bloc de 40 règles**, au même endroit ; les doublons et les règles écrasées ont disparu.
+- Règles « prioritaires » de cette zone : 35 → 9. Au total sur la feuille : 346 → 321.
+- Rien ne change à l'écran : styles calculés identiques sur téléphone (centraliste, commercial, labo ; 390, 600 et 760 px ; thème clair et sombre ; lignes fermées, ouvertes, tours chargés, en cours de modification, de la veille, masquées) et captures identiques au pixel sur PC.
+
 ## 4 décembre 2026
 
 ### Nettoyage des styles (étape 2 : les lignes de commande)
