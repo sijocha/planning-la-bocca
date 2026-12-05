@@ -905,8 +905,14 @@ def test_clic_m3_double_validation(ouvrir):
 # ---------- Case Camion : abréviations et « +N » ----------
 def test_case_camion_abreviations_et_plus_n(ouvrir):
     pg = ouvrir(w=1100, h=800); jour(pg)
-    r = pg.evaluate("()=>{const c=document.querySelector('.row .r-cam:has(.cf-more)');return c&&[c.scrollWidth<=c.clientWidth+1,c.querySelector('.cf-more').textContent]}")
-    assert r and r[0] and r[1].startswith("+"), r
+    # étiquettes d'information (RES, DRG) : cachées dans « +N », listées dans son infobulle
+    pg.evaluate("()=>{const o=ordersOn(view.date).find(o=>o.cam&&/SP/.test(o.cam));o.resa='ok';o.der='ok';render(true);window._id=o.id}"); pg.wait_for_timeout(200)
+    r = pg.evaluate("()=>{const c=document.querySelector('#row-'+_id+' .r-cam');const m=c.querySelector('.cf-more');return m&&[c.scrollWidth<=c.clientWidth+1,m.textContent,m.title]}")
+    assert r and r[0] and r[1].startswith("+") and "cachée" in r[2], r
+    # étiquettes d'action (À RES, DRG ?) : jamais cachées, toujours cliquables
+    pg.evaluate("()=>{const o=byId(_id);o.resa=false;o.der='att';render(true)}"); pg.wait_for_timeout(200)
+    r = pg.evaluate("()=>{const c=document.querySelector('#row-'+_id+' .r-cam');return [...c.querySelectorAll('.resa.todo,.der.warn')].map(x=>x.hidden)}")
+    assert r and not any(r), r
     pg2 = ouvrir(w=1440, h=900); jour(pg2)
     assert "À RES" in pg2.inner_text("#main")
     # survol : détail complet + « Modifier la commande » qui ouvre la commande
@@ -1083,3 +1089,25 @@ def test_vue_simple_menu_etroit(ouvrir):
     w = pg.evaluate("()=>[...document.querySelectorAll('#main .row .r-menu')].map(x=>Math.round(x.getBoundingClientRect().width))")
     assert w and max(w) <= 34, w
     assert pg.evaluate("()=>{const r=document.querySelector('#main .row');return Math.round(r.lastElementChild.getBoundingClientRect().right)>=Math.round(r.getBoundingClientRect().right)-2}")
+
+
+# ---------- Administration : BQA décochable, pas de saut après une suppression ----------
+def test_admin_bqa_decochable_et_defilement(ouvrir):
+    pg = ouvrir(w=1440, h=900); jour(pg)
+    pg.evaluate("()=>openConfig()"); pg.wait_for_timeout(600)
+    cb = pg.locator("[data-go='0'][data-v='BQA']")
+    cb.scroll_into_view_if_needed(); assert cb.is_checked()
+    cb.uncheck(); pg.wait_for_timeout(300)
+    assert not pg.locator("[data-go='0'][data-v='BQA']").is_checked()
+    assert pg.evaluate("()=>FX.getCfg().prods[0].bqa") is False
+    pg.locator("[data-go='0'][data-v='BQA']").check(); pg.wait_for_timeout(300)
+    assert pg.locator("[data-go='0'][data-v='BQA']").is_checked()
+    # supprimer une info préfabriquée : la page reste où elle est
+    pg.evaluate("()=>document.querySelector('#cfg-infos').scrollIntoView({block:'center'})"); pg.wait_for_timeout(300)
+    y0 = pg.evaluate("()=>Math.round(document.querySelector('#cfg-infos').getBoundingClientRect().top)")
+    n0 = pg.locator("#cfg-infos .chip").count()
+    pg.click("#cfg-infos .chip .x >> nth=0"); pg.wait_for_timeout(300); pg.click("#pop [data-pa=cfok]"); pg.wait_for_timeout(600)
+    assert pg.locator("#cfg-infos .chip").count() == n0 - 1
+    y1 = pg.evaluate("()=>Math.round(document.querySelector('#cfg-infos').getBoundingClientRect().top)")
+    assert abs(y1 - y0) <= 2, (y0, y1)
+    assert not pg.errs

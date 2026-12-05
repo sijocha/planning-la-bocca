@@ -215,7 +215,7 @@ function fromParse(g){const labs=(CFG.gran||[]).map(fracLbl);const P=g.spec?prod
     cons:g.dflt.c?'':g.cons,exp:g.expDef?[]:g.exp.slice(),eqn:eqs,opts:g.opts||[],cim:g.autoPM||g.cim===baseCim()?'':g.cim,sap:''}}
 const prodOf=n=>CFG.prods.find(p=>p.n===n);
 // options générales (Retardé, Accéléré, FPP) permises pour un produit ; non renseigné = toutes
-const okOpts=P=>{const all=optsAll().map(o=>o[0]);return P&&P.go!=null?[...new Set(splitL(P.go).filter(o=>all.includes(o)).concat(['BQA']))]:all};   // BQA possible sur tous les bétons
+const okOpts=P=>{const all=optsAll().map(o=>o[0]);const l=P&&P.go!=null?[...new Set(splitL(P.go).filter(o=>all.includes(o)).concat(['BQA']))]:all;return P&&P.bqa===false?l.filter(o=>o!=='BQA'):l};   // BQA permise par défaut sur tous les bétons, sauf si décochée (P.bqa=false)
 // gravillons permis pour un produit (ex. Projeté : 2/6, 4/6) ; sinon ceux de la centrale
 const dListP=P=>P&&P.dm?[...new Set(splitL(P.dm).map(x=>/\//.test(x)?dOf(x):'D'+fr(+String(x).replace(/^d/i,'').replace(',','.'))).filter(Boolean))].sort((a,b)=>dNum(a)-dNum(b)):dList();
 const dDefP=P=>P&&P.dm?dListP(P)[0]:CFG.dDef;
@@ -367,10 +367,10 @@ function prodCfg(p,i){const urls=splitL(p.url);
     ${linkEd.has(i)?`<div class="pl2"><input class="inp" data-pi="${i}" data-f="url" value="${esc(p.url||'')}" placeholder="Liens des fiches, séparés par des virgules (https://…)" aria-label="Liens des fiches"></div>`:''}
     <div class="pl2"><input class="inp" data-pi="${i}" data-f="v" value="${esc(p.v||'')}" aria-label="Variantes" placeholder="Variantes"><input class="inp" data-pi="${i}" data-f="o" value="${esc(p.o||'')}" aria-label="Options du produit" placeholder="Options du produit (ex. ASP, SF2, Métal)"><input class="inp" data-pi="${i}" data-f="rt" value="${esc(p.rt||'')}" aria-label="Temps de retard" placeholder="Temps de retard (ex. 6 h, Journée)" style="flex:.7"><input class="inp" data-pi="${i}" data-f="dm" value="${esc(p.dm||'')}" aria-label="Gravillons permis" placeholder="Gravillons / Dmax permis (ex. 2/6, 4/6)" style="flex:.7"></div>
     <div class="pl1 pl3"><span class="lbl">Options permises</span>${optsAll().map(o=>`<label class="cb"><input type="checkbox" data-go="${i}" data-v="${esc(o[0])}" ${okOpts(p).includes(o[0])?'checked':''}>${esc(o[0])}</label>`).join('')}<label class="cb"><input type="checkbox" data-pi="${i}" data-f="temp" ${p.temp?'checked':''}>T° chantier</label><label class="cb" title="Sur la ligne, n'écrire que la variante (ex. BC3 au lieu de BC BC3)"><input type="checkbox" data-pi="${i}" data-f="hide" ${p.hide?'checked':''}>variante seule</label><label class="cb" title="Choix de plusieurs gravillons / sables (bétons décoratifs)"><input type="checkbox" data-pi="${i}" data-f="mix" ${p.mix?'checked':''}>mélange granulats</label><label class="cb" title="Exposition minimale du produit, mise par défaut">expo mini <input class="inp" data-pi="${i}" data-f="expMin" value="${esc(p.expMin||'')}" placeholder="—" style="width:54px;height:24px"></label></div></div>`}
-function renderCfg(){const b=$('fxc-cfg-b');if(!b)return;
+function renderCfg(init){const b=$('fxc-cfg-b');if(!b)return;
   // remise à jour sur place : même défilement, même case active (pas d'effet de « rechargement »)
   const sc=b.closest('.drawer')||document.scrollingElement,st=sc.scrollTop,F='input,select,textarea,button',fi=[...b.querySelectorAll(F)].indexOf(document.activeElement);
-  renderCfg0(b);sc.scrollTop=st;if(fi>=0){const n=b.querySelectorAll(F)[fi];if(n)n.focus({preventScroll:true})}}
+  renderCfg0(b);if(!init)sc.scrollTop=st;if(fi>=0){const n=b.querySelectorAll(F)[fi];if(n)n.focus({preventScroll:true})}}
 function renderCfg0(b){
   b.innerHTML=`<div class="cfg-s full"><span class="lbl">Gravillons de la centrale</span><div class="prods gran">${(CFG.gran||[]).map((g,i)=>`<div class="prod" style="grid-template-columns:80px minmax(0,1fr) 54px 28px"><input class="inp" data-gi="${i}" data-f="f" value="${esc(g.f)}" aria-label="Fraction d/D" placeholder="6/20"><input class="inp" data-gi="${i}" data-f="o" value="${esc(g.o||'')}" aria-label="Provenance" placeholder="Provenance (carrière)"><span class="mono" style="font-size:12px;color:var(--muted)">→ ${esc(dOf(g.f)||'?')}</span><button type="button" class="x" data-gx="${i}" aria-label="Retirer ${esc(g.f)}">×</button></div>`).join('')}</div><div class="addf"><button class="btn" type="button" id="fxc-add-g">+ Gravillon</button></div></div>`
    +cbList('Résistances proposées',RES,CFG.res,'res')
@@ -402,7 +402,7 @@ function renderCfg0(b){
   b.querySelectorAll('[data-cx]').forEach(x=>x.onclick=()=>{if(CFG.cims.length<=1)return;CFG.cims.splice(+x.dataset.cx,1);done()});
   $('fxc-add-c').onclick=()=>{CFG.cims.push({n:'Nouveau liant',k:'',t:'base'});done()};
   b.querySelectorAll('[data-pi]').forEach(i=>i.onchange=()=>{const p=CFG.prods[+i.dataset.pi];const f=i.dataset.f;p[f]=i.type==='checkbox'?i.checked:(f==='expMin'?i.value.trim().toUpperCase():i.value.trim());if(f==='n')p.k=autoK(p.n);done(f!=='norm'&&f!=='chg'&&f!=='temp'&&f!=='g'&&f!=='hide'&&f!=='url'&&f!=='dm'&&f!=='mix'&&f!=='expMin'&&f!=='gm')});
-  b.querySelectorAll('[data-go]').forEach(c=>c.onchange=()=>{const P=CFG.prods[+c.dataset.go];let l=okOpts(P);l=c.checked?optsAll().map(o=>o[0]).filter(o=>l.includes(o)||o===c.dataset.v):l.filter(o=>o!==c.dataset.v);P.go=l.join(', ');done()});
+  b.querySelectorAll('[data-go]').forEach(c=>c.onchange=()=>{const P=CFG.prods[+c.dataset.go];if(c.dataset.v==='BQA'){if(c.checked)delete P.bqa;else P.bqa=false;return done()}let l=okOpts(P);l=c.checked?optsAll().map(o=>o[0]).filter(o=>l.includes(o)||o===c.dataset.v):l.filter(o=>o!==c.dataset.v);P.go=l.join(', ');done()});
   b.querySelectorAll('[data-px]').forEach(x=>x.onclick=()=>{CFG.prods.splice(+x.dataset.px,1);done()});
   b.querySelectorAll('[data-pd]').forEach(x=>x.onclick=()=>{const i=+x.dataset.pd;const c=structuredClone(CFG.prods[i]);c.n=c.n+' (copie)';c.k=autoK(c.n);CFG.prods.splice(i+1,0,c);done()});
   b.querySelectorAll('[data-pl]').forEach(x=>{const t=()=>{const i=+x.dataset.pl;linkEd.has(i)?linkEd.delete(i):linkEd.add(i);renderCfg();const el=b.querySelector(`[data-pi="${i}"][data-f="url"]`);el&&el.focus()};x.oncontextmenu=e=>{e.preventDefault();t()};if(x.tagName==='BUTTON')x.onclick=t});
@@ -451,6 +451,6 @@ getCfg(){return clone(CFG)},types(){return CTS().map(t=>Object.assign({},t,{g:ct
     renderB();
     return {text:()=>lineOf(q.value),raw:()=>q.value,sap:()=>$('fx-sap').value.trim(),set(v){q.value=v||'';bChip=false;renderB()},input:q,
       warn:()=>{const t=$('fx-warn');return t&&!t.hidden?t.textContent:''}}},
-  admin(el,o){o=o||{};el.innerHTML='<div id="fxc-cfg-b" class="cfg-b"></div>';onSave=o.onSave||null;renderCfg()}
+  admin(el,o){o=o||{};el.innerHTML='<div id="fxc-cfg-b" class="cfg-b"></div>';onSave=o.onSave||null;renderCfg(true)}
 };
 })();

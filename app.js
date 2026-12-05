@@ -288,7 +288,11 @@ function applyLayout(L){const hd=document.getElementById('head'),m=document.getE
 // cases Camion et Pompe : étiquettes qui ne tiennent pas remplacées par un compteur « +N » (le détail est dans la liste au survol)
 function cellFit(){document.querySelectorAll('.row .r-cam,.row .r-pom').forEach(c=>{c.querySelectorAll('.cf-more').forEach(x=>x.remove());c.classList.remove('cf-tight');const B=[...c.children].slice(1).filter(x=>!x.classList.contains('faint'));B.forEach(x=>x.hidden=false);
   if(c.scrollWidth<=c.clientWidth+1||B.length<1)return;const m=document.createElement('span');m.className='cf-more';c.appendChild(m);let n=0;
-  for(let i=B.length-1;i>=0&&c.scrollWidth>c.clientWidth+1;i--){B[i].hidden=true;n++;m.textContent='+'+n}if(!n)m.remove();if(c.scrollWidth>c.clientWidth+1)c.classList.add('cf-tight')})}
+  // on cache d'abord les étiquettes d'information (RES, DRG, ACC) ; jamais celles qui demandent une action (À RES, DRG ?, ACC en rouge)
+  const act=x=>x.matches('.resa.todo,.der.warn,.acc.bad'),C=B.filter(x=>!act(x)).reverse(),cach=[];
+  for(const x of C){if(c.scrollWidth<=c.clientWidth+1)break;x.hidden=true;n++;cach.unshift(x.textContent.trim());m.textContent='+'+n}
+  if(!n)m.remove();else{const t=`${n} étiquette${n>1?'s':''} cachée${n>1?'s':''} : ${cach.join(', ')}`;m.title=t;m.setAttribute('aria-label',t);m.setAttribute('role','img')}
+  if(c.scrollWidth>c.clientWidth+1)c.classList.add('cf-tight')})}
 // recalcul des cases quand la largeur change (polices chargées, barre de défilement, panneau latéral…)
 {let w0=0;const mo=new ResizeObserver(E=>{const w=Math.round(E[0].contentRect.width);if(w!==w0){w0=w;requestAnimationFrame(cellFit)}});const m=document.getElementById('main');if(m)mo.observe(m)}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>cellFit());
@@ -1257,7 +1261,11 @@ Object.defineProperty(drawerEl,'hidden',{configurable:true,get(){return !this.op
 /* panneau déjà ouvert qu'on remet à jour (Administration après un ajout…) : pas de nouvelle animation d'ouverture, même position de défilement */
 {const ih=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
  Object.defineProperty(drawerEl,'innerHTML',{configurable:true,get(){return ih.get.call(this)},set(h){const re=!this.hidden&&!!h;const old=re&&this.querySelector('.drawer');const st=old?old.scrollTop:0,lab=old&&old.getAttribute('aria-label');
-   popHome();this.classList.toggle('re',re);ih.set.call(this,h);if(old){const n=this.querySelector('.drawer');if(n&&n.getAttribute('aria-label')===lab)n.scrollTop=st}}})}
+   popHome();this.classList.toggle('re',re);const H=old?old.scrollHeight:0;ih.set.call(this,h);if(old){const n=this.querySelector('.drawer');if(n&&n.getAttribute('aria-label')===lab){
+     // des listes se remplissent après coup (Accès, Erreurs…) : une cale garde la hauteur le temps qu'elles arrivent, sinon la page remonte
+     const d=H-n.scrollHeight;if(d>0){const k=document.createElement('div');k.className='dr-cale';k.style.cssText='flex:none;height:'+d+'px';k.setAttribute('aria-hidden','true');n.appendChild(k);
+       const fin=()=>{ro.disconnect();clearTimeout(t);k.remove()},ro=new ResizeObserver(()=>{if(n.scrollHeight-k.offsetHeight>=H)fin()}),t=setTimeout(fin,4000);[...n.children].forEach(c=>c!==k&&ro.observe(c))}
+     n.scrollTop=st}}}})}
 let popH={},popAnchor=null;
 function openPop(anchor,html,handlers){
   document.querySelectorAll('.hb.pop-hold').forEach(h=>h.classList.remove('open','pop-hold'));{const hb=anchor&&anchor.closest&&anchor.closest('.hb');if(hb)hb.classList.add('open','pop-hold')}

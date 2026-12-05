@@ -6,6 +6,14 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 ## 5 décembre 2026
 
+### Cases Camion et Pompe : « +N » plus sûr
+- Les étiquettes qui demandent une action (**À RES**, **DRG ?**, **ACC** en rouge) ne sont plus jamais cachées dans le « +N » : elles restent cliquables. Seules les étiquettes d'information (RES, DRG, ACC) passent dans le compteur.
+- Le « +N » dit ce qu'il cache, en infobulle et pour les lecteurs d'écran (« 2 étiquettes cachées : RES, DRG »).
+
+### Administration
+- **Formules › Options permises** : **BQA** se décoche de nouveau (elle restait cochée d'office).
+- Supprimer un élément (infos préfabriquées, pompes, carrières…) ne fait plus remonter la page : elle reste à l'endroit où l'on était.
+
 ### Remise en ordre des styles : ligne de commande sur téléphone
 - Les 59 règles qui décidaient de l'aspect d'une ligne sur téléphone étaient éparpillées en 7 endroits de la feuille de styles. Elles sont regroupées en **un seul bloc de 39 règles**, au même endroit ; les doublons et les règles écrasées ont disparu.
 - Règles « prioritaires » de cette zone : 35 → 9. Au total sur la feuille : 346 → 321.
