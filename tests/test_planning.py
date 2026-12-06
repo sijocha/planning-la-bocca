@@ -1129,3 +1129,15 @@ def test_telephone_menu_dans_la_ligne(ouvrir):
         pg = ouvrir(w=w, h=900, tel=True); jour(pg)
         ok = pg.evaluate("()=>[...document.querySelectorAll('#main .row')].every(r=>{const m=r.querySelector('.r-menu');const a=r.getBoundingClientRect(),b=m.getBoundingClientRect();return b.right<=a.right+.5&&b.top>=a.top-.5&&b.bottom<=a.bottom+.5&&b.width>=40&&b.height>=44})")
         assert ok, w
+
+
+# ---------- Clavier virtuel : la page revient en place quand le champ perd le focus ----------
+def test_page_remise_en_place_apres_clavier(ouvrir):
+    pg = ouvrir(w=1024, h=768); jour(pg)
+    r = pg.evaluate("""async()=>{const ta=document.createElement('textarea');ta.style.cssText='position:fixed;bottom:0;left:0';document.body.appendChild(ta);
+      // Safari remonte la page à l'ouverture du clavier : on le simule
+      const sp=document.createElement('div');sp.style.height='2000px';document.body.appendChild(sp);document.body.style.overflow='visible';document.documentElement.style.overflow='visible';
+      ta.focus();window.scrollTo(0,400);const avant=window.scrollY;ta.blur();await new Promise(r=>setTimeout(r,200));
+      const apres=window.scrollY;sp.remove();ta.remove();document.body.style.overflow='';document.documentElement.style.overflow='';return [avant,apres]}""")
+    assert r[0] > 0 and r[1] == 0, r
+    assert "interactive-widget=resizes-content" in pg.evaluate("()=>document.querySelector('meta[name=viewport]').content")

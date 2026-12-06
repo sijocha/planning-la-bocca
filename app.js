@@ -765,6 +765,13 @@ function chatUnread(){const me=author();return chatList().filter(m=>m.ts>(prefs.
 const chatOn=()=>!!(chatWin&&!chatWin.hidden);
 function chatNav(){if(isPhone()&&S)renderChrome()}
 function chatToggle(){if(RO())return;if(chatWin&&!chatWin.hidden){chatWin.hidden=true;chatNav();return}chatOpen();chatNav()}
+/* Clavier virtuel (iPad, téléphones) : à l'ouverture, Safari fait remonter toute la page pour montrer le champ, mais ne la redescend pas
+   à la fermeture. L'appli ne défile jamais au niveau de la page (tout défile à l'intérieur) : dès que le clavier se ferme, on la remet en place. */
+{const vv=window.visualViewport,champ=e=>!!(e&&e.matches&&e.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select,[contenteditable=true]'));
+ const remet=force=>{if(!force&&champ(document.activeElement))return;const se=document.scrollingElement||document.documentElement;if(window.scrollY||se.scrollTop||document.body.scrollTop){window.scrollTo(0,0);se.scrollTop=0;document.body.scrollTop=0}};
+ document.addEventListener('focusout',()=>setTimeout(()=>remet(false),80));
+ if(vv){let h0=vv.height;vv.addEventListener('resize',()=>{if(vv.height>=innerHeight-60||vv.height>h0+80)setTimeout(()=>remet(true),60);h0=vv.height})}
+ window.__remetPage=remet}
 function chatOpen(){if(RO())return;
   if(!chatWin){chatWin=document.createElement('div');chatWin.className='chatwin';chatWin.setAttribute('role','dialog');chatWin.setAttribute('aria-label','Chat de la centrale');
     chatWin.innerHTML=`<div class="cw-h"><div><b>Chat · centrale</b><span class="cw-who"></span></div><button class="cw-x" aria-label="Fermer le chat" title="Fermer">×</button></div><div class="cw-l" aria-live="polite"></div>

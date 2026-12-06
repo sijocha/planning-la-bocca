@@ -10,6 +10,10 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 ### Tablette et PC tactile
 - **Tirette du menu latéral** : elle suit le doigt (la page ne défile plus à la place), la zone de prise est plus large au doigt, et une simple touche replie ou déplie le menu. Le déplacement est aussi plus fluide à la souris.
 
+### Clavier sur iPad, tablette et téléphone
+- **iPad** : quand on ferme le clavier (chat, fiche commande, recherche…), la page redescend d'elle-même à sa place. Avant, elle restait remontée et cachait par exemple le bouton de fermeture du chat.
+- **Android** : à l'ouverture du clavier, l'appli se rétrécit au-dessus du clavier au lieu de faire glisser toute la page.
+
 ### Téléphone
 - **Bouton ⋯ des commandes** : il ne dépasse plus de la ligne ; il occupe toute la hauteur à droite du client et du chantier.
 
