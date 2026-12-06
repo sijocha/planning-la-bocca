@@ -1111,3 +1111,21 @@ def test_admin_bqa_decochable_et_defilement(ouvrir):
     y1 = pg.evaluate("()=>Math.round(document.querySelector('#cfg-infos').getBoundingClientRect().top)")
     assert abs(y1 - y0) <= 2, (y0, y1)
     assert not pg.errs
+
+
+# ---------- Tablette : tirette du menu latéral au doigt ; téléphone : ⋯ dans la ligne ----------
+def test_tirette_menu_lateral_au_doigt(ouvrir):
+    pg = ouvrir(w=1280, h=800); jour(pg)
+    r = pg.evaluate("""async()=>{const h=document.querySelector('.side-rz'),b=h.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;
+      const ev=(t,cx)=>h.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:7,pointerType:'touch',isPrimary:true,clientX:cx,clientY:y,button:0}));
+      const w0=document.getElementById('side').offsetWidth;ev('pointerdown',x);for(let i=1;i<=8;i++){ev('pointermove',x-i*10);await new Promise(r=>requestAnimationFrame(r))}ev('pointerup',x-80);
+      await new Promise(r=>setTimeout(r,300));const w1=prefs.sideW;
+      ev('pointerdown',x);ev('pointerup',x);await new Promise(r=>setTimeout(r,300));const w2=prefs.sideW;
+      return [w0,w1,w2,getComputedStyle(h).touchAction]}""")
+    assert r[1] < r[0] - 40 and r[2] in (72, 176) and r[2] != r[1] and r[3] == "none", r
+
+def test_telephone_menu_dans_la_ligne(ouvrir):
+    for w in (360, 412):
+        pg = ouvrir(w=w, h=900, tel=True); jour(pg)
+        ok = pg.evaluate("()=>[...document.querySelectorAll('#main .row')].every(r=>{const m=r.querySelector('.r-menu');const a=r.getBoundingClientRect(),b=m.getBoundingClientRect();return b.right<=a.right+.5&&b.top>=a.top-.5&&b.bottom<=a.bottom+.5&&b.width>=40&&b.height>=44})")
+        assert ok, w

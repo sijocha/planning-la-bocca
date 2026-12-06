@@ -4,6 +4,15 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+
+## 6 décembre 2026
+
+### Tablette et PC tactile
+- **Tirette du menu latéral** : elle suit le doigt (la page ne défile plus à la place), la zone de prise est plus large au doigt, et une simple touche replie ou déplie le menu. Le déplacement est aussi plus fluide à la souris.
+
+### Téléphone
+- **Bouton ⋯ des commandes** : il ne dépasse plus de la ligne ; il occupe toute la hauteur à droite du client et du chantier.
+
 ## 5 décembre 2026
 
 ### Cases Camion et Pompe : « +N » plus sûr

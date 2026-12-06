@@ -1090,10 +1090,16 @@ const SIDE_MIN=72,SIDE_SQ=118,SIDE_MAX=196;   // au-delà, le texte du menu n'a 
 function applySide(w){const app=document.getElementById('app');if(!app)return;let v=Math.min(SIDE_MAX,w!=null?w:(prefs.sideW||176));if(innerWidth<=900&&innerWidth>760)v=SIDE_MIN;
   const mini=v<SIDE_SQ;app.style.setProperty('--sideW',(mini?SIDE_MIN:v)+'px');app.classList.toggle('side-mini',mini)}
 let navSz=null;
-document.addEventListener('pointerdown',ev=>{const h=ev.target.closest&&ev.target.closest('.side-rz');if(!h)return;ev.preventDefault();navSz={x:ev.clientX,w:document.getElementById('side').offsetWidth};document.body.classList.add('rz-on');
-  const mv=e=>{const w=Math.max(56,Math.min(SIDE_MAX,navSz.w+e.clientX-navSz.x));applySide(w);navSz.cur=w};
-  const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.body.classList.remove('rz-on');if(navSz&&navSz.cur!=null){prefs.sideW=navSz.cur<SIDE_SQ?SIDE_MIN:Math.round(navSz.cur);savePrefs();applySide();navTop=null;const sd=document.getElementById('side');navMotion(sd)}navSz=null};
-  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up)});
+document.addEventListener('pointerdown',ev=>{const h=ev.target.closest&&ev.target.closest('.side-rz');if(!h||ev.button>0)return;ev.preventDefault();
+  navSz={x:ev.clientX,w:document.getElementById('side').offsetWidth,id:ev.pointerId,moved:false};document.body.classList.add('rz-on');try{h.setPointerCapture(ev.pointerId)}catch(e){}
+  let raf=0;   // une mise à jour par image : fluide au doigt comme à la souris
+  const mv=e=>{if(!navSz||e.pointerId!==navSz.id)return;if(Math.abs(e.clientX-navSz.x)>4)navSz.moved=true;navSz.cur=Math.max(56,Math.min(SIDE_MAX,navSz.w+e.clientX-navSz.x));if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(navSz&&navSz.cur!=null)applySide(navSz.cur)})};
+  const up=e=>{if(!navSz||e.pointerId!==navSz.id)return;h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);cancelAnimationFrame(raf);document.body.classList.remove('rz-on');
+    if(!navSz.moved&&ev.pointerType!=='mouse'){prefs.sideW=(prefs.sideW||176)<SIDE_SQ?176:SIDE_MIN}   // au doigt, une simple touche replie / déplie le menu
+    else if(navSz.cur!=null)prefs.sideW=navSz.cur<SIDE_SQ?SIDE_MIN:Math.round(navSz.cur);
+    if(!navSz.moved&&ev.pointerType==='mouse'){navSz=null;return}
+    savePrefs();applySide();navTop=null;navMotion(document.getElementById('side'));navSz=null};
+  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
 document.addEventListener('dblclick',ev=>{if(!ev.target.closest||!ev.target.closest('.side-rz'))return;prefs.sideW=(prefs.sideW||176)<SIDE_SQ?176:SIDE_MIN;savePrefs();applySide();navTop=null;navMotion(document.getElementById('side'))});
 addEventListener('resize',()=>applySide());
 // texte coupé faute de place : le survol affiche tout (bulle du navigateur)
