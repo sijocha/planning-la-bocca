@@ -10,6 +10,11 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 ### Tablette et PC tactile
 - **Tirette du menu latéral** : elle suit le doigt (la page ne défile plus à la place), la zone de prise est plus large au doigt, et une simple touche replie ou déplie le menu. Le déplacement est aussi plus fluide à la souris.
 
+### Nettoyage des styles
+- **Styles morts** : 11 règles et 3 sélecteurs visaient des éléments qui n'existent plus dans l'appli (ancienne barre « À surveiller », ancienne date du haut, ancienne colonne des lignes…). Retirés.
+- **Ligne de commande sur PC** : 102 déclarations qui étaient toujours écrasées par d'autres sont retirées. Les déclarations liées au survol, aux rôles, au glisser-déposer ou aux cas non vérifiables ont été gardées par prudence.
+- Bilan : 53 règles de moins, feuille de styles 166 → 162 Ko. Rien ne change à l'écran : styles calculés identiques sur PC (1920 et 1100 px, vues Simple / En cours / Détaillé, centraliste et commercial, thème clair et sombre, 5 situations de lignes) et sur téléphone (3 rôles, 3 largeurs, 2 thèmes, 5 situations).
+
 ### Clavier sur iPad, tablette et téléphone
 - **iPad** : quand on ferme le clavier (chat, fiche commande, recherche…), la page redescend d'elle-même à sa place. Avant, elle restait remontée et cachait par exemple le bouton de fermeture du chat.
 - **Android** : à l'ouverture du clavier, l'appli se rétrécit au-dessus du clavier au lieu de faire glisser toute la page.
