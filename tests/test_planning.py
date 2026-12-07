@@ -1141,3 +1141,14 @@ def test_page_remise_en_place_apres_clavier(ouvrir):
       const apres=window.scrollY;sp.remove();ta.remove();document.body.style.overflow='';document.documentElement.style.overflow='';return [avant,apres]}""")
     assert r[0] > 0 and r[1] == 0, r
     assert "interactive-widget=resizes-content" in pg.evaluate("()=>document.querySelector('meta[name=viewport]').content")
+
+
+# ---------- Grosse commande : les bulles de tours passent à la ligne sur PC ----------
+def test_grosse_commande_bulles_a_la_ligne(ouvrir):
+    for w in (1366, 1920):
+        pg = ouvrir(w=w, h=800)
+        r = pg.evaluate(f"""()=>{{S.orders.forEach(o=>{{if(o.date==='{JOUR}')o.date=TODAY}});view.tab='planning';view.mode='jour';view.date=TODAY;prefs.vue='detail';
+          const o=ordersOn(TODAY).find(o=>o.kind==='cmd');o.tours=genTours(302.5,8);render(true);
+          const row=document.getElementById('row-'+o.id),c=row.querySelector('.r-tours'),b=c.getBoundingClientRect(),R=row.getBoundingClientRect();
+          const T=[...c.querySelectorAll('.t')];return [T.length,T.filter(t=>{{const x=t.getBoundingClientRect();return x.right>b.right+1||x.bottom>R.bottom+1}}).length]}}""")
+        assert r[0] >= 38 and r[1] == 0, (w, r)

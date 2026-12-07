@@ -5,6 +5,12 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+
+## 7 décembre 2026
+
+### Planning sur PC
+- **Grosses commandes** : quand les bulles de chargement ne tiennent plus sur la largeur (au-delà de 200 m³ environ selon l'écran), elles passent à la ligne au lieu d'être coupées à droite ; la ligne de commande s'agrandit d'autant. Comme sur téléphone.
+
 ## 6 décembre 2026
 
 ### Tablette et PC tactile

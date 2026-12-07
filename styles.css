@@ -570,7 +570,7 @@ button.bigdate:hover .d{color:var(--orange)}
 .s-h{margin:0 6px 0 4px}
 
 /* ===== ordre : heure, client, m³, chantier, formule, camion, pompe, commentaires ; bulles dessous ===== */
-.row{grid-template-rows:30px 27px auto}
+.row{grid-template-rows:30px minmax(27px,auto) auto}
 .row>*:not(.editby){height:30px}
 .row>.r-time{grid-row:1;font:500 15px var(--ui);font-variant-numeric:tabular-nums;letter-spacing:.01em}
 .r-client{font:700 15px var(--ui)}
@@ -578,7 +578,7 @@ button.bigdate:hover .d{color:var(--orange)}
 .r-vol{font:500 15px var(--ui);font-variant-numeric:tabular-nums;justify-content:flex-start}
 .row>.r-menu{grid-column:9}
 .row>.r-pills{grid-row:1;}
-.row>.r-tours{grid-row:2;grid-column:2/9;height:27px;border-top:1px dashed var(--line)}
+.row>.r-tours{grid-row:2;grid-column:2/9;min-height:27px;height:auto;flex-wrap:wrap;row-gap:3px;padding-block:3px;border-top:1px dashed var(--line)}
 .row>.r-det{grid-row:3;grid-column:2/9}
 .lh .r{justify-content:flex-start}
 .list.compact .row>.r-menu{grid-row:1;grid-column:7}
@@ -994,8 +994,8 @@ button.tag{cursor:pointer}
 .t.t2 small{font:500 10.5px var(--mono);opacity:.85;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t.t2.cp::after{content:none}
 .t-plus.t2 b{font-size:12px}
-.row.det2{grid-template-rows:28px 37px auto}
-.row.det2>.r-tours{height:37px;}
+.row.det2{grid-template-rows:28px minmax(37px,auto) auto}
+.row.det2>.r-tours{min-height:37px;}
 .row.det2 .t-add{height:31px;width:31px}
 .pk-v input{font-weight:700}
 /* bas de page : choix de vue centré ; haut : recherche et + Commande un peu décalés vers la gauche */
