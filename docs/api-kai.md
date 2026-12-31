@@ -43,6 +43,10 @@ Messages créés ou modifiés depuis `since` (par défaut : 24 h). Le chat garde
 ### `POST /chat/messages`
 `{ "text": "Bonjour", "replyTo": "id-du-message" }` (1000 caractères au plus ; `replyTo` facultatif) → `201 { "id", "createdAt" }`. Le message apparaît signé « Kai » avec le badge 🤖.
 
+### `POST /chat/typing`
+`{ "typing": true, "seconds": 120 }` (les deux facultatifs) affiche **« Kai écrit… »** en bas du chat, en direct, chez tout le monde. L'indicateur disparaît dès que Kai poste un message, au bout de `seconds` (180 au plus, valeur par défaut), ou avec `{ "typing": false }`. Rien n'est écrit dans le planning.
+Le planning l'affiche aussi de lui-même dès qu'un message humain a été remis à Kai par le webhook : inutile de l'appeler tout de suite, mais rappelez-le si le travail dure plus de 3 minutes.
+
 ## Proposer une modification
 
 ### `POST /actions`

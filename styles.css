@@ -2184,3 +2184,11 @@ dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}
 }
 .kai-bt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .kai-bt .btn.hold{min-width:13em;min-height:34px}
+
+/* ---------- Chat : message en cours d'envoi, « Kai écrit… » ---------- */
+.cw-env{display:block;margin-top:2px;font:11px var(--mono);color:var(--muted)}
+.cw-typing{align-self:flex-start;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--info-ink);padding:4px 2px}
+.cw-typing i{display:inline-flex;gap:3px;margin-left:1px}
+.cw-typing i b{width:4px;height:4px;border-radius:50%;background:currentColor;animation:kai-dot 1.2s ease-in-out infinite}
+.cw-typing i b:nth-child(2){animation-delay:.15s}.cw-typing i b:nth-child(3){animation-delay:.3s}
+@keyframes kai-dot{0%,60%,100%{opacity:.25;translate:0 0}30%{opacity:1;translate:0 -3px}}

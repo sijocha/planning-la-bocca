@@ -1343,3 +1343,29 @@ def test_kai_echec_d_application_signale(ouvrir):
     assert appels[1][0] == "/actions/act_1/applied" and appels[1][1] == {"ok": False, "error": "commande introuvable"}, appels
     assert "Non appliquée" in pg.locator(".toast").last.inner_text()
     assert not pg.errs
+
+
+def test_chat_message_affiche_tout_de_suite_et_kai_ecrit(ouvrir):
+    pg = ouvrir(role="centraliste", tel=True)
+    pg.evaluate("()=>{S.chat=[];chatOpen()}"); pg.wait_for_timeout(150)
+    # le message apparaît dans le même instant, sans attendre le serveur ni un rendu du planning
+    n = pg.evaluate("()=>{window.render=()=>{};chatSend('Bonjour tout de suite');return document.querySelectorAll('.chatwin .cw-m').length}")
+    assert n == 1
+    assert "Bonjour tout de suite" in pg.locator(".chatwin .cw-m").inner_text()
+    # « Kai écrit… » diffusé par le serveur
+    pg.evaluate("()=>kaiTyping({until:new Date(Date.now()+18e4).toISOString()})")
+    t = pg.locator(".chatwin .cw-typing")
+    assert t.is_visible() and "Kai écrit" in t.inner_text()
+    # disparaît dès que Kai poste
+    pg.evaluate("()=>{S.chat.push({id:'k9',ts:Date.now(),by:'Kai',role:'bot',t:'Voilà'});chatRender()}")
+    assert pg.locator(".chatwin .cw-typing").count() == 0
+    # et tout seul au bout du délai (jamais plus de 3 minutes)
+    pg.evaluate("()=>kaiTyping({until:new Date(Date.now()+300).toISOString()})")
+    assert pg.locator(".chatwin .cw-typing").count() == 1
+    pg.wait_for_timeout(600)
+    assert pg.locator(".chatwin .cw-typing").count() == 0
+    j = pg.evaluate("()=>{kaiTyping({until:new Date(Date.now()+36e5).toISOString()});return KAI_T.jusqua-Date.now()}")
+    assert j <= 180000
+    pg.evaluate("()=>kaiTyping({stop:true})")
+    assert pg.locator(".chatwin .cw-typing").count() == 0
+    assert not pg.errs

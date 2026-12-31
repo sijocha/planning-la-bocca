@@ -797,7 +797,7 @@ const CHAT_DAYS=7;
 let chatWin=null;
 const chatList=()=>{const lim=Date.now()-CHAT_DAYS*864e5;return (S.chat||[]).filter(m=>m.ts>=lim).sort((a,b)=>a.ts-b.ts)};
 function chatPurge(){const lim=Date.now()-CHAT_DAYS*864e5;const n=(S.chat||[]).length;S.chat=(S.chat||[]).filter(m=>m.ts>=lim);return S.chat.length!==n}
-function chatSend(t,ref){t=String(t||'').trim();if(!t)return false;S.chat=S.chat||[];S.chat.push({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),by:author(),role:role(),t:t.slice(0,1000),ref:ref||null});chatPurge();prefs.chatSeen=Date.now();savePrefs();commit();return true}
+function chatSend(t,ref){t=String(t||'').trim();if(!t)return false;S.chat=S.chat||[];S.chat.push({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),by:author(),role:role(),t:t.slice(0,1000),ref:ref||null});chatPurge();prefs.chatSeen=Date.now();savePrefs();commit();chatRender(true);return true}   // affiché tout de suite, « envoi… » jusqu'à la réponse du serveur
 function chatUnread(){const me=author();return chatList().filter(m=>m.ts>(prefs.chatSeen||0)&&m.by!==me).length}
 const chatOn=()=>!!(chatWin&&!chatWin.hidden);
 function chatNav(){if(isPhone()&&S)renderChrome()}
@@ -828,7 +828,8 @@ function chatOpen(){if(RO())return;
 function chatRender(force){if(!chatWin||chatWin.hidden)return;const box=chatWin.querySelector('.cw-l');const atEnd=force||box.scrollTop+box.clientHeight>=box.scrollHeight-40;
   const me=author();let last='';const L=chatList();
   box.innerHTML=L.length?L.map(m=>{const d=new Date(m.ts);const iso=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;const sep=iso!==last?`<div class="cw-d">${esc(iso===TODAY?'Aujourd\'hui':dayShort(iso))}</div>`:'';last=iso;
-    return `${sep}<div class="cw-m ${m.by===me?'mine':''} r-${esc(m.role||'')}"><div class="cw-a"><b>${m.role==='bot'?'<span class="bot-b" title="Assistant automatique">🤖</span> ':''}${esc(m.by)}</b><span>${pad(d.getHours())}:${pad(d.getMinutes())}</span></div>${m.ref?`<div class="cw-ref">↳ Réponse à « ${esc(m.ref.t)} »</div>`:''}<div class="cw-t">${esc(m.t)}</div>${m.card?kaiCard(m):''}</div>`}).join(''):'<p class="cw-empty">Aucun message ces 7 derniers jours. Écrivez le premier.</p>';
+    return `${sep}<div class="cw-m ${m.by===me?'mine':''} r-${esc(m.role||'')}"><div class="cw-a"><b>${m.role==='bot'?'<span class="bot-b" title="Assistant automatique">🤖</span> ':''}${esc(m.by)}</b><span>${pad(d.getHours())}:${pad(d.getMinutes())}</span></div>${m.ref?`<div class="cw-ref">↳ Réponse à « ${esc(m.ref.t)} »</div>`:''}<div class="cw-t">${esc(m.t)}</div>${m.card?kaiCard(m):''}${MODE==='shared'&&pending['chat/'+m.id]?'<small class="cw-env">envoi…</small>':''}</div>`}).join(''):'<p class="cw-empty">Aucun message ces 7 derniers jours. Écrivez le premier.</p>';
+  if(kaiEcrit(L))box.insertAdjacentHTML('beforeend','<div class="cw-typing" role="status"><span class="bot-b" aria-hidden="true">🤖</span> Kai écrit<i aria-hidden="true"><b></b><b></b><b></b></i></div>');
   if(atEnd)box.scrollTop=box.scrollHeight;
   const ps=(typeof peers!=='undefined'?peers:[]).filter(p=>p.kind==='viewer'&&p.presence&&p.presence.nom);const names=[...new Set(ps.map(p=>p.presence.nom))];
   if(KAI&&KAI.actif&&KAI.vu_le&&Date.now()-Date.parse(KAI.vu_le)<15*6e4)names.push('Kai 🤖');
@@ -840,6 +841,9 @@ function chatRender(force){if(!chatWin||chatWin.hidden)return;const box=chatWin.
    commande inchangée), puis CE planning applique la modification par le chemin normal (tours, journal, historique, direct). */
 const KAI_ST={attente:'En attente',application:'Confirmée · application en cours…',confirmee:'Confirmée',refusee:'Refusée',expiree:'Expirée',conflit:'Commande modifiée entre-temps',erreur:'Erreur à l\'application'};
 let KAI=null;   // état public de Kai : {actif, vu_le}
+let KAI_T=null;  // « Kai écrit… » : {vus : messages de Kai déjà là, jusqua} ; s'efface au prochain message de Kai (sans comparer les horloges)
+function kaiTyping(p){clearTimeout(kaiTyping.t);if(!p||p.stop){KAI_T=null}else{const j=Math.min(Date.parse(p.until)||0,Date.now()+18e4)||Date.now()+18e4;KAI_T={vus:new Set((S&&S.chat||[]).filter(m=>m.role==='bot').map(m=>m.id)),jusqua:j};kaiTyping.t=setTimeout(()=>{KAI_T=null;chatRender()},Math.max(0,j-Date.now())+50)}chatRender()}
+const kaiEcrit=L=>{if(!KAI_T)return false;if(Date.now()>KAI_T.jusqua||L.some(m=>m.role==='bot'&&!KAI_T.vus.has(m.id))){KAI_T=null;return false}return true};
 const monEmail=()=>String((ME&&ME.email)||prefs.email||'').toLowerCase();
 function kaiCard(m){const c=m.card,st=c.statut||'attente',exp=Date.parse(c.exp||'')||0,vivant=st==='attente'&&exp>Date.now();
   const moi=vivant&&!RO()&&(c.conf||[]).includes(monEmail());const hh=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
@@ -2683,7 +2687,7 @@ function flush(){if(OFFLINE_BOOT)return;
       if(body===null){if(pending[path]===P)delete pending[path];delete synced[path];return}
       const sent=res.body,sj=stable(sent);synced[path]=sj;
       const cur=pending[path];
-      if(cur===P||(cur&&cur.j===j))delete pending[path];
+      if(cur===P||(cur&&cur.j===j)){delete pending[path];if(path.startsWith('chat/'))chatRender()}
       else if(cur&&cur.body){   // modifiée encore pendant l'envoi : on repart de ce qui vient d'être enregistré
         if(res.merged){cur.body=merge3(body,cur.body,sent);cur.j=stable(cur.body)}
         cur.base=sj;cur.ver=res.ver}
@@ -2705,6 +2709,8 @@ function overlayPending(){
     else if(col==='days'){if(b)S.days[id]=clone(b)}
     else if(col==='ref'&&b)S[id]=clone(b.v)});
 }
+// un message de chat ne redessine que le chat ; le planning seulement si le nombre de non-lus change (pastille)
+function chatSnap(){overlayPending();saveMirror();if(!(ready.o&&ready.d&&ready.r)){renderSync();return}chatRender();const n=chatUnread();if(n!==chatSnap.n){chatSnap.n=n;render()}}
 function applySnap(){overlayPending();saveMirror();if(ready.o&&ready.d&&ready.r){render();if(sync.online&&!sync.cache&&sync.last&&prefs.menage!==TODAY){clearTimeout(applySnap.m);applySnap.m=setTimeout(menage,4000)}}else renderSync()}
 function startShared(db){
   DB=db;MODE='shared';
@@ -2717,7 +2723,7 @@ function startShared(db){
       S.orders.forEach(o=>{synced['orders/'+o.id]=stable(o)});ready.o=true;fresh(s);applySnap()},()=>{sync.online=false;renderSync()});
   db.collection('days').onSnapshot(s=>{if(s.metadata.fromCache&&s.empty&&mir&&mir.orders)return;S.days={};s.docs.forEach(d=>{S.days[d.id]=clone(d.data());synced['days/'+d.id]=stable(S.days[d.id])});ready.d=true;fresh(s);applySnap()},()=>{sync.online=false;renderSync()});
   db.collection('ref').onSnapshot(s=>{if(s.metadata.fromCache&&s.empty&&mir&&mir.orders)return;s.docs.forEach(d=>{const b=d.data();if(REF_KEYS.includes(d.id)){S[d.id]=clone(b.v);synced['ref/'+d.id]=stable({v:b.v})}});ready.r=true;fresh(s);applySnap()},()=>{sync.online=false;renderSync()});
-  db.collection('chat').onSnapshot(s=>{S.chat=s.docs.map(d=>{const x=clone(d.data());x.id=d.id;return x});S.chat.forEach(c=>{synced['chat/'+c.id]=stable(c)});fresh(s);applySnap()},()=>{});
+  db.collection('chat').onSnapshot(s=>{S.chat=s.docs.map(d=>{const x=clone(d.data());x.id=d.id;return x});S.chat.forEach(c=>{synced['chat/'+c.id]=stable(c)});fresh(s);chatSnap()},()=>{});
   if(Object.keys(pending).length)flush();
   window.addEventListener('online',()=>{sync.online=true;flush();renderSync()});
   window.addEventListener('offline',()=>{sync.online=false;renderSync()});
@@ -3146,7 +3152,7 @@ function supaRoom(sb){
     // un ancien canal du même nom encore enregistré serait renvoyé tel quel (déjà abonné) : on le retire d'abord
     try{for(const c of (sb.getChannels?sb.getChannels():[]))if(c.topic==='realtime:presence-planning')await sb.removeChannel(c)}catch(e){}
     let me;try{me=ch=sb.channel('presence-planning',{config:{private:true,presence:{key}}});
-    ch.on('presence',{event:'sync'},tell)
+    ch.on('presence',{event:'sync'},tell).on('broadcast',{event:'kai-typing'},m=>{try{kaiTyping(m.payload)}catch(e){}})
       .subscribe(st=>{if(ch!==me)return;if(st==='SUBSCRIBED'){joined=true;tries=0;ch.track(state).catch(()=>{});tell()}
         else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED')retry();
         if(typeof renderSync==='function')renderSync()})}catch(e){ch=null;retry()}

@@ -47,6 +47,7 @@ const rep = (b, s = 200) => new Response(b == null ? null : JSON.stringify(b), {
 io.now = () => T; io.sleep = async () => {}; io.later = p => p;
 io.fetch = async (url, init = {}) => {
   const m = init.method || 'GET';
+  if (url.endsWith('/realtime/v1/api/broadcast')) { (B.diffusions ||= []).push(JSON.parse(init.body).messages[0]); return rep({}, 202); }
   if (url.startsWith('https://kai.example')) { hooks.push({ headers: init.headers, body: init.body }); return rep({}, hooks.status || 200); }
   if (url.endsWith('/auth/v1/user')) { const e = users[(init.headers.Authorization || '').slice(7)]; return e ? rep({ email: e }) : rep({}, 401); }
   const u = new URL(url, 'http://x'), t = u.pathname.replace('/rest/v1/', '');
@@ -239,4 +240,26 @@ test('échec d\'application : carte en erreur et webhook action.failed', async (
   assert.deepEqual([b.event, b.data.applied, b.data.error], ['action.failed', false, 'chargement commencé']);
   const g = await (await kai('GET', '/api/actions/' + a.id)).json();
   assert.deepEqual([g.status, g.error], ['failed', 'chargement commencé']);
+});
+
+test('« Kai écrit… » : par Kai, et dès qu\'un message humain lui est remis', async () => {
+  reset();
+  const r = await kai('POST', '/api/chat/typing', {}); assert.equal(r.status, 200);
+  let d = B.diffusions.at(-1);
+  assert.deepEqual([d.topic, d.event, d.private], ['presence-planning', 'kai-typing', true]);
+  assert.equal(Date.parse(d.payload.until) - T, 180000, '3 minutes au plus');
+  await kai('POST', '/api/chat/typing', { seconds: 20 }); assert.equal(Date.parse(B.diffusions.at(-1).payload.until) - T, 20000);
+  await kai('POST', '/api/chat/typing', { typing: false }); assert.deepEqual(B.diffusions.at(-1).payload, { stop: true });
+  assert.equal((await kai('POST', '/api/chat/typing', { typing: 'oui' })).status, 400);
+  assert.equal((await kai('POST', '/api/chat/typing', {}, 'kai_faux')).status, 401);
+  B.diffusions.length = 0;
+  await interne('evenement', { event: 'chat.message.created', id: 'm2', new: { ts: T, by: 'Jonathan', role: 'centraliste', t: 'Kai ?' } });
+  assert.equal(B.diffusions.length, 1, 'webhook remis : indicateur affiché');
+  hooks.status = 503;
+  await interne('evenement', { event: 'chat.message.created', id: 'm3', new: { ts: T, by: 'Jonathan', role: 'centraliste', t: 'Kai ?' } });
+  assert.equal(B.diffusions.length, 1, 'webhook en échec : pas d\'indicateur');
+  hooks.status = 200;
+  const o1 = B.documents.find(x => x.id === 'o1').data;
+  await interne('evenement', { event: 'commande.updated', id: 'o1', old: o1, new: { ...o1, h: '09:00' } });
+  assert.equal(B.diffusions.length, 1, 'pas pour une commande');
 });

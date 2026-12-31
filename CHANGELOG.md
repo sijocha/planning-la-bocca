@@ -7,6 +7,13 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+## 31 décembre 2026 · version 2.3
+
+### Chat
+- Un message envoyé **s'affiche tout de suite** (« envoi… » dessous jusqu'à l'accord du serveur), sans attendre le retour du serveur.
+- Un nouveau message ne redessine plus tout le planning : seul le chat se met à jour (le planning seulement pour la pastille des non-lus).
+- **« Kai écrit… »** s'affiche en bas du chat, pour tout le monde, dès qu'un message a été transmis à Kai et pendant qu'il travaille ; il disparaît à sa réponse, ou au bout de 3 minutes.
+
 ## 31 décembre 2026 · version 2.2
 
 ### Bot Kai

@@ -7,6 +7,7 @@
 //     GET  /api/demandes
 //     GET  /api/chat/messages?since=ISO
 //     POST /api/chat/messages            { text, replyTo? }
+//     POST /api/chat/typing              { typing?: true|false, seconds?: 1-180 }  → « Kai écrit… » chez tout le monde
 //     POST /api/actions                  { type, commandeId?, changes, message?, confirmableBy?, expiresInMinutes? }
 //     GET  /api/actions/{id}
 //   Le jeton de Kai ne modifie JAMAIS une commande : une action devient une carte ✅ / ❌ dans le chat,
@@ -164,6 +165,18 @@ const actionJSON = (a: any) => ({
   createdAt: a.cree_le, expiresAt: a.expire_le, decidedBy: a.decide_par, decidedAt: a.decide_le, appliedAt: a.applique_le, error: a.erreur,
 });
 
+// ---------- diffusion en direct (canal du planning, sans rien écrire en base) ----------
+export async function diffuser(event: string, payload: unknown) {
+  const h: Record<string, string> = { apikey: KEY, "Content-Type": "application/json" };
+  if (KEY.startsWith("eyJ")) h.Authorization = "Bearer " + KEY;
+  try {
+    const r = await io.fetch(`${URL_}/realtime/v1/api/broadcast`, { method: "POST", headers: h, body: JSON.stringify({ messages: [{ topic: "presence-planning", event, payload, private: true }] }) });
+    if (!r.ok) await audit("diffusion en échec", { detail: { event, status: r.status } });
+    return r.status;
+  } catch (_) { await audit("diffusion en échec", { detail: { event, status: 0 } }); return 0; }
+}
+const ecrit = (secondes = 180) => diffuser("kai-typing", { until: iso(io.now() + Math.min(180, Math.max(1, secondes)) * 1000) });
+
 // ---------- webhook sortant ----------
 export async function envoyer(cfg: any, event: string, data: unknown) {
   if (!cfg?.actif || !cfg.webhook_url) return { envoye: false };
@@ -228,6 +241,13 @@ async function routeKai(req: Request, cfg: any, chemin: string[], u: URL): Promi
     const rows = await db(`documents?collection=eq.chat&modifie_le=gt.${encodeURIComponent(iso(t))}&select=id,data,modifie_le&order=modifie_le.asc&limit=500`);
     await audit("lecture", { detail: { route: "chat", n: rows.length } });
     return json({ messages: rows.map((r: any) => ({ id: r.id, createdAt: iso(+r.data.ts || Date.parse(r.modifie_le)), updatedAt: r.modifie_le, author: r.data.by, role: r.data.role || null, bot: r.data.role === "bot", text: r.data.t, replyTo: r.data.ref?.id || null, card: r.data.card ? { actionId: r.data.card.aid, statut: r.data.card.statut } : null })) });
+  }
+  if (r0 === "chat" && r1 === "typing" && M === "POST") {
+    const b = (await corps()) || {};
+    if (b.typing != null && typeof b.typing !== "boolean") return err(400, "typing doit valoir true ou false");
+    const st = b.typing === false ? await diffuser("kai-typing", { stop: true }) : await ecrit(+b.seconds || 180);
+    if (st < 200 || st >= 300) return err(502, "Diffusion impossible", { status: st });
+    return json({ ok: true, typing: b.typing !== false });
   }
   if (r0 === "chat" && r1 === "messages" && M === "POST") {
     const b = await corps();
@@ -390,7 +410,8 @@ async function routeInterne(req: Request, cfg: any, quoi: string): Promise<Respo
       if (b.event === "commande.updated" && b.new.masq && !b.old?.masq) b.event = "commande.cancelled";
       data = { commande: nv, avant: av, champs, par: qui };
     } else return err(400, "event inconnu");
-    await io.later(envoyer(cfg, b.event, data));
+    // un message humain bien remis à Kai : « Kai écrit… » s'affiche tout de suite, avant même qu'il démarre
+    await io.later(envoyer(cfg, b.event, data).then((r) => r.envoye && b.event === "chat.message.created" ? ecrit() : null));
     return json({ ok: true }, 202);
   }
   return err(404, "Route inconnue");
