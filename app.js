@@ -1459,10 +1459,51 @@ const HOLD_HINT='<p class="hold-hint">Maintenez le bouton 3 secondes pour confir
  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-hold]'))e.preventDefault()});
  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-hold]')){e.preventDefault();e.stopPropagation()}},true);   // un simple clic ne confirme jamais
 }
-// Retour d'appui façon Craie sur les boutons ordinaires : une teinte part du doigt (visuel seulement, aucun délai d'action)
-document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.btn:not(.hold),.pop-b');if(!b||e.button>0||b.disabled)return;const q=b.getBoundingClientRect();
-  b.style.setProperty('--px',(e.clientX-q.left).toFixed(0)+'px');b.style.setProperty('--py',(e.clientY-q.top).toFixed(0)+'px');b.style.setProperty('--rmax',(Math.hypot(q.width,q.height)+4).toFixed(0)+'px');
-  b.classList.remove('press-off');b.classList.add('press');const up=()=>{b.classList.add('press-off');setTimeout(()=>b.classList.remove('press','press-off'),280);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};addEventListener('pointerup',up);addEventListener('pointercancel',up)},{passive:true});
+/* ---------- Appui façon Craie (« Click To Fill », youneslaaroussi/ui-buttons, MIT ; kit Craie de Somme Toute) ----------
+   Chaque appui remplit le bouton d'un disque plein qui part du doigt et le suit ; un appui bref finit vite de remplir puis se vide.
+   Sur la barre du bas, les vues et les listes, le doigt peut glisser d'une case à sa voisine : l'action part au lever, sur la case visée.
+   Visuel seulement : l'action reste le clic habituel (aucun délai, rien de changé pour la souris et le clavier). */
+{const TF_SEL='.btn:not(.hold),.pop-b,.pop-c,.om-q,.nav-b,.sheet-it,.seg button,.chip,.ib,.mo,.resa,.sheet-me';
+ const TF_GLIDE='.nav-b,.seg button,.sheet-it,.pop-c,.om-q';
+ const FULL=520,QUICK=170,EMPTY=260,calme=matchMedia('(prefers-reduced-motion: reduce)');
+ const F=new Map();let raf=0,last=0,G=null,mute=null,muteT=0;
+ const ease=p=>1-Math.pow(1-p,2.2),inv=r=>1-Math.pow(1-Math.min(1,r),1/2.2);
+ function of(b){let f=F.get(b);if(!f){const d=document.createElement('span');d.className='tf-d';d.setAttribute('aria-hidden','true');
+   const st=getComputedStyle(b).position==='static';if(st)b.style.position='relative';b.append(d);b.classList.add('tf');
+   f={b,d,st,x:0,y:0,p:0,r:0,dir:0,dur:FULL,done:null};F.set(b,f)}return f}
+ function drop(f){F.delete(f.b);f.d.remove();f.b.classList.remove('tf','tf-inv');if(f.st)f.b.style.position=''}
+ function run(){if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
+ function tick(now){const dt=Math.min(48,Math.max(0,now-last));last=now;raf=0;let more=false;
+   for(const f of [...F.values()]){const w=f.b.offsetWidth,h=f.b.offsetHeight;if(!f.b.isConnected||!w){drop(f);continue}
+     const max=Math.hypot(Math.max(f.x,w-f.x),Math.max(f.y,h-f.y))+2;
+     if(f.dir>0){const was=f.p;f.p=calme.matches?1:Math.min(1,f.p+dt/f.dur);f.r=ease(f.p);if(f.p===1&&was<1&&f.done){const k=f.done;f.done=null;k()}if(f.p<1)more=true}
+     else{f.r=Math.max(0,f.r-(calme.matches?1:dt/EMPTY));f.p=inv(f.r);if(!f.r){drop(f);continue}more=true}
+     f.b.classList.toggle('tf-inv',f.r>.42);
+     f.d.style.setProperty('--px',f.x.toFixed(1)+'px');f.d.style.setProperty('--py',f.y.toFixed(1)+'px');f.d.style.setProperty('--r',(f.r*max).toFixed(1)+'px');f.d.classList.toggle('tf-h',f.dir>0)}
+   if(more)raf=requestAnimationFrame(tick)}
+ const place=(f,X,Y)=>{const q=f.b.getBoundingClientRect();f.x=X-q.left;f.y=Y-q.top;run()};
+ const grow=(f,dur,done)=>{f.dir=1;f.dur=dur;f.done=done||null;run()};
+ const empty=f=>{f.dir=-1;f.done=null;run()};
+ const dedans=(b,X,Y)=>{const q=b.getBoundingClientRect();return X>=q.left-6&&X<=q.right+6&&Y>=q.top-6&&Y<=q.bottom+6};
+ document.addEventListener('pointerdown',e=>{
+   if(G&&e.pointerId!==G.id){const f=F.get(G.b);if(f)empty(f);G=null;return}   // deuxième doigt : on annule
+   if(e.button>0||!e.isPrimary)return;const b=e.target.closest&&e.target.closest(TF_SEL);
+   if(!b||b.disabled||b.getAttribute('aria-disabled')==='true')return;
+   G={b,b0:b,id:e.pointerId,touch:e.pointerType!=='mouse'};const f=of(b);place(f,e.clientX,e.clientY);grow(f,FULL)},true);
+ document.addEventListener('pointermove',e=>{if(!G||e.pointerId!==G.id)return;const f=F.get(G.b);if(!f)return;
+   if(dedans(G.b,e.clientX,e.clientY)){place(f,e.clientX,e.clientY);if(f.dir<=0)grow(f,FULL);return}
+   if(f.dir>0)empty(f);
+   if(!G.touch||!G.b.matches(TF_GLIDE))return;
+   const o=document.elementFromPoint(e.clientX,e.clientY),n=o&&o.closest&&o.closest(TF_GLIDE);
+   if(n&&n!==G.b&&!n.disabled&&n.parentElement===G.b.parentElement){G.b=n;const g=of(n);place(g,e.clientX,e.clientY);grow(g,FULL);if(navigator.vibrate)navigator.vibrate(5)}},{capture:true,passive:true});
+ const fin=e=>{if(!G||e.pointerId!==G.id)return;const o=G;G=null;const f=F.get(o.b);if(!f)return;
+   if(e.type==='pointercancel'||!dedans(o.b,e.clientX,e.clientY)){empty(f);return}
+   if(o.b!==o.b0){mute=o.b0.parentElement;muteT=performance.now();setTimeout(()=>{if(o.b.isConnected&&!o.b.disabled)o.b.click()})}   // glissé jusqu'à une voisine : on agit sur elle
+   if(f.p>=1)empty(f);else grow(f,QUICK,()=>setTimeout(()=>empty(f),90))};
+ document.addEventListener('pointerup',fin,true);document.addEventListener('pointercancel',fin,true);
+ // le clic natif d'un glissé tombe sur le parent commun : on l'ignore (l'action est déjà partie sur la case visée)
+ document.addEventListener('click',e=>{if(mute&&e.isTrusted&&performance.now()-muteT<450&&e.target===mute){e.stopImmediatePropagation();e.preventDefault()}},true);
+}
 function confirmPop(anchor,title,detail,okLabel,fn,danger){
   const html=`<div class="pop-h">${esc(title)}</div>${detail?`<p class="muted" style="margin:0">${esc(detail)}</p>`:''}<div class="pop-cf">${danger?holdBtn('cfok',okLabel):`<button class="btn primary" data-pa="cfok">${esc(okLabel)}</button>`}<button class="btn" data-pa="cfno">Annuler</button></div>${danger?HOLD_HINT:''}`;
   const h={cfok(){return fn()},cfno(){return 'close'}};

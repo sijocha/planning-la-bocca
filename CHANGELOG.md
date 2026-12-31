@@ -7,6 +7,14 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+## 31 décembre 2026 · version 2.4
+
+### Appuis façon « Craie »
+- Chaque bouton se **remplit d'un disque de couleur qui part du doigt** et le suit ; un appui bref finit vite de remplir puis se vide, le texte s'inverse sur le disque (idée « Click To Fill », youneslaaroussi/ui-buttons, licence MIT, et kit Craie de Somme Toute). Le précédent retour d'appui, trop discret, est remplacé.
+- Concerne les boutons, les menus, la barre du bas du téléphone, le menu latéral, les vues, les raccourcis d'une commande, les pastilles et les étiquettes.
+- Sur téléphone, le doigt peut **glisser d'un onglet de la barre du bas à son voisin** (et dans les vues, les menus et les raccourcis) : l'action part au lever, sur la case visée.
+- Avec « réduire les animations » activé sur l'appareil, le remplissage est immédiat.
+
 ## 31 décembre 2026 · version 2.3
 
 ### Chat

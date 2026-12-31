@@ -1063,7 +1063,8 @@ table.conv th,table.conv td{overflow:hidden;text-overflow:ellipsis}
 /* blocs, boutons, petits encadrés : fond transparent teinté (jamais sans fond) */
 .btn:not(.primary):not(.danger):not(.strong),.ib,.seg button:not(.on),.chip.add,.s-add,.t-add,.pk-m,.pop-c:not(.on),.pop-b,.pop .ps .pop-b:not(.strong),.chip.more{background-color:color-mix(in srgb,var(--ink) 6%,transparent)!important}
 .row>.r-menu{background-color:color-mix(in srgb,var(--ink) 3%,transparent)}
-.btn:not(.primary):not(.danger):not(.strong):hover,.ib:hover,.seg button:not(.on):hover,.chip.add:hover,.s-add:hover,.t-add:hover,.r-menu:hover,.pop-c:not(.on):hover,.pop-b:hover,.pop .ps .pop-b:not(.strong):hover{background-color:color-mix(in srgb,var(--ink) 13%,transparent)!important;color:var(--ink)}
+.btn:not(.primary):not(.danger):not(.strong):hover,.ib:hover,.seg button:not(.on):hover,.chip.add:hover,.s-add:hover,.t-add:hover,.r-menu:hover,.pop-c:not(.on):hover,.pop-b:hover,.pop .ps .pop-b:not(.strong):hover{background-color:color-mix(in srgb,var(--ink) 13%,transparent)!important}
+.btn:not(.primary):not(.danger):not(.strong):hover:not(.tf-inv),.ib:hover:not(.tf-inv),.seg button:not(.on):hover:not(.tf-inv),.chip.add:hover:not(.tf-inv),.s-add:hover:not(.tf-inv),.t-add:hover:not(.tf-inv),.r-menu:hover:not(.tf-inv),.pop-c:not(.on):hover:not(.tf-inv),.pop-b:hover:not(.tf-inv),.pop .ps .pop-b:not(.strong):hover:not(.tf-inv){color:var(--ink)}
 .chip:not(.on):not(.ok):not(.bad):not(.warn):not(.info):not(.prod):not(.panne):not(.add){background-color:color-mix(in srgb,var(--ink) 4%,var(--panel))}
 .mo:not(.on):not(.warn):not(.bad):not(.bag){background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
 .lk-r,.aide-d{background-color:color-mix(in srgb,var(--ink) 3%,var(--panel))}
@@ -2126,9 +2127,16 @@ dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}
 .pop-alert{color:var(--bad-ink)}
 .pop-alert-b{font-size:13.5px;line-height:1.45}.pop-alert-b ul{margin:4px 0 6px;padding-left:18px}.pop-alert-b p{margin:4px 0}
 /* Retour d'appui (thème Craie) : une teinte part du doigt sur les boutons ordinaires */
-@property --rr{syntax:'<length>';inherits:false;initial-value:0px}
-.btn.press,.pop-b.press{background-image:radial-gradient(circle at var(--px,50%) var(--py,50%),color-mix(in srgb,currentColor 14%,transparent) calc(var(--rr) - .7px),transparent var(--rr));--rr:var(--rmax,160px);transition:--rr .52s cubic-bezier(.2,.9,.25,1)}
-.btn.press-off,.pop-b.press-off{background-image:none}
+/* Appui façon Craie : disque plein sous le texte (isolation : au-dessus du fond du bouton, sous son contenu), halo clair au doigt */
+.tf{isolation:isolate;--tf:var(--ink);--tfo:var(--panel)}
+.tf-d{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(circle at var(--px) var(--py),color-mix(in srgb,var(--tf) 78%,#fff) calc(var(--hh,0px) - .7px),transparent var(--hh,0px)),
+             radial-gradient(circle at var(--px) var(--py),var(--tf) calc(var(--r) - .7px),transparent var(--r))}
+.tf-d.tf-h{--hh:26px}
+.tf.tf-inv.tf-inv,.tf.tf-inv.tf-inv :not(.tf-d){color:var(--tfo);transition:color .12s}
+.btn.primary.tf,.nav-b.on.tf,.seg button.on.tf,.btn.danger.tf{--tf:var(--orange);--tfo:#fff}
+.chip.tf,.ib.tf,.mo.tf,.resa.tf{--tf:color-mix(in srgb,currentColor 24%,transparent);--tfo:currentColor}
+.chip.tf .tf-d.tf-h,.ib.tf .tf-d.tf-h,.mo.tf .tf-d.tf-h,.resa.tf .tf-d.tf-h{--hh:0px}
 
 /* ---------- Bot Kai : messages et cartes d'action dans le chat ---------- */
 .cw-m.r-bot{border-color:color-mix(in srgb,var(--info) 55%,var(--line-strong));background:color-mix(in srgb,var(--info) 7%,var(--panel))}

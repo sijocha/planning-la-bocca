@@ -1369,3 +1369,25 @@ def test_chat_message_affiche_tout_de_suite_et_kai_ecrit(ouvrir):
     pg.evaluate("()=>kaiTyping({stop:true})")
     assert pg.locator(".chatwin .cw-typing").count() == 0
     assert not pg.errs
+
+
+def test_appui_craie_remplit_depuis_le_doigt_et_glisse(ouvrir):
+    pg = ouvrir(role="centraliste", tel=True)
+    nav = pg.locator(".nav-b")
+    b = nav.nth(1); bx = b.bounding_box()
+    pg.mouse.move(bx["x"] + 15, bx["y"] + 12); pg.mouse.down(); pg.wait_for_timeout(300)
+    r = pg.evaluate("()=>{const d=document.querySelector('.nav-b .tf-d');return d&&[d.style.getPropertyValue('--px'),parseFloat(d.style.getPropertyValue('--r'))]}")
+    assert r and r[0] == "15.0px" and r[1] > 20, r          # le disque part du doigt et grandit
+    assert "tf-inv" in b.get_attribute("class")              # texte inversé sur le disque
+    pg.mouse.up(); pg.wait_for_timeout(700)
+    assert pg.locator(".tf-d").count() == 0                   # puis se vide et disparaît
+    # glisser le doigt d'un onglet à son voisin : l'action part sur l'onglet visé
+    nav.nth(0).click(); pg.wait_for_timeout(600)
+    t0 = pg.evaluate("()=>view.tab")
+    a, c = nav.nth(0).bounding_box(), nav.nth(1).bounding_box()
+    pg.evaluate("""([x0,y,x1])=>{const t=document.elementFromPoint(x0,y);const ev=(n,x,el)=>el.dispatchEvent(new PointerEvent(n,{bubbles:true,clientX:x,clientY:y,pointerId:7,isPrimary:true,pointerType:'touch'}));
+      ev('pointerdown',x0,t);ev('pointermove',(x0+x1)/2,t);ev('pointermove',x1,t);ev('pointerup',x1,document.elementFromPoint(x1,y))}""",
+                [a["x"] + a["width"] / 2, a["y"] + a["height"] / 2, c["x"] + c["width"] / 2])
+    pg.wait_for_timeout(300)
+    assert pg.evaluate("()=>view.tab") == "demandes" and t0 != "demandes"
+    assert not pg.errs
