@@ -6,6 +6,28 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+
+## 31 décembre 2026
+
+### Commandes annulées
+- Une commande **annulée** ne demande plus le **bon de pompe** (ni sur la ligne, ni dans les raccourcis du téléphone).
+- À l'annulation, une fenêtre rappelle de **libérer les réservations** : camions SP et pompe.
+- Si une commande annulée **repart** (changement de statut), une fenêtre demande de **vérifier la réservation de la pompe, des camions et les prestations** (dérogation, accès, bon de pompe).
+
+### Bouton « maintenir 3 s »
+- Les actions lourdes (annuler ou terminer une commande, supprimer définitivement, retirer un élément de l'Administration) se confirment en **gardant le bouton enfoncé 3 secondes** : il se remplit de gauche à droite comme un trait de craie, se vide si on relâche trop tôt, et vibre légèrement sur téléphone à la fin. Il remplace la saisie de « SUPPR ».
+
+### Infos sur la ligne : couleur et priorité
+- Chaque info a une priorité : **Info simple** (gris), **À faire** (orange), **Urgent** (rouge), **OK** (vert). En vue Simple, « N infos » prend la couleur la plus urgente.
+- Les infos préfabriquées ont une couleur par défaut, réglable dans **Administration › Infos** (clic sur la pastille).
+
+### Heure modifiable depuis le planning
+- **Clic sur l'heure** d'une ligne (ordinateur) : nouvelle heure, motif (retard, changement de planning, demande du client…) et précision, puis confirmation « 07:30 → 09:00 ». Avec un motif, une info orange « Décalée de… » s'ajoute sur la ligne et le journal le note.
+- Seulement **avant le premier chargement** ; ensuite, l'heure se change par « Modifier la commande ».
+
+### Pompe BQA
+- Pompe BQA avec une formule qui n'est pas BQA : étiquette rouge **BQA ?** sur la ligne (jamais cachée dans le « +N »), alerte dans « À surveiller », message rouge dans la fiche commande et avertissement à l'enregistrement.
+
 ## 7 décembre 2026
 
 ### Planning sur PC

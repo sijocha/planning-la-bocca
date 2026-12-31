@@ -3,6 +3,12 @@ Chaque test vérifie un comportement demandé ; un échec bloque la coche verte 
 JOUR = "2026-11-04"
 
 
+def maintenir(pg, sel="#pop [data-hold]"):
+    """Garde le bouton « maintenir » enfoncé (durée raccourcie dans les tests : window.HOLD_TEST)."""
+    b = pg.locator(sel).first; b.scroll_into_view_if_needed(); box = b.bounding_box()
+    pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2); pg.mouse.down(); pg.wait_for_timeout(450); pg.mouse.up(); pg.wait_for_timeout(350)
+
+
 def jour(pg, d=JOUR, tab="planning"):
     pg.evaluate(f"()=>{{view.date='{d}';view.tab='{tab}';view.mode='jour';render(true)}}")
     pg.wait_for_timeout(200)
@@ -74,8 +80,8 @@ def test_terminee_a_la_main_retire_le_complement(ouvrir):
     pg.evaluate(f"()=>{{view.date='{JOUR}';const o=byId('o19');o.plus=true;render(true);act('statut',document.body,o,{{}})}}")
     pg.evaluate("()=>{const b=[...popEl.querySelectorAll('[data-pa]')].find(b=>/Terminée/.test(b.textContent));b.click()}")
     pg.wait_for_timeout(200)
-    if pg.locator("#pop [data-pa=cfok]").count():   # tours non chargés : confirmation
-        pg.click("#pop [data-pa=cfok]"); pg.wait_for_timeout(200)
+    if pg.locator("#pop [data-hold=cfok]").count():   # tours non chargés : confirmation (bouton maintenu)
+        maintenir(pg)
     assert pg.evaluate("()=>[byId('o19').st,byId('o19').plus,!!document.querySelector('#row-o19 .t-add')]") == ["terminee", False, False]
 
 
@@ -736,7 +742,7 @@ def test_annuler_apres_une_action(ouvrir):
     # statut « Terminée » depuis le menu, puis Annuler
     pg.click("#row-o19 [data-act=menu]"); pg.wait_for_timeout(250)
     pg.click("[data-pa=st][data-v=terminee]"); pg.wait_for_timeout(300)
-    pg.click("#pop [data-pa=cfok]"); pg.wait_for_timeout(300)          # confirmation : tours non chargés retirés
+    maintenir(pg)          # confirmation (bouton maintenu) : tours non chargés retirés
     assert pg.evaluate("()=>[byId('o19').st,TR(byId('o19')).length]") == ["terminee", 0]
     pg.wait_for_timeout(100)
     assert pg.evaluate("()=>!!document.querySelector('.toast .toast-undo')")
@@ -939,7 +945,7 @@ def test_masquer_restaurer_supprimer(ouvrir):
     pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250)
     pg.click("#pop [data-pa=st][data-v=annulee]"); pg.wait_for_timeout(200)
     assert "Annuler cette commande" in pg.inner_text("#pop")
-    pg.click("#pop [data-pa=cfok]"); pg.wait_for_timeout(300)
+    maintenir(pg); pg.evaluate("()=>{if(!popEl.hidden)closePop()}"); pg.wait_for_timeout(200)
     assert abs(pg.evaluate("()=>totals(view.date).m3") - (t0 - m3)) < .01
     pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250)
     pg.click("#pop [data-pa=masq]"); pg.wait_for_timeout(300)
@@ -965,13 +971,13 @@ def test_masquer_restaurer_supprimer(ouvrir):
     pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250)
     pg.click("#pop [data-pa=restaure]"); pg.wait_for_timeout(300)
     assert pg.evaluate(f"()=>[!byId('{id}').masq,statut(byId('{id}'))]") == [True, "annulee"]
-    # supprimer définitivement : seulement masquée, en tapant SUPPR
+    # supprimer définitivement : seulement masquée, bouton maintenu 3 s (un simple clic ne fait rien)
     pg.evaluate(f"()=>{{byId('{id}').masq={{at:new Date().toISOString(),by:'x'}};render(true)}}")
     pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250)
     pg.click("#pop [data-pa=del]"); pg.wait_for_timeout(200)
-    assert pg.evaluate("()=>document.getElementById('del-b').disabled") is True
-    pg.fill("#del-c", "supp"); assert pg.evaluate("()=>document.getElementById('del-b').disabled") is True
-    pg.fill("#del-c", "suppr"); pg.click("#del-b"); pg.wait_for_timeout(300)
+    pg.click("#pop [data-hold=delok]"); pg.wait_for_timeout(300)
+    assert pg.evaluate(f"()=>!!byId('{id}')")          # simple clic : rien
+    maintenir(pg, "#pop [data-hold=delok]")
     assert pg.evaluate(f"()=>!byId('{id}')")
     assert not pg.errs
 
@@ -991,7 +997,7 @@ def test_commande_chargee_verrouillee_et_terminee_manuelle(ouvrir):
     pg.click("#pop [data-pa=st][data-v=terminee]"); pg.wait_for_timeout(200)
     t = pg.inner_text("#pop")
     assert f"{n} tours non chargés seront retirés" in t and "m³ livrés sur" in t, t
-    pg.click("#pop [data-pa=cfok]"); pg.wait_for_timeout(300)
+    maintenir(pg)
     assert pg.evaluate(f"()=>{{const o=byId('{id}');return [statut(o),total(o)===livre(o)]}}") == ["terminee", True]
     assert not pg.errs
 
@@ -1106,7 +1112,7 @@ def test_admin_bqa_decochable_et_defilement(ouvrir):
     pg.evaluate("()=>document.querySelector('#cfg-infos').scrollIntoView({block:'center'})"); pg.wait_for_timeout(300)
     y0 = pg.evaluate("()=>Math.round(document.querySelector('#cfg-infos').getBoundingClientRect().top)")
     n0 = pg.locator("#cfg-infos .chip").count()
-    pg.click("#cfg-infos .chip .x >> nth=0"); pg.wait_for_timeout(300); pg.click("#pop [data-pa=cfok]"); pg.wait_for_timeout(600)
+    pg.click("#cfg-infos .chip .x >> nth=0"); pg.wait_for_timeout(300); maintenir(pg); pg.wait_for_timeout(400)
     assert pg.locator("#cfg-infos .chip").count() == n0 - 1
     y1 = pg.evaluate("()=>Math.round(document.querySelector('#cfg-infos').getBoundingClientRect().top)")
     assert abs(y1 - y0) <= 2, (y0, y1)
@@ -1152,3 +1158,62 @@ def test_grosse_commande_bulles_a_la_ligne(ouvrir):
           const row=document.getElementById('row-'+o.id),c=row.querySelector('.r-tours'),b=c.getBoundingClientRect(),R=row.getBoundingClientRect();
           const T=[...c.querySelectorAll('.t')];return [T.length,T.filter(t=>{{const x=t.getBoundingClientRect();return x.right>b.right+1||x.bottom>R.bottom+1}}).length]}}""")
         assert r[0] >= 38 and r[1] == 0, (w, r)
+
+
+# ---------- 31 déc. : annulation / réactivation, pompe BQA, heure, couleurs des infos ----------
+def _aujourdhui(pg):
+    pg.evaluate(f"()=>{{S.orders.forEach(o=>{{if(o.date==='{JOUR}')o.date=TODAY}});view.tab='planning';view.mode='jour';view.date=TODAY;prefs.vue='detail';render(true)}}")
+
+def test_annulation_libere_les_reservations_et_reactivation(ouvrir):
+    pg = ouvrir(w=1440, h=900); _aujourdhui(pg)
+    id = pg.evaluate("()=>{const o=ordersOn(TODAY).find(o=>!TR(o).some(t=>t.s)&&!o.st);o.pompe={t:'36',f:'X',bon:false,resa:'ok'};o.cam='SP4';o.resa='ok';render(true);return o.id}")
+    pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250); pg.click("#pop [data-pa=st][data-v=annulee]"); pg.wait_for_timeout(250)
+    pg.click("#pop [data-hold=cfok]"); pg.wait_for_timeout(300)
+    assert pg.evaluate(f"()=>statut(byId('{id}'))") != "annulee"          # simple clic : rien
+    maintenir(pg)
+    t = pg.inner_text("#pop")
+    assert pg.evaluate(f"()=>statut(byId('{id}'))") == "annulee" and "libérez les réservations" in t.lower() and "SP4" in t and "pompe" in t
+    pg.click("#pop [data-pa=ok]"); pg.wait_for_timeout(200)
+    assert pg.locator(f"#row-{id} [data-act=pompe]").count() == 0          # plus de bon de pompe demandé
+    pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250); pg.click("#pop [data-pa=st][data-v=attente]"); pg.wait_for_timeout(300)
+    assert "réactivée" in pg.inner_text("#pop") and pg.evaluate(f"()=>statut(byId('{id}'))") == "attente"
+    pg.click("#pop [data-pa=ok]"); pg.wait_for_timeout(200)
+    assert pg.locator(f"#row-{id} [data-act=pompe]").count() == 1
+    assert not pg.errs
+
+def test_alerte_pompe_bqa_formule_non_bqa(ouvrir):
+    pg = ouvrir(w=1440, h=900); _aujourdhui(pg)
+    id = pg.evaluate("()=>{const o=ordersOn(TODAY).find(o=>!/BQA/.test(o.f));o.pompe={t:'BQA',f:'X',bon:false};render(true);return o.id}")
+    assert "BQA ?" in pg.inner_text(f"#row-{id}")
+    assert pg.evaluate("()=>watchItems(TODAY).join(' ').includes('Pompe BQA, formule non BQA')")
+    pg.evaluate(f"()=>{{byId('{id}').f='BQA C25/30';render(true)}}")
+    assert "BQA ?" not in pg.inner_text(f"#row-{id}")
+
+def test_heure_modifiable_avant_chargement(ouvrir):
+    pg = ouvrir(w=1440, h=900); _aujourdhui(pg)
+    id = pg.evaluate("()=>{const o=ordersOn(TODAY).find(o=>!TR(o).some(t=>t.s)&&!o.st);return o.id}")
+    h0 = pg.evaluate(f"()=>byId('{id}').h")
+    pg.click(f"#row-{id} .r-time"); pg.wait_for_timeout(250)
+    pg.fill("#pf0", "10:15"); pg.select_option("#pf1", "retard")
+    pg.evaluate("()=>popEl.querySelector('form').requestSubmit()"); pg.wait_for_timeout(250)
+    assert f"{h0} → 10:15" in pg.inner_text("#pop")
+    assert pg.evaluate(f"()=>byId('{id}').h") == h0                         # pas avant confirmation
+    pg.click("#pop [data-pa=cfok]"); pg.wait_for_timeout(300)
+    r = pg.evaluate(f"()=>{{const o=byId('{id}');return [o.h,o.pills.some(p=>p.c==='o'&&/Décalée/.test(p.t))]}}")
+    assert r == ["10:15", True]
+    # après un chargement : l'heure ne se change plus depuis le planning
+    pg.evaluate(f"()=>{{const o=byId('{id}');TR(o)[0].s=1;render(true)}}")
+    assert pg.get_attribute(f"#row-{id} .r-time", "data-act") is None
+    assert not pg.errs
+
+def test_couleurs_des_infos(ouvrir):
+    pg = ouvrir(w=1440, h=900); _aujourdhui(pg)
+    id = pg.evaluate("()=>{const o=ordersOn(TODAY)[0];o.pills=[{t:'Accès difficile',on:false}];S.config.infoC={'Appeler avant départ':'r'};render(true);return o.id}")
+    pg.evaluate(f"()=>pillsPop(document.querySelector('#row-{id} .r-menu'),'{id}')"); pg.wait_for_timeout(250)
+    pg.select_option("#pop .pe-r >> nth=0 >> select", "o")
+    pg.click("#pop [data-pe=pre][data-v='Appeler avant départ']"); pg.wait_for_timeout(100)
+    pg.evaluate("()=>popEl.querySelector('form').requestSubmit()"); pg.wait_for_timeout(300)
+    r = pg.evaluate(f"()=>byId('{id}').pills.map(p=>p.t+':'+(p.c||''))")
+    assert r == ["Accès difficile:o", "Appeler avant départ:r"], r
+    assert pg.locator(f"#row-{id} .chip.c-r").count() == 1 and pg.locator(f"#row-{id} .chip.c-o").count() == 1
+    assert not pg.errs
