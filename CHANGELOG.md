@@ -7,6 +7,11 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+## 31 décembre 2026 · version 2.5
+
+### Téléphone et tablette
+- Un appui long ne **sélectionne plus le texte** des menus, des boutons et du planning, comme dans une application. Les champs de saisie et les messages du chat restent sélectionnables pour copier.
+
 ## 31 décembre 2026 · version 2.4
 
 ### Appuis façon « Craie »

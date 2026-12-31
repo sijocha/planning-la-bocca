@@ -2200,3 +2200,11 @@ dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}
 .cw-typing i b{width:4px;height:4px;border-radius:50%;background:currentColor;animation:kai-dot 1.2s ease-in-out infinite}
 .cw-typing i b:nth-child(2){animation-delay:.15s}.cw-typing i b:nth-child(3){animation-delay:.3s}
 @keyframes kai-dot{0%,60%,100%{opacity:.25;translate:0 0}30%{opacity:1;translate:0 -3px}}
+
+/* ---------- Téléphone et tablette : pas de sélection de texte à l'appui long (comme une application) ----------
+   Restent sélectionnables : les champs de saisie, les messages du chat et les valeurs à copier. */
+@media (hover:none) and (pointer:coarse){
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  input,textarea,select,[contenteditable],[contenteditable] *,.cw-t,.kai-val code,.sel-ok{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+  .kai-val code{-webkit-user-select:all;user-select:all}
+}
