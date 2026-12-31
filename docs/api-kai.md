@@ -18,11 +18,14 @@ Commandes du planning entre deux dates (31 jours au plus ; `to` vaut `from` s'il
   "id": "o1", "date": "2026-11-04", "heure": "07:30",
   "client": { "id": "c1", "nom": "Client", "numero": "600123" },
   "chantier": { "id": "h1", "nom": "Villa", "adresse": "1 rue …" },
-  "m3": 12, "complementPossible": false, "formule": "C25/30", "camion": "8x4",
+  "m3": 12, "complementPossible": false, "formule": "C25/30",
+  "camion": "8x4", "camionParDefaut": true, "m3ParCamion": null,
+  "sap": "600123", "tours": 2, "toursCharges": 0, "m3Charges": 0,
   "pompe": "Fournisseur 36 m", "commentaires": ["Appeler avant départ"],
   "statut": "attente", "type": "commande", "auteur": "Morgan", "modifieLe": "2026-11-03T10:00:00+00:00"
 } ] }
 ```
+`camion` : le type de camion, celui de la commande ou, s'il n'est pas précisé, le type par défaut de la centrale (comme le planning l'affiche) ; `camionParDefaut` vaut alors `true`. `m3ParCamion` : charge forcée par camion (sinon `null`). `sap` : numéro SAP de la commande (`null` s'il n'y en a pas ; `client.numero` reprend la même valeur, ancien nom). `tours` : nombre de tours prévus, `toursCharges` et `m3Charges` : déjà chargés.
 `statut` : `attente`, `encours`, `terminee`, `annulee`. `type` : `commande` ou `a_placer` (demande de placement pas encore validée).
 
 ### `GET /commandes/{id}`
@@ -74,7 +77,12 @@ Chaque événement est un `POST` JSON :
 ```json
 { "id": "ev_…", "event": "action.confirmed", "createdAt": "…", "data": { … } }
 ```
-En-têtes : `X-Kai-Event`, `X-Kai-Delivery`, et `X-Signature: sha256=<HMAC-SHA256 hexadécimal du corps brut, avec le secret>`. Vérifiez la signature avant de traiter. En cas d'échec (erreur réseau, `5xx`, `408`, `429`), 3 nouvelles tentatives après 1 s, 4 s et 16 s.
+En-têtes : `Content-Type: application/json`, `X-Kai-Event`, `X-Kai-Delivery`, et la signature au format Stripe :
+
+```
+X-Signature: t=<horodatage unix en secondes>,v1=<signature>
+```
+`<signature>` = HMAC-SHA256 en hexadécimal minuscule, avec le secret du webhook, de la chaîne `"<t>.<corps brut>"` (l'horodatage, un point, puis le corps JSON exactement tel que reçu). L'horodatage est l'heure de chaque envoi, nouvelle tentative comprise. Vérifiez la signature (et que `t` est récent, par exemple moins de 5 minutes) avant de traiter. En cas d'échec (erreur réseau, `5xx`, `408`, `429`), 3 nouvelles tentatives après 1 s, 4 s et 16 s.
 
 | Événement | Quand | `data` |
 |---|---|---|
@@ -87,7 +95,7 @@ En-têtes : `X-Kai-Event`, `X-Kai-Delivery`, et `X-Signature: sha256=<HMAC-SHA25
 ## Vérifier la signature (exemple Node.js)
 ```js
 import crypto from 'node:crypto';
-const attendu = 'sha256=' + crypto.createHmac('sha256', SECRET).update(corpsBrut).digest('hex');
-const recu = String(req.headers['x-signature'] || '');
-const ok = recu.length === attendu.length && crypto.timingSafeEqual(Buffer.from(attendu), Buffer.from(recu));
+const m = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(String(req.headers['x-signature'] || ''));
+const attendu = m && crypto.createHmac('sha256', SECRET).update(m[1] + '.' + corpsBrut).digest('hex');
+const ok = !!m && Math.abs(Date.now() / 1000 - +m[1]) < 300 && crypto.timingSafeEqual(Buffer.from(attendu), Buffer.from(m[2]));
 ```

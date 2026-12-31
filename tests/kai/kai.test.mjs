@@ -22,7 +22,8 @@ function reset() {
       { collection: 'ref', id: 'chantiers', data: { v: [{ id: 'h1', nom: 'Villa Test', adr: '1 rue Fictive', cl: 'c1' }] }, modifie_le: '2026-11-01T00:00:00.000Z' },
       { collection: 'ref', id: 'demandes', data: { v: [{ id: 'd1', t: 'Créer formule', de: 'Morgan', done: false }, { id: 'd2', t: 'Vieux', done: true }] }, modifie_le: '2026-11-01T00:00:00.000Z' },
       { collection: 'orders', id: 'o1', data: { id: 'o1', date: '2026-11-04', h: '07:30', cl: 'c1', ch: 'h1', f: 'C25/30', cam: '8x4', sap: '600123', tours: [{ v: 8, s: 0 }, { v: 4, s: 0 }], pills: [{ t: 'Appeler avant' }, { t: 'labo', lab: 1 }], kind: 'cmd', by: 'Morgan' }, modifie_le: '2026-11-03T10:00:00.000Z' },
-      { collection: 'orders', id: 'o2', data: { id: 'o2', date: '2026-11-05', h: '09:00', cl: 'c1', ch: 'h1', tours: [{ v: 8, s: 1 }], kind: 'cmd' }, modifie_le: '2026-11-03T10:00:00.000Z' },
+      { collection: 'ref', id: 'config', data: { v: { camions: [{ t: '8x4', cap: 7.5 }, { t: 'SP4', cap: 4 }] } }, modifie_le: '2026-11-01T00:00:00.000Z' },
+      { collection: 'orders', id: 'o2', data: { id: 'o2', date: '2026-11-05', h: '09:00', cl: 'c1', ch: 'h1', cam: '', sap: '', mpc: 6.5, tours: [{ v: 8, s: 1 }], kind: 'cmd' }, modifie_le: '2026-11-03T10:00:00.000Z' },
       { collection: 'orders', id: 'o3', data: { id: 'o3', date: '2026-11-04', h: '10:00', cl: 'c1', tours: [], kind: 'cmd', masq: { at: 1 } }, modifie_le: '2026-11-03T10:00:00.000Z' },
       { collection: 'orders', id: 'o4', data: { id: 'o4', date: '2026-11-06', h: '11:00', cl: 'c1', tours: [{ v: 6, s: 0 }], kind: 'aplacer', souhait: 'matin' }, modifie_le: '2026-11-03T10:00:00.000Z' },
       { collection: 'chat', id: 'm1', data: { id: 'm1', ts: T - 6e4, by: 'Jonathan', role: 'centraliste', t: 'Bonjour Kai' }, modifie_le: '2026-11-04T07:59:00.000Z' },
@@ -81,6 +82,9 @@ test('GET /api/commandes : comme à l\'écran, sans les commandes supprimées', 
   assert.deepEqual([c.heure, c.client.nom, c.client.numero, c.chantier.nom, c.chantier.adresse, c.m3, c.formule, c.camion, c.statut], ['07:30', 'Client Démo', '600123', 'Villa Test', '1 rue Fictive', 12, 'C25/30', '8x4', 'attente']);
   assert.deepEqual(c.commentaires, ['Appeler avant']);
   assert.equal(commandes[1].statut, 'terminee');
+  assert.deepEqual([c.sap, c.tours, c.toursCharges, c.camionParDefaut], ['600123', 2, 0, false]);
+  const d = commandes[1];
+  assert.deepEqual([d.camion, d.camionParDefaut, d.sap, d.tours, d.toursCharges, d.m3Charges, d.m3ParCamion], ['8x4', true, null, 1, 1, 8, 6.5], 'camion vide = type par défaut affiché');
   assert.ok(B.kai_config[0].vu_le, 'dernier passage de Kai noté');
   assert.equal((await kai('GET', '/api/commandes?from=2026-11-01&to=2026-12-05')).status, 400, '31 jours au plus');
   assert.equal((await kai('GET', '/api/commandes?from=hier')).status, 400);
@@ -136,7 +140,11 @@ test('action : carte dans le chat, confirmée par Morgan, appliquée par son pla
   assert.equal(hooks.length, 1);
   const h = hooks[0], b = JSON.parse(h.body);
   assert.equal(b.event, 'action.confirmed'); assert.equal(b.data.confirmedBy, 'Morgan'); assert.equal(b.data.applied, true);
-  assert.equal(h.headers['X-Signature'], 'sha256=' + crypto.createHmac('sha256', SECRET).update(h.body).digest('hex'));
+  const sg = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(h.headers['X-Signature']);
+  assert.ok(sg, 'format Stripe : ' + h.headers['X-Signature']);
+  assert.equal(+sg[1], Math.floor(T / 1000), 'heure de l\'envoi');
+  assert.equal(sg[2], crypto.createHmac('sha256', SECRET).update(sg[1] + '.' + h.body).digest('hex'));
+  assert.equal(h.headers['Content-Type'], 'application/json');
   assert.equal((await (await kai('GET', '/api/actions/' + a.id)).json()).status, 'confirmed');
   assert.ok(B.kai_audit.some(x => x.quoi === 'action appliquée' && x.qui === 'morgan@x'));
 });
@@ -184,12 +192,13 @@ test('webhook : messages des humains seulement, signés, 3 nouvelles tentatives'
   hooks.status = 503;
   await interne('evenement', { event: 'chat.message.created', id: 'm2', new: { ts: T, by: 'Jonathan', role: 'centraliste', t: 'Kai, tu es là ?' } });
   assert.equal(hooks.length, 4, '1 envoi + 3 nouvelles tentatives');
+  B.kai_config[0].webhook_secret && hooks.forEach(x => { const [, t, v] = /^t=(\d+),v1=(\w+)$/.exec(x.headers['X-Signature']); assert.equal(v, crypto.createHmac('sha256', SECRET).update(t + '.' + x.body).digest('hex')); });
   assert.ok(B.kai_audit.some(x => x.quoi === 'webhook en échec'));
   hooks.length = 0; hooks.status = 200;
   const o1 = B.documents.find(d => d.id === 'o1').data;
   await interne('evenement', { event: 'commande.updated', id: 'o1', old: o1, new: { ...o1, tours: [{ v: 8, s: 0 }] }, auteur: 'u-jo' });
   const b = JSON.parse(hooks[0].body);
-  assert.deepEqual([b.event, b.data.champs, b.data.par, b.data.commande.m3], ['commande.updated', ['m3'], 'Jonathan', 8]);
+  assert.deepEqual([b.event, b.data.champs, b.data.par, b.data.commande.m3], ['commande.updated', ['m3', 'tours'], 'Jonathan', 8]);
   await interne('evenement', { event: 'commande.updated', id: 'o1', old: o1, new: { ...o1, maj: { by: 'x' } } });
   assert.equal(hooks.length, 1, 'rien d\'utile changé : pas de webhook');
   B.kai_config[0].webhook_url = null;

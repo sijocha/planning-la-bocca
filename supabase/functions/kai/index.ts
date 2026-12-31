@@ -65,12 +65,16 @@ const fmt = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/, H_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // ---------- lecture du planning ----------
-type Refs = { clients: any[]; chantiers: any[] };
+type Refs = { clients: any[]; chantiers: any[]; camions: any[] };
+const CAMIONS0 = [{ t: "8x4", cap: 7.5 }, { t: "SP6", cap: 6 }, { t: "SP4", cap: 4 }];
 async function refs(): Promise<Refs> {
-  const rows = await db("documents?collection=eq.ref&id=in.(clients,chantiers)&select=id,data");
-  const g = (k: string) => (rows.find((r: any) => r.id === k)?.data?.v) || [];
-  return { clients: g("clients"), chantiers: g("chantiers") };
+  const rows = await db("documents?collection=eq.ref&id=in.(clients,chantiers,config)&select=id,data");
+  const g = (k: string) => (rows.find((r: any) => r.id === k)?.data?.v);
+  const cfg = g("config"), cams = cfg && Array.isArray(cfg.camions) && cfg.camions.length ? cfg.camions : CAMIONS0;
+  return { clients: g("clients") || [], chantiers: g("chantiers") || [], camions: cams };
 }
+// camion vide = type par défaut de la centrale (le 1er de la liste), comme le planning l'affiche
+export const camionDe = (o: any, R: Refs) => String(o.cam || "").trim() || R.camions[0]?.t || "8x4";
 const TR = (o: any) => (o.tours || []).filter((t: any) => !t.mv);
 export const total = (o: any) => Math.round(TR(o).reduce((a: number, t: any) => a + (+t.v || 0), 0) * 10) / 10;
 export function statut(o: any) {
@@ -86,9 +90,13 @@ export function commande(id: string, o: any, R: Refs, meta: any = {}) {
   if (o.souhait) com.push("Souhait : " + o.souhait);
   return {
     id, date: o.date, heure: o.h || null,
-    client: { id: o.cl || null, nom: c.n || null, numero: o.sap || null },
+    client: { id: o.cl || null, nom: c.n || null, numero: String(o.sap || "").trim() || null },   // « numero » : ancien nom du SAP, gardé pour compatibilité
     chantier: { id: o.ch || null, nom: h.nom || null, adresse: h.adr || null },
-    m3: total(o), complementPossible: !!o.plus, formule: o.f || null, camion: o.cam || null,
+    m3: total(o), complementPossible: !!o.plus, formule: o.f || null,
+    camion: camionDe(o, R), camionParDefaut: !String(o.cam || "").trim(), m3ParCamion: +o.mpc > 0 ? +o.mpc : null,
+    sap: String(o.sap || "").trim() || null,
+    tours: TR(o).length, toursCharges: TR(o).filter((t: any) => t.s).length,
+    m3Charges: Math.round(TR(o).reduce((a: number, t: any) => a + (t.s ? +t.v || 0 : 0), 0) * 10) / 10,
     pompe: pompeLabel(o.pompe), commentaires: com, statut: statut(o),
     type: o.kind === "aplacer" ? "a_placer" : o.kind === "pour" ? "pour" : "commande",
     auteur: (o.maj && o.maj.by) || o.by || null, modifieLe: meta.modifie_le || null,
@@ -118,7 +126,7 @@ export function valider(type: string, ch: any): string | null {
 const val = (k: string, v: any) => v == null || v === "" ? "—" : k === "m3" ? fmt(+v) + " m³" : String(v);
 export function lignes(type: string, ch: any, avant: any) {
   if (type === "cancel") return [{ l: "Statut", av: avant ? avant.statut : "—", ap: "annulée" }];
-  const cur: Record<string, any> = avant ? { date: avant.date, heure: avant.heure, m3: avant.m3, formule: avant.formule, camion: avant.camion, client: avant.client.nom, chantier: avant.chantier.nom, adresse: avant.chantier.adresse, commentaire: null } : {};
+  const cur: Record<string, any> = avant ? { date: avant.date, heure: avant.heure, m3: avant.m3, formule: avant.formule, camion: avant.camionParDefaut ? null : avant.camion, client: avant.client.nom, chantier: avant.chantier.nom, adresse: avant.chantier.adresse, commentaire: null } : {};
   return Object.keys(ch).map((k) => ({ l: LBL[k] || k, av: type === "create" ? "" : k === "commentaire" ? "+" : val(k, cur[k]), ap: val(k, ch[k]) }));
 }
 async function majCarte(a: any, statutCarte: string, extra: Record<string, unknown> = {}) {
@@ -143,10 +151,11 @@ export async function envoyer(cfg: any, event: string, data: unknown) {
   const id = rid("ev_");
   const body = JSON.stringify({ id, event, createdAt: iso(io.now()), data });
   const headers: Record<string, string> = { "Content-Type": "application/json", "X-Kai-Event": event, "X-Kai-Delivery": id, "User-Agent": "planning-la-bocca-kai" };
-  if (cfg.webhook_secret) headers["X-Signature"] = "sha256=" + await hmacHex(cfg.webhook_secret, body);
   let status = 0, essai = 0;
   for (; essai < 4; essai++) {                          // 1 envoi + 3 nouvelles tentatives (1 s, 4 s, 16 s)
     if (essai) await io.sleep(1000 * 4 ** (essai - 1));
+    // signature au format Stripe, refaite à chaque envoi : X-Signature: t=<secondes unix>,v1=<HMAC-SHA256 hex de "<t>.<corps brut>">
+    if (cfg.webhook_secret) { const t = Math.floor(io.now() / 1000); headers["X-Signature"] = `t=${t},v1=${await hmacHex(cfg.webhook_secret, t + "." + body)}`; }
     try {
       const r = await io.fetch(cfg.webhook_url, { method: "POST", headers, body, signal: AbortSignal.timeout(10000) });
       status = r.status;

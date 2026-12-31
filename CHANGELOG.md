@@ -7,6 +7,12 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+## 31 décembre 2026 · version 2.1
+
+### Bot Kai
+- Le webhook est signé au **format Stripe** : `X-Signature: t=<horodatage>,v1=<signature>`, l'horodatage étant celui de chaque envoi.
+- L'API renvoie le **camion réel** (le type par défaut de la centrale, 8x4, quand la commande n'en précise pas, comme le planning l'affiche), le **numéro SAP** de la commande et le **nombre de tours** (prévus et déjà chargés).
+
 ## 31 décembre 2026 · version 2.0
 
 ### Fenêtre « Nouveautés » et numéro de version
