@@ -15,7 +15,8 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - Si une commande annulée **repart** (changement de statut), une fenêtre demande de **vérifier la réservation de la pompe, des camions et les prestations** (dérogation, accès, bon de pompe).
 
 ### Bouton « maintenir 3 s »
-- Les actions lourdes (annuler ou terminer une commande, supprimer définitivement, retirer un élément de l'Administration) se confirment en **gardant le bouton enfoncé 3 secondes** : il se remplit de gauche à droite comme un trait de craie, se vide si on relâche trop tôt, et vibre légèrement sur téléphone à la fin. Il remplace la saisie de « SUPPR ».
+- Les actions lourdes (annuler ou terminer une commande, supprimer définitivement, retirer un élément de l'Administration) se confirment en **gardant le bouton enfoncé 3 secondes** : un disque de couleur part du doigt et remplit le bouton (inspiré du thème Craie de Somme Toute), il se vide si on relâche trop tôt ou si le doigt sort du bouton, et le téléphone vibre légèrement à la fin (Android). Il remplace la saisie de « SUPPR ».
+- Les autres boutons ont un léger retour d'appui : une teinte part du doigt.
 
 ### Infos sur la ligne : couleur et priorité
 - Chaque info a une priorité : **Info simple** (gris), **À faire** (orange), **Urgent** (rouge), **OK** (vert). En vue Simple, « N infos » prend la couleur la plus urgente.

@@ -2092,17 +2092,22 @@ dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}
   .row.ph.open>.r-cam,.row.ph.open>.r-pom{justify-self:start}
   .row .r-menu{min-height:44px;display:grid;place-items:center;min-width:40px}
 }
-/* ===== Bouton « maintenir 3 s » : trait de craie qui se remplit de gauche à droite ===== */
+/* ===== Bouton « maintenir 3 s » (thème Craie de Somme Toute ; idée du remplissage : « Click To Fill », youneslaaroussi/ui-buttons, licence MIT)
+   Un disque de couleur franche part du doigt, le suit, et grandit jusqu'aux bords.
+   Aplat net, sans ombre ni texture ; un petit disque plus clair marque l'endroit du doigt. ===== */
 .btn.hold{position:relative;overflow:hidden;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;white-space:nowrap}
-.btn.hold .hold-fill{position:absolute;inset:-1px;z-index:-1;pointer-events:none;
-  background:var(--bad-ink);clip-path:inset(0 calc((1 - var(--p,0)) * 100%) 0 0);
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 7 -2.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='60'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 7 -2.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.btn.hold .hold-l{position:absolute;inset:-1px;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,var(--panel) calc(var(--p,0) * 100%),var(--bad-ink) calc(var(--p,0) * 100%));-webkit-background-clip:text;background-clip:text;color:transparent}
 .btn.hold::before,.btn.hold::after{content:none}
+.btn.hold .hold-fill{position:absolute;inset:-1px;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle at var(--px,50%) var(--py,50%),var(--bad-ink) calc(var(--r,0px) - .7px),transparent var(--r,0px))}
+.btn.hold.holding .hold-fill{background:radial-gradient(circle at var(--px,50%) var(--py,50%),color-mix(in srgb,var(--panel) 35%,var(--bad-ink)) 14.3px,transparent 15px),
+  radial-gradient(circle at var(--px,50%) var(--py,50%),var(--bad-ink) calc(var(--r,0px) - .7px),transparent var(--r,0px))}
+.btn.hold .hold-l{position:absolute;inset:-1px;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at var(--px,50%) var(--py,50%),var(--panel) calc(var(--r,0px) - .7px),var(--bad-ink) var(--r,0px));-webkit-background-clip:text;background-clip:text;color:transparent}
 .pop-cf .btn.hold{flex:2;min-width:12em;min-height:34px}
-.btn.hold.hold-done .hold-fill{-webkit-mask:none;mask:none}
-.btn.hold.hold-done{animation:hold-ok .42s cubic-bezier(.2,.8,.2,1)}
+.btn.hold.holding{scale:.985;transition:scale .2s}
+.btn.hold.hold-done .hold-fill{background:var(--bad-ink)}
+.btn.hold.hold-done .hold-l{background:none;color:var(--panel)}
+.btn.hold.hold-done{animation:hold-ok .42s cubic-bezier(.2,1.5,.4,1)}
 .btn.hold.hold-back{animation:hold-back .34s ease-out}
 .hold-hint{margin:6px 0 0;font:600 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center}
 @keyframes hold-ok{0%{transform:scale(1)}40%{transform:scale(1.04)}100%{transform:scale(1)}}
@@ -2120,3 +2125,7 @@ dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}
 .row>.r-time[data-act=heure]:hover{text-decoration:underline dotted;text-underline-offset:3px}
 .pop-alert{color:var(--bad-ink)}
 .pop-alert-b{font-size:13.5px;line-height:1.45}.pop-alert-b ul{margin:4px 0 6px;padding-left:18px}.pop-alert-b p{margin:4px 0}
+/* Retour d'appui (thème Craie) : une teinte part du doigt sur les boutons ordinaires */
+@property --rr{syntax:'<length>';inherits:false;initial-value:0px}
+.btn.press,.pop-b.press{background-image:radial-gradient(circle at var(--px,50%) var(--py,50%),color-mix(in srgb,currentColor 14%,transparent) calc(var(--rr) - .7px),transparent var(--rr));--rr:var(--rmax,160px);transition:--rr .52s cubic-bezier(.2,.9,.25,1)}
+.btn.press-off,.pop-b.press-off{background-image:none}

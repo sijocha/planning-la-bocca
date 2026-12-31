@@ -720,7 +720,7 @@ function adjHTML(){
 const AIDE=[
  ['Pour commencer',[
   ['tous','Se connecter et changer d\'utilisateur',`<p>À l'ouverture : <b>Se connecter avec Google</b>, avec une adresse inscrite par la centrale (Administration → Accès).</p><ul><li>Chacun entre <b>avec son badge et son prénom</b>, ceux de son compte : on ne choisit pas un autre prénom.</li><li>Le <b>rôle</b> (centraliste, commercial, tech labo, lecture seule) est imposé par le compte : les autres s'affichent grisés. Seul un <b>admin</b> choisit le rôle sous lequel il travaille.</li><li>En dessous : <b>les personnes connectées en ce moment</b>, rangées par rôle.</li><li>Lecture seule : un seul bouton, <b>Ouvrir le planning</b>.</li><li>Au poste de la centrale : badge du compte (rond en haut à droite) → <b>Page de connexion</b> à chaque prise de poste. <b>Se déconnecter</b> au même endroit.</li><li>Si l'admin change votre rôle ou votre accès, vous êtes <b>déconnecté automatiquement</b> (dans les 30 secondes), avec un message.</li></ul>`],
-  ['tous','Bouton « maintenir »',`<p>Les actions lourdes (annuler ou terminer une commande, supprimer définitivement, retirer un élément de l'Administration) se confirment en <b>gardant le bouton enfoncé 3 secondes</b> : il se remplit de gauche à droite comme un trait de craie. Relâché trop tôt, il se vide et rien ne se passe. Au clavier : maintenir Entrée ou Espace.</p>`],
+  ['tous','Bouton « maintenir »',`<p>Les actions lourdes (annuler ou terminer une commande, supprimer définitivement, retirer un élément de l'Administration) se confirment en <b>gardant le bouton enfoncé 3 secondes</b> : un disque de couleur part du doigt et remplit le bouton. Relâché trop tôt, ou doigt sorti du bouton, il se vide et rien ne se passe. Au clavier : maintenir Entrée ou Espace.</p>`],
   ['tous','Raccourcis clavier (PC)',`<table class="aide-k"><tbody>
     <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Jour précédent / suivant (semaine en vue semaine)</td></tr>
     <tr><td><kbd>T</kbd></td><td>Aujourd'hui</td></tr><tr><td><kbd>S</kbd></td><td>Jour ↔ semaine</td></tr>
@@ -1337,28 +1337,39 @@ function runPop(el){const fn=popH[el.dataset.pa];if(!fn)return;const ar=popAncho
 let lastRect=null;
 /* Double sécurité : petite fenêtre de confirmation. anchor=null remplace la fenêtre déjà ouverte. */
 /* Bouton « maintenir » : les actions lourdes (annuler, terminer, supprimer…) se confirment en gardant le doigt / le clic 3 s.
-   Le trait de craie se remplit de gauche à droite ; relâché trop tôt, il se vide. Clavier : maintenir Entrée ou Espace. */
+   Clavier : maintenir Entrée ou Espace (le disque part alors du centre). */
 const HOLD_MS=3000;
 const holdBtn=(pa,label,cls='danger')=>`<button type="button" class="btn ${cls} hold" data-hold="${pa}" aria-label="${esc(label)} : maintenir 3 secondes" title="Maintenir 3 secondes"><span class="hold-fill" aria-hidden="true"></span><span class="hold-l">${esc(label)}</span></button>`;
 const HOLD_HINT='<p class="hold-hint">Maintenez le bouton 3 secondes pour confirmer</p>';
-{let H=null;   // la progression est pilotée ici (et non par une transition CSS) : elle reste visible même en « réduire les animations »
- const set=(b,p)=>b.style.setProperty('--p',p.toFixed(4));
- const back=(b,from)=>{const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/320),p=from*(1-(1-(1-k)**3));set(b,p);if(k<1&&!b.classList.contains('holding'))requestAnimationFrame(f)};requestAnimationFrame(f)};
- const stop=(ok)=>{if(!H)return;const {b,p}=H;cancelAnimationFrame(H.r);b.classList.remove('holding');H=null;if(!ok){b.classList.add('hold-back');setTimeout(()=>b.classList.remove('hold-back'),380);back(b,p)}};
- const start=(b)=>{if(H||b.disabled)return;b.classList.remove('hold-done','hold-back');b.classList.add('holding');const t0=performance.now();H={b,p:0,r:0};
-   const D=window.HOLD_TEST||HOLD_MS;   // HOLD_TEST : raccourci pour les tests automatiques
-   const f=t=>{if(!H||H.b!==b)return;const p=Math.min(1,(t-t0)/D);H.p=p;set(b,p);
-     if(p<1){H.r=requestAnimationFrame(f);return}
-     H=null;b.classList.remove('holding');b.classList.add('hold-done');try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
+/* Inspiré du thème Craie (Somme Toute), lui-même tiré du bouton « Click To Fill » de youneslaaroussi/ui-buttons (licence MIT) :
+   un disque de couleur part du doigt, le suit, et grandit jusqu'au coin le plus éloigné. Doigt sorti du bouton ou levé trop tôt : il se vide. */
+{let H=null;   // progression pilotée image par image (pas de transition CSS) : le disque suit le doigt et reste visible en « réduire les animations »
+ const put=(b,x,y,r)=>{b.style.setProperty('--px',x.toFixed(1)+'px');b.style.setProperty('--py',y.toFixed(1)+'px');b.style.setProperty('--r',r.toFixed(1)+'px')};
+ const far=(w,h,x,y)=>Math.hypot(Math.max(x,w-x),Math.max(y,h-y))+2;
+ const back=(b,x,y,r0)=>{const t0=performance.now();const f=t=>{if(b.classList.contains('holding'))return;const k=Math.min(1,(t-t0)/260);put(b,x,y,r0*(1-k)*(1-k));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
+ const stop=(ok)=>{if(!H)return;const {b,x,y,r}=H;cancelAnimationFrame(H.raf);b.classList.remove('holding');H=null;if(!ok){b.classList.add('hold-back');setTimeout(()=>b.classList.remove('hold-back'),380);back(b,x,y,r)}};
+ const start=(b,cx,cy)=>{if(H||b.disabled)return;const q=b.getBoundingClientRect();b.classList.remove('hold-done','hold-back');
+   const x=cx==null?q.width/2:cx-q.left,y=cy==null?q.height/2:cy-q.top;H={b,q,x,y,r:0,p:0,raf:0};put(b,x,y,0);b.classList.add('holding');
+   const t0=performance.now(),D=window.HOLD_TEST||HOLD_MS;   // HOLD_TEST : raccourci pour les tests automatiques
+   const f=t=>{if(!H||H.b!==b)return;const p=Math.min(1,(t-t0)/D),R=far(q.width,q.height,H.x,H.y);H.p=p;H.r=R*p;put(b,H.x,H.y,H.r);b.style.setProperty('--p',p.toFixed(3));
+     if(p<1){H.raf=requestAnimationFrame(f);return}
+     H=null;b.classList.remove('holding');b.classList.add('hold-done');try{navigator.vibrate&&navigator.vibrate(9)}catch(e){}
      setTimeout(()=>{if(!b.isConnected)return;b.dataset.pa=b.dataset.hold;if(popEl.contains(b))runPop(b);else b.dispatchEvent(new CustomEvent('hold-ok',{bubbles:true}))},160)};
-   H.r=requestAnimationFrame(f)};
- document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-hold]');if(!b||e.button>0)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}start(b)});
+   H.raf=requestAnimationFrame(f)};
+ document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-hold]');if(!b||e.button>0)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}start(b,e.clientX,e.clientY)});
+ document.addEventListener('pointermove',e=>{if(!H)return;const q=H.q,x=e.clientX-q.left,y=e.clientY-q.top;
+   if(x<-6||y<-6||x>q.width+6||y>q.height+6){stop(false);return}   // doigt sorti du bouton : il se vide, rien ne se passe
+   H.x=x;H.y=y});
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(ev,()=>stop(false));
  document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('[data-hold]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(!e.repeat)start(b)}});
  document.addEventListener('keyup',e=>{if(H&&(e.key==='Enter'||e.key===' '))stop(false)});
  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-hold]'))e.preventDefault()});
  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-hold]')){e.preventDefault();e.stopPropagation()}},true);   // un simple clic ne confirme jamais
 }
+// Retour d'appui façon Craie sur les boutons ordinaires : une teinte part du doigt (visuel seulement, aucun délai d'action)
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.btn:not(.hold),.pop-b');if(!b||e.button>0||b.disabled)return;const q=b.getBoundingClientRect();
+  b.style.setProperty('--px',(e.clientX-q.left).toFixed(0)+'px');b.style.setProperty('--py',(e.clientY-q.top).toFixed(0)+'px');b.style.setProperty('--rmax',(Math.hypot(q.width,q.height)+4).toFixed(0)+'px');
+  b.classList.remove('press-off');b.classList.add('press');const up=()=>{b.classList.add('press-off');setTimeout(()=>b.classList.remove('press','press-off'),280);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};addEventListener('pointerup',up);addEventListener('pointercancel',up)},{passive:true});
 function confirmPop(anchor,title,detail,okLabel,fn,danger){
   const html=`<div class="pop-h">${esc(title)}</div>${detail?`<p class="muted" style="margin:0">${esc(detail)}</p>`:''}<div class="pop-cf">${danger?holdBtn('cfok',okLabel):`<button class="btn primary" data-pa="cfok">${esc(okLabel)}</button>`}<button class="btn" data-pa="cfno">Annuler</button></div>${danger?HOLD_HINT:''}`;
   const h={cfok(){return fn()},cfno(){return 'close'}};
