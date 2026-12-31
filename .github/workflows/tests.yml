@@ -38,6 +38,21 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  kai:
+    name: Bot Kai (API)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tests/kai
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm test
+
   base:
     name: Base de données (SQL)
     runs-on: ubuntu-latest

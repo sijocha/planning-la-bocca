@@ -88,7 +88,7 @@ reset role;
 drop trigger documents_cloture on public.documents;
 set role authenticated;
 select pg_temp.verifier((public.etat_base()->'manque') = '["08","12"]'::jsonb, 'état de la base : 12 retiré détecté');
-select pg_temp.verifier((public.etat_base()->>'version') = '19', 'état de la base : version 19');
+select pg_temp.verifier((public.etat_base()->>'version') = '20', 'état de la base : version 20');
 
 -- ---------- 15 : erreurs du planning ----------
 set test.uid='00000000-0000-0000-0000-0000000000a1';
@@ -147,3 +147,28 @@ select pg_temp.verifier(to_regclass('public.historique') is not null and to_regc
 -- 19 : droits resserrés
 select pg_temp.verifier(not exists (select 1 from information_schema.role_table_grants where table_schema='public' and grantee='anon'), 'sécurité 19 : aucun droit anon sur les tables');
 select pg_temp.verifier(not has_table_privilege('authenticated','public.documents','TRUNCATE') and has_table_privilege('authenticated','public.documents','SELECT'), 'sécurité 19 : pas de TRUNCATE, lecture gardée');
+
+-- 20 : bot Kai
+set role authenticated;
+set test.uid='00000000-0000-0000-0000-0000000000c1';
+select pg_temp.doit_echouer($$select public.kai_nouveau_jeton()$$, '42501', 'kai : jeton réservé à l''admin');
+select pg_temp.verifier(public.kai_etat() ? 'actif' and not (public.kai_etat() ? 'webhook_url'), 'kai : un centraliste voit seulement si Kai est là');
+set test.uid='00000000-0000-0000-0000-0000000000e1';
+select pg_temp.verifier(public.kai_nouveau_jeton() like 'kai\_%', 'kai : jeton créé par l''admin');
+select pg_temp.verifier(public.kai_nouveau_secret() like 'whsec\_%', 'kai : secret du webhook créé');
+select pg_temp.doit_echouer($$select * from public.kai_config$$, '42501', 'kai : réglages illisibles en direct');
+select public.kai_reglages(true, 'https://kai.example/hook', array['M@X ', 'm@x']);
+select pg_temp.verifier((public.kai_etat()->'confirmateurs') = '["m@x"]'::jsonb and (public.kai_etat()->>'secret')='true', 'kai : confirmateurs en minuscules, sans doublon');
+select pg_temp.doit_echouer($$select public.kai_reglages(true, 'http://kai.example', null)$$, 'P0001', 'kai : webhook en https seulement');
+reset role;
+select pg_temp.verifier((select token_hash ~ '^[0-9a-f]{64}$' and length(token_debut)=8 from public.kai_config), 'kai : seule l''empreinte du jeton est gardée');
+delete from net.appels;
+set role authenticated;
+set test.uid='00000000-0000-0000-0000-0000000000c1';
+insert into public.documents(collection,id,data) values ('chat','k1','{"t":"Kai test","by":"Jonathan","role":"centraliste"}');
+reset role;
+select pg_temp.verifier((select count(*) from net.appels where url like '%/kai/interne/evenement' and body->>'event'='chat.message.created')=1, 'kai : message d''un humain → webhook');
+insert into public.documents(collection,id,data) values ('chat','k2','{"t":"Bonjour","by":"Kai","role":"bot"}');
+select pg_temp.verifier((select count(*) from net.appels where url like '%/kai/%')=1, 'kai : message de Kai → aucun webhook');
+select pg_temp.verifier((select bool_and(public.kai_debit_ok()) from generate_series(1,60)) and not public.kai_debit_ok(), 'kai : 60 requêtes par minute, la 61e refusée');
+select pg_temp.verifier(exists (select 1 from cron.job where jobname='kai-expiration'), 'kai : expiration des cartes chaque minute');

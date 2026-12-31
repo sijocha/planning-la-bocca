@@ -1,5 +1,7 @@
 """Tests du planning dans un vrai navigateur (Chrome), avec des données fictives.
 Chaque test vérifie un comportement demandé ; un échec bloque la coche verte sur GitHub."""
+import pathlib
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 JOUR = "2026-11-04"
 
 
@@ -1216,4 +1218,90 @@ def test_couleurs_des_infos(ouvrir):
     r = pg.evaluate(f"()=>byId('{id}').pills.map(p=>p.t+':'+(p.c||''))")
     assert r == ["Accès difficile:o", "Appeler avant départ:r"], r
     assert pg.locator(f"#row-{id} .chip.c-r").count() == 1 and pg.locator(f"#row-{id} .chip.c-o").count() == 1
+    assert not pg.errs
+
+
+def test_fenetre_nouveautes_version(ouvrir):
+    md = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    for tel in (False, True):
+        pg = ouvrir(tel=tel) if tel else ouvrir(w=1440, h=900)
+        assert pg.evaluate("md=>nouvPop(md)", md)
+        d = pg.locator("dialog#nouv")
+        assert d.is_visible()
+        v = pg.evaluate("()=>REL.v")
+        assert d.locator(".nv-v").inner_text() == "version " + v
+        assert d.locator(".nv-b h4").count() >= 1 and d.locator(".nv-b li").count() >= 1
+        assert "**" not in d.locator(".nv-b").inner_text()
+        if tel:
+            pg.wait_for_timeout(450); box = d.bounding_box(); vp = pg.viewport_size
+            assert abs(box["y"] + box["height"] - vp["height"]) < 2 and box["width"] >= vp["width"] - 1, box   # feuille en bas d'écran
+            d.locator(".nv-h [data-nv=x]").click()
+        else:
+            d.locator(".nv-f [data-nv=x]").click()
+        pg.wait_for_timeout(100)
+        assert pg.locator("dialog#nouv").count() == 0
+        assert pg.evaluate("()=>prefs.vuRel") == v
+        assert not pg.evaluate("md=>nouvPop(md)", md), "déjà vue sur cet appareil : ne revient pas"
+        assert pg.evaluate("md=>nouvPop(md,true)", md)
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
+        assert pg.locator("dialog#nouv").count() == 0
+        assert not pg.errs
+
+
+def test_version_du_changelog_et_sections():
+    import re
+    txt = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    heads = re.findall(r"^## (.*)$", txt, flags=re.M)
+    vs = [re.search(r"version ([\d.]+)$", h) for h in heads]
+    assert all(vs), "chaque publication porte un numéro de version : " + str([h for h, v in zip(heads, vs) if not v])
+    nums = [tuple(int(x) for x in v.group(1).split(".")) for v in vs]
+    assert nums == sorted(nums, reverse=True) and len(set(nums)) == len(nums), "versions croissantes et uniques"
+
+
+KAI_CARTE = """(a)=>{const o=ordersOn(TODAY)[0];const me=monEmail();S.chat=[{id:'k1',ts:Date.now(),by:'Kai',role:'bot',t:'Le client demande 8 h',ref:null,
+  card:{aid:'act_1',type:a,oid:o.id,titre:'Modifier la commande',qui:'Client · '+TODAY,lignes:[{l:'Heure',av:'07:30',ap:'08:00'}],statut:'attente',exp:new Date(Date.now()+36e5).toISOString(),conf:[me],noms:['Morgan']}}];
+  return o.id}"""
+
+
+def test_kai_carte_dans_le_chat(ouvrir):
+    pg = ouvrir(role="commercial", w=1440, h=900); _aujourdhui(pg)
+    pg.evaluate(KAI_CARTE, "update"); pg.evaluate("()=>chatOpen()"); pg.wait_for_timeout(200)
+    m = pg.locator(".chatwin .cw-m.r-bot")
+    assert m.count() == 1 and "🤖" in m.locator(".cw-a").inner_text()
+    c = m.locator(".kai-card")
+    assert "07:30" in c.inner_text() and "08:00" in c.inner_text()
+    assert c.locator("[data-kai=ok]").count() == 1 and c.locator("[data-kai=no]").count() == 1
+    # une autre personne voit qui doit confirmer, sans bouton
+    pg.evaluate("()=>{S.chat[0].card.conf=['autre@x'];chatRender(true)}")
+    assert c.locator("[data-kai]").count() == 0 and "À confirmer par Morgan" in c.inner_text()
+    # carte expirée / confirmée
+    pg.evaluate("()=>{S.chat[0].card.exp=new Date(Date.now()-1000).toISOString();chatRender(true)}")
+    assert "Expirée" in c.inner_text()
+    pg.evaluate("()=>{Object.assign(S.chat[0].card,{statut:'confirmee',par:'Morgan'});chatRender(true)}")
+    assert "Confirmée par Morgan" in c.inner_text()
+    # en démo, le clic ne contacte aucun serveur
+    pg.evaluate("()=>{Object.assign(S.chat[0].card,{conf:[monEmail()],statut:'attente',exp:new Date(Date.now()+36e5).toISOString()});chatRender(true)}")
+    c.locator("[data-kai=ok]").click(); pg.wait_for_timeout(100)
+    assert "Démo" in pg.locator(".toast").last.inner_text()
+    assert not pg.errs
+
+
+def test_kai_application_comme_une_saisie(ouvrir):
+    pg = ouvrir(role="commercial", w=1440, h=900); _aujourdhui(pg)
+    r = pg.evaluate("""()=>{const o=ordersOn(TODAY).find(x=>x.kind==='cmd'&&!TR(x).some(t=>t.s));delete o.modv;
+      const res=kaiApply({type:'update',commandeId:o.id,changes:{heure:'08:05',m3:15,commentaire:'Prévenir le chef de chantier'}});
+      return {res,h:o.h,m3:total(o),modv:!!o.modv,info:o.pills.at(-1)}}""")
+    assert r["res"]["ok"] and r["h"] == "08:05" and r["m3"] == 15, r
+    assert r["modv"], "modification du commercial : à valider par le centraliste"
+    assert r["info"]["t"] == "Prévenir le chef de chantier" and r["info"]["c"] == "o"
+    j = pg.evaluate("()=>JSON.stringify(pending).includes('Kai (confirmé par')||JSON.stringify(S.journal||{}).includes('Kai (confirmé par')")
+    assert j, "noté au journal"
+    # commande en chargement : jour et heure figés, annulation refusée
+    r = pg.evaluate("""()=>{const o=ordersOn(TODAY).find(x=>x.kind==='cmd');o.tours[0].s=1;
+      return [kaiApply({type:'update',commandeId:o.id,changes:{heure:'09:00'}}).ok,kaiApply({type:'cancel',commandeId:o.id,changes:{}}).ok]}""")
+    assert r == [False, False]
+    # nouvelle commande proposée par Kai, confirmée par le commercial : part en « à placer »
+    r = pg.evaluate("""()=>{const n=S.clients.length;const res=kaiApply({type:'create',changes:{date:TODAY,heure:'10:00',m3:9,client:'Client Kai Démo',chantier:'Lot 4',adresse:'2 rue Imaginaire'}});
+      const o=byId(res.oid);return {ok:res.ok,kind:o.kind,m3:total(o),cl:cl(o.cl).n,ch:chan(o.ch).nom,nc:S.clients.length-n}}""")
+    assert r == {"ok": True, "kind": "aplacer", "m3": 9, "cl": "Client Kai Démo", "ch": "Lot 4", "nc": 1}, r
     assert not pg.errs

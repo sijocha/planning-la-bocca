@@ -816,23 +816,108 @@ function chatOpen(){if(RO())return;
 `;
     document.body.appendChild(chatWin);
     chatWin.querySelector('.cw-x').onclick=()=>{chatWin.hidden=true;chatNav()};
+    chatWin.querySelector('.cw-l').addEventListener('click',e=>{const b=e.target.closest('[data-kai]');if(b)kaiDecide(b)});
     const f=chatWin.querySelector('.cw-f'),ta=f.querySelector('textarea');
     f.addEventListener('submit',e=>{e.preventDefault();if(chatSend(ta.value)){ta.value='';render()}ta.focus()});
     ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();f.requestSubmit()}if(e.key==='Escape'){chatWin.hidden=true;chatNav()}});
   }
-  chatWin.hidden=false;if(chatPurge())commit();chatRender(true);prefs.chatSeen=Date.now();savePrefs();
+  chatWin.hidden=false;if(chatPurge())commit();chatRender(true);kaiEtat().then(()=>chatRender());prefs.chatSeen=Date.now();savePrefs();
   const fb=document.querySelector('.chat-b');if(fb){fb.classList.remove('has');const b=fb.querySelector('b');if(b)b.remove()}
   if(!isPhone())setTimeout(()=>chatWin.querySelector('textarea').focus(),30);
 }
 function chatRender(force){if(!chatWin||chatWin.hidden)return;const box=chatWin.querySelector('.cw-l');const atEnd=force||box.scrollTop+box.clientHeight>=box.scrollHeight-40;
   const me=author();let last='';const L=chatList();
   box.innerHTML=L.length?L.map(m=>{const d=new Date(m.ts);const iso=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;const sep=iso!==last?`<div class="cw-d">${esc(iso===TODAY?'Aujourd\'hui':dayShort(iso))}</div>`:'';last=iso;
-    return `${sep}<div class="cw-m ${m.by===me?'mine':''} r-${esc(m.role||'')}"><div class="cw-a"><b>${esc(m.by)}</b><span>${pad(d.getHours())}:${pad(d.getMinutes())}</span></div>${m.ref?`<div class="cw-ref">↳ Réponse à « ${esc(m.ref.t)} »</div>`:''}<div class="cw-t">${esc(m.t)}</div></div>`}).join(''):'<p class="cw-empty">Aucun message ces 7 derniers jours. Écrivez le premier.</p>';
+    return `${sep}<div class="cw-m ${m.by===me?'mine':''} r-${esc(m.role||'')}"><div class="cw-a"><b>${m.role==='bot'?'<span class="bot-b" title="Assistant automatique">🤖</span> ':''}${esc(m.by)}</b><span>${pad(d.getHours())}:${pad(d.getMinutes())}</span></div>${m.ref?`<div class="cw-ref">↳ Réponse à « ${esc(m.ref.t)} »</div>`:''}<div class="cw-t">${esc(m.t)}</div>${m.card?kaiCard(m):''}</div>`}).join(''):'<p class="cw-empty">Aucun message ces 7 derniers jours. Écrivez le premier.</p>';
   if(atEnd)box.scrollTop=box.scrollHeight;
   const ps=(typeof peers!=='undefined'?peers:[]).filter(p=>p.kind==='viewer'&&p.presence&&p.presence.nom);const names=[...new Set(ps.map(p=>p.presence.nom))];
+  if(KAI&&KAI.actif&&KAI.vu_le&&Date.now()-Date.parse(KAI.vu_le)<15*6e4)names.push('Kai 🤖');
   chatWin.querySelector('.cw-who').textContent=names.length?' · en ligne : '+names.join(', '):MODE==='local'?' · démo sur cet appareil':'';
   if(force||atEnd){prefs.chatSeen=Date.now();savePrefs()}
 }
+/* ---------- Bot Kai : messages et cartes d'action dans le chat ----------
+   Kai propose, un humain décide : le clic ✅ demande l'accord du serveur (fonction « kai » : personne autorisée, carte encore valable,
+   commande inchangée), puis CE planning applique la modification par le chemin normal (tours, journal, historique, direct). */
+const KAI_ST={attente:'En attente',application:'Confirmée · application en cours…',confirmee:'Confirmée',refusee:'Refusée',expiree:'Expirée',conflit:'Commande modifiée entre-temps',erreur:'Erreur à l\'application'};
+let KAI=null;   // état public de Kai : {actif, vu_le}
+const monEmail=()=>String((ME&&ME.email)||prefs.email||'').toLowerCase();
+function kaiCard(m){const c=m.card,st=c.statut||'attente',exp=Date.parse(c.exp||'')||0,vivant=st==='attente'&&exp>Date.now();
+  const moi=vivant&&!RO()&&(c.conf||[]).includes(monEmail());const hh=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+  const pied=st==='attente'?(vivant?(moi?`<button type="button" class="btn primary" data-kai="ok" data-aid="${esc(c.aid)}">✅ Confirmer</button><button type="button" class="btn" data-kai="no" data-aid="${esc(c.aid)}">❌ Refuser</button>`:`<span>À confirmer par ${esc((c.noms||[]).join(' ou '))}</span>`)+`<small>expire à ${hh(exp)}</small>`:'<span>Expirée</span>')
+    :`<span>${esc(KAI_ST[st]||st)}${c.par?' par '+esc(c.par):''}</span>${st==='conflit'?'<small>Demandez à Kai de la reproposer</small>':st==='erreur'&&c.erreur?`<small>${esc(c.erreur)}</small>`:''}`;
+  return `<div class="kai-card st-${esc(vivant||st!=='attente'?st:'expiree')}"><div class="kc-h">${esc(c.titre||'Proposition')}</div>${c.qui?`<div class="kc-q">${esc(c.qui)}</div>`:''}
+    <table class="kc-t">${(c.lignes||[]).map(l=>`<tr><th>${esc(l.l)}</th><td>${l.av?`<s>${esc(l.av)}</s> → `:''}<b>${esc(l.ap)}</b></td></tr>`).join('')}</table><div class="kc-f">${pied}</div></div>`}
+async function kaiCall(path,body){const {data}=await SB.auth.getSession();const tok=data&&data.session&&data.session.access_token;if(!tok)throw new Error('Session expirée : reconnectez-vous');
+  const r=await fetch(SUPA_URL+'/functions/v1/kai'+path,{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  let j={};try{j=await r.json()}catch(e){}return {status:r.status,j}}
+function kaiDecide(btn){const aid=btn.dataset.aid,ok=btn.dataset.kai==='ok';const m=(S.chat||[]).find(x=>x.card&&x.card.aid===aid);if(!m)return;const c=m.card;
+  if(MODE!=='shared'||!SB){toast('Démo : les cartes de Kai se confirment sur le planning en ligne');return}
+  const go=async()=>{btn.disabled=true;try{
+      const r=await kaiCall(`/actions/${encodeURIComponent(aid)}/${ok?'confirm':'reject'}`);
+      if(r.status!==200){toast(r.j.error||'Action impossible ('+r.status+')',6000);return}
+      if(!ok){toast('Proposition de Kai refusée');return}
+      const res=kaiApply(r.j.action,c);
+      await kaiCall(`/actions/${encodeURIComponent(aid)}/applied`,res.ok?{ok:true,commandeId:res.oid}:{ok:false,error:res.error});
+      toast(res.ok?'Modification de Kai appliquée':'Non appliquée : '+res.error,res.ok?3000:7000);
+    }catch(e){toast('Kai : '+(e.message||e),6000)}finally{btn.disabled=false}};
+  if(!ok){go();return}
+  openPop(btn,`<div class="pop-h">Confirmer la proposition de Kai ?</div><p class="muted" style="margin:0">${esc(c.qui||'')}</p><ul class="kc-ul">${(c.lignes||[]).map(l=>`<li>${esc(l.l)} : ${l.av?esc(l.av)+' → ':''}<b>${esc(l.ap)}</b></li>`).join('')}</ul><div class="pop-cf">${c.type==='cancel'?holdBtn('cfok','Annuler la commande'):'<button class="btn primary" data-pa="cfok">Confirmer</button>'}<button class="btn" data-pa="cfno">Retour</button></div>${c.type==='cancel'?HOLD_HINT:''}`,
+    {cfok(){setTimeout(go);return 'close'},cfno(){return 'close'}})}
+// applique une action confirmée, comme si la personne l'avait saisie elle-même ; renvoie {ok, oid} ou {ok:false, error}
+function kaiApply(a,c){if(!a)return {ok:false,error:'action vide'};const ch=a.changes||{},qui=' (confirmé par '+author()+')';
+  const nn=new Date(),at=`${pad(nn.getHours())}:${pad(nn.getMinutes())}`;
+  if(a.type==='create'){const nom=String(ch.client||'').trim();if(!nom)return {ok:false,error:'client manquant'};
+    let k=S.clients.find(x=>x.id===nom||String(x.n||'').toLowerCase()===nom.toLowerCase());if(!k){k={id:'c'+Date.now().toString(36),n:nom,t:'compte'};S.clients.push(k)}
+    const chn=String(ch.chantier||'').trim(),adr=String(ch.adresse||'').trim();
+    let h=chn?S.chantiers.find(x=>!x.ot&&x.cl===k.id&&String(x.nom||'').toLowerCase()===chn.toLowerCase()):adr?S.chantiers.find(x=>!x.ot&&x.cl===k.id&&x.adr===adr):null;
+    if(!h){h={id:'h'+Date.now().toString(36),nom:chn,adr,cl:k.id};S.chantiers.push(h)}else if(adr&&h.adr!==adr){h.adr=adr;delete h.geo}
+    const ce=role()==='centraliste',cam=String(ch.camion||'');
+    const o={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),seq:Date.now(),by:author(),date:ch.date,h:ch.heure,cl:k.id,ch:h.id,f:ch.formule||'',cam,resa:cam?'todo':null,pompe:null,der:'',
+      tours:genTours(+ch.m3,capOf(cam,ch.formule||'')),pills:ch.commentaire?[{t:String(ch.commentaire),on:false,by:'Kai',c:'o'}]:[],kind:ce?'cmd':'aplacer',souhait:ce?'':`${ch.heure} (proposé par Kai)`,st:null,cre:TODAY};
+    S.orders.push(o);jlog(o.date,`Kai${qui} : nouvelle commande ${k.n} · ${fmt(+ch.m3)} m³ à ${o.h}`);commit();render();return {ok:true,oid:o.id}}
+  const o=byId(a.commandeId);if(!o||o.masq)return {ok:false,error:'commande introuvable'};
+  if(a.type==='cancel'){if(o.st==='annulee')return {ok:true,oid:o.id};if(LOCK(o))return {ok:false,error:'chargement commencé'};
+    o.st='annulee';o.plus=false;jlog(o.date,`Kai${qui} : commande annulée ${cl(o.cl).n} · ${siteName(o)}`);const R=resasO(o);
+    if(R.length)infoPop('Commande annulée : libérez les réservations',`<p>Pensez à annuler auprès du prestataire :</p><ul>${R.map(t=>`<li>${t}</li>`).join('')}</ul>`);else{commit();render()}
+    return {ok:true,oid:o.id}}
+  if(a.type!=='update')return {ok:false,error:'type inconnu'};
+  const L=livre(o);if((ch.date||ch.heure)&&TR(o).some(t=>t.s))return {ok:false,error:'chargement commencé : jour et heure figés'};
+  if(ch.m3!=null&&+ch.m3<L-0.01)return {ok:false,error:`déjà chargé : ${fmt(L)} m³`};
+  const base=o.modv&&o.modv.base?o.modv.base:(o.kind==='cmd'?modSnap(o):null),av=modSnap(o);
+  if(ch.date)o.date=ch.date;if(ch.heure)o.h=ch.heure;if(ch.formule!=null)o.f=ch.formule;
+  if(ch.camion!=null&&ch.camion!==(o.cam||'')){o.cam=ch.camion;o.resa=ch.camion?'todo':null}
+  if(ch.m3!=null&&Math.abs(+ch.m3-total(o))>0.01){const keep=o.tours.filter(t=>t.s||t.mv),rest=Math.round((+ch.m3-L)*10)/10;o.tours=rest>0.05?keep.concat(genTours(rest,capO(o))):keep}
+  if(ch.commentaire)(o.pills=o.pills||[]).push({t:String(ch.commentaire),on:false,by:'Kai',c:'o'});
+  if(role()!=='centraliste'&&o.kind==='cmd'){o.modv={by:author(),at,base};if(!modDiff(base,o).length)delete o.modv}   // comme une modif du commercial : à valider
+  const d=modDiff(av,o).map(x=>`${x[0]} ${x[1]} → ${x[2]}`);jlog(o.date,`Kai${qui} : ${cl(o.cl).n} · ${d.join(' · ')||'info ajoutée'}`);
+  commit();render();return {ok:true,oid:o.id}}
+async function kaiEtat(){if(MODE!=='shared'||!SB)return;try{const {data,error}=await SB.rpc('kai_etat');if(!error)KAI=data}catch(e){}}
+/* ---------- Nouveautés : à chaque mise en ligne, une fenêtre montre le journal des modifications (CHANGELOG.md) et le numéro de version ---------- */
+const REL_URL='https://github.com/sijocha/planning-la-bocca/releases';
+let REL=null;   // {v, date, md} : dernière version publiée
+function relSections(md){return String(md||'').split(/^## /m).slice(1).map(p=>{const i=p.indexOf('\n'),t=p.slice(0,i).trim(),m=/version\s+([\d.]+)/i.exec(t);return {v:m?m[1]:'',date:t.replace(/\s*·\s*version\s+[\d.]+/i,'').trim(),md:p.slice(i+1).trim()}})}
+function mdLite(md){const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');let h='',ul=false;
+  for(const l of String(md).split('\n')){const li=/^\s*[-*]\s+(.*)/.exec(l);if(li){if(!ul){h+='<ul>';ul=true}h+=`<li>${inl(li[1])}</li>`;continue}
+    if(ul){h+='</ul>';ul=false}const t=l.trim();if(!t)continue;const hd=/^#{3,}\s+(.*)/.exec(t);h+=hd?`<h4>${inl(hd[1])}</h4>`:`<p>${inl(t)}</p>`}
+  return h+(ul?'</ul>':'')}
+function nouvPop(md,force){const S0=relSections(md).filter(s=>s.v);if(!S0.length)return false;const top=S0[0];REL=top;
+  if(!force&&prefs.vuRel===top.v)return false;
+  // les versions sorties depuis la dernière vue sur cet appareil (3 au plus)
+  const k=S0.findIndex(s=>s.v===prefs.vuRel),L=force?[top]:S0.slice(0,Math.min(3,k<0?1:Math.max(1,k)));
+  let d=document.getElementById('nouv');if(d)d.remove();d=document.createElement('dialog');d.id='nouv';d.className='nouv';d.setAttribute('aria-labelledby','nouv-t');
+  d.innerHTML=`<div class="nv-h"><div><h2 id="nouv-t">Nouveautés</h2><span class="nv-v">version ${esc(top.v)}</span> <small>${esc(top.date)}</small></div><button type="button" class="ib" data-nv="x" aria-label="Fermer">×</button></div>
+    <div class="nv-b">${L.map((s,i)=>`${i||L.length>1?`<h3>Version ${esc(s.v)} <small>· ${esc(s.date)}</small></h3>`:''}${mdLite(s.md)}`).join('')}</div>
+    <div class="nv-f"><a href="${REL_URL}" target="_blank" rel="noopener">Toutes les versions</a><button type="button" class="btn" data-nv="share">Partager</button><button type="button" class="btn primary" data-nv="x">Fermer</button></div>`;
+  document.body.appendChild(d);
+  const fin=()=>{prefs.vuRel=top.v;savePrefs();if(d.open)d.close();d.remove()};
+  d.addEventListener('cancel',e=>{e.preventDefault();fin()});
+  d.addEventListener('click',async e=>{if(e.target===d){fin();return}const b=e.target.closest('[data-nv]');if(!b)return;
+    if(b.dataset.nv==='x'){fin();return}
+    const txt=`Planning La Bocca · version ${top.v} (${top.date})\n\n${top.md.replace(/\*\*/g,'')}\n\n${REL_URL}`;
+    try{if(navigator.share){await navigator.share({title:`Planning La Bocca · version ${top.v}`,text:txt});return}await navigator.clipboard.writeText(txt);toast('Nouveautés copiées : collez-les où vous voulez')}catch(x){if(x&&x.name!=='AbortError')toast('Partage impossible')}});
+  try{d.showModal()}catch(e){d.setAttribute('open','')}
+  return true}
+async function nouvCheck(force){if(location.protocol==='file:')return;try{const r=await fetch('CHANGELOG.md',{cache:'no-cache'});if(!r.ok)return;const md=await r.text();if(force||!popEl||popEl.hidden)nouvPop(md,force);else REL=relSections(md).find(s=>s.v)||null}catch(e){}}
 function closeAide(){prefs.aideOn=false;savePrefs();if(view.tab==='aide')view.tab='planning';render(true);toast('Mode d\'emploi fermé · le rouvrir : badge du compte')}
 document.addEventListener('contextmenu',e=>{const b=e.target.closest&&e.target.closest('.nav-b[data-v=aide]');if(!b)return;e.preventDefault();closeAide()});
 
@@ -1996,11 +2081,11 @@ function settingsPop(anchor){
      <button class="pop-b" data-pa="archive">Consulter un mois archivé (.json)…</button></section>`:''}
    <section class="ps"><div class="pop-l">Centrale</div>${RO()?'<button class="pop-b" data-pa="cfgro">Camions, pompes, agence, raccourcis (consultation)</button>':(ce||role()==='commercial'||isAdmin()?'<button class="pop-b" data-pa="cfg">Administration · catalogue de la centrale</button>':'')}${MODE==='shared'&&!RO()?'<button class="pop-b" data-pa="notifs">Notifications sur cet appareil…</button>':''}
      <div class="pop-grid">${[['auto','Thème auto'],['light','Clair'],['dark','Sombre']].map(([v,l])=>`<button class="pop-c txt ${prefs.theme===v?'on':''}" data-pa="theme" data-v="${v}">${l}</button>`).join('')}</div>${ce?layoutPopHTML():''}</section>
-   <section class="ps"><div class="pop-l">Aide</div><button class="pop-b" data-pa="aide">Mode d'emploi${prefs.aideOn?' (onglet ouvert)':''}</button><button class="pop-b" data-pa="aidepick">Qu'est-ce que c'est ? (toucher un élément)</button>${isInstalled()?'':'<button class="pop-b" data-pa="install">Installer l\'application sur cet appareil</button>'}</section>
+   <section class="ps"><div class="pop-l">Aide</div><button class="pop-b" data-pa="aide">Mode d'emploi${prefs.aideOn?' (onglet ouvert)':''}</button><button class="pop-b" data-pa="aidepick">Qu'est-ce que c'est ? (toucher un élément)</button><button class="pop-b" data-pa="nouv">Nouveautés${REL?' · version '+esc(REL.v):''}</button>${isInstalled()?'':'<button class="pop-b" data-pa="install">Installer l\'application sur cet appareil</button>'}</section>
 
    ${RO()?'':`<section class="ps"><div class="pop-l">Journal</div><button class="pop-b" data-pa="journal">Voir le journal du ${esc(dayShort(view.date).toLowerCase())}</button></section>`}
    <section class="ps ps-sync"><div class="pop-l">Synchronisation et état</div><div class="sync-box">${syncDetail()}</div><button class="pop-b" data-pa="force">Forcer la synchronisation</button></section>`,
-  {install(){const a=popAnchor;setTimeout(()=>installApp(a));return 'close'},notifs(){const a=popAnchor;setTimeout(()=>notifPop(a));return 'close'},journal(){setTimeout(()=>act('journal',document.querySelector('.top .me')||document.body,null,{}));return 'close'},aide(){prefs.aideOn=true;savePrefs();view.tab='aide';setTimeout(()=>render(true));return 'close'},aidepick(){setTimeout(()=>aidePickSet(true),50);return 'close'},
+  {install(){const a=popAnchor;setTimeout(()=>installApp(a));return 'close'},notifs(){const a=popAnchor;setTimeout(()=>notifPop(a));return 'close'},journal(){setTimeout(()=>act('journal',document.querySelector('.top .me')||document.body,null,{}));return 'close'},nouv(){setTimeout(()=>nouvCheck(true));return 'close'},aide(){prefs.aideOn=true;savePrefs();view.tab='aide';setTimeout(()=>render(true));return 'close'},aidepick(){setTimeout(()=>aidePickSet(true),50);return 'close'},
    'lay-reset'(){const k=meKey();const had=prefs.layouts&&prefs.layouts[k];if(had){delete prefs.layouts[k];savePrefs()}applyLayout();toast(had?'Disposition réinitialisée : '+(S.config&&S.config.layout?'celle de la centrale':'celle par défaut'):'Déjà sur la disposition de la centrale');return 'close'},
    'lay-set'(){const L=layoutGet();S.config.layout={order:L.order.slice(),pos:L.pos,w:Object.assign({},L.w)};const k=meKey();if(prefs.layouts&&prefs.layouts[k]){delete prefs.layouts[k];savePrefs()}toast('Disposition de la centrale enregistrée pour tous les centralistes')},
    moisclot(){setTimeout(()=>clotureMois(view.date));return 'close'},archive(){setTimeout(consulterArchive);return 'close'},print(){const a=popAnchor;setTimeout(()=>act('export',a,null,{}));return 'close'},force(){forceSync().then(()=>{const b=popEl.querySelector('.sync-box');if(b)b.innerHTML=syncDetail()});return 'keep'},cfg(){setTimeout(openConfig);return 'close'},cfgro(){setTimeout(()=>openConfig(null,{ro:true}));return 'close'},theme(el){prefs.theme=el.dataset.v;savePrefs();applyTheme()},who(){prefs.gate='';savePrefs();setTimeout(showGate);return 'close'},logout(){setTimeout(supaLogout);return 'close'},voirmasq(el){prefs.voirMasq=!prefs.voirMasq;savePrefs();el.setAttribute('aria-checked',!!prefs.voirMasq);renderPending=true;return 'keep'},importer(){setTimeout(importerSauvegarde);return 'close'},verifsauv(){setTimeout(verifierSauvegarde);return 'close'}});
@@ -2044,23 +2129,50 @@ ${Array.isArray(c.infos)?'<p class="muted" style="font-size:12.5px;margin:6px 0 
 `;
   const ce=ro||role()==='centraliste'||role()==='commercial'||isAdmin();   // réglages de la centrale ; lecture seule : consultation
   const adm=!ro&&isAdmin()&&MODE==='shared'&&SB;
-  const navH=[...(adm?[['adm-acces','Accès'],['adm-erreurs','Erreurs']]:[]),...(ro?[]:[['adm-formules','Formules']]),...(ce?[['adm-camions','Camions et pompes'],['adm-agence','Agence'],['adm-cmd','Commandes'],['adm-infos','Infos préfabriquées'],['adm-liens','Raccourcis']]:[])].map(([h,t])=>`<a href="#${h}" data-adm="${h}">${t}</a>`).join('');
+  const navH=[...(adm?[['adm-acces','Accès'],['adm-erreurs','Erreurs'],['adm-kai','Bot Kai']]:[]),...(ro?[]:[['adm-formules','Formules']]),...(ce?[['adm-camions','Camions et pompes'],['adm-agence','Agence'],['adm-cmd','Commandes'],['adm-infos','Infos préfabriquées'],['adm-liens','Raccourcis']]:[])].map(([h,t])=>`<a href="#${h}" data-adm="${h}">${t}</a>`).join('');
   drawerEl.innerHTML=`<div class="scrim" data-act="dr-close-bg"><div class="drawer wide ${ro?'cfg-ro':''}" role="dialog" aria-label="Administration · catalogue de la centrale">
     <div class="dr-h"><h2>${ro?'Réglages de la centrale <span class="adm-h">· consultation</span>':'Administration <span class="adm-h">· catalogue de la centrale</span>'}</h2><button type="button" class="ib" data-act="dr-close" aria-label="Fermer">×</button></div>
     <div class="dr-b">
       <p class="muted adm-intro">Réglages propres à la centrale. Ils servent à la prise de commande, à la saisie des formules et au calcul des tours.</p>
       <nav class="adm-nav" aria-label="Sections">${navH}</nav>
-      ${adm?`<h3 class="adm-g" id="adm-acces"><span>Accès</span><small>Qui peut se connecter au planning, et avec quel rôle</small></h3><div id="acces-box" class="acces-box"><p class="muted">Chargement…</p></div>${baseHTML()}<h3 class="adm-g" id="adm-erreurs"><span>Erreurs</span><small>Plantages et lenteurs du planning chez les utilisateurs (30 derniers jours)</small></h3><div id="err-box" class="err-box"><p class="muted">Chargement…</p></div>`:''}
+      ${adm?`<h3 class="adm-g" id="adm-acces"><span>Accès</span><small>Qui peut se connecter au planning, et avec quel rôle</small></h3><div id="acces-box" class="acces-box"><p class="muted">Chargement…</p></div>${baseHTML()}<h3 class="adm-g" id="adm-erreurs"><span>Erreurs</span><small>Plantages et lenteurs du planning chez les utilisateurs (30 derniers jours)</small></h3><div id="err-box" class="err-box"><p class="muted">Chargement…</p></div><h3 class="adm-g" id="adm-kai"><span>Bot Kai</span><small>Assistant automatique : lit le planning, écrit dans le chat, propose des modifications à confirmer</small></h3><div id="kai-box" class="kai-box"><p class="muted">Chargement…</p></div>`:''}
       ${ro?'':`<h3 class="adm-g" id="adm-formules"><span>Formules</span><small>Commun au centraliste et au commercial</small></h3>
       <div class="q" id="cfg-formules"><div class="ql">Catalogue<small>Formules béton</small></div><div><p class="muted" style="font-size:12.5px;margin:0 0 8px">Ce que la saisie des formules propose à la centrale (expositions, gravillons, liants, options, produits spéciaux), avec les contrôles de la NF EN 206+A2/CN. Les changements valent pour tous les postes.</p><div class="fxw fxadm" id="fx-adm"></div></div></div>
       `}${ce?centraleH():'<p class="muted adm-note">Camions, pompes, agence et raccourcis : réglés par le centraliste.</p>'}
     </div></div></div>`;
   drawerEl.hidden=false;
-  if(adm){accesLoad();errLoad()}
+  if(adm){accesLoad();errLoad();kaiLoad()}
   if(ro)drawerEl.querySelectorAll('.cfg-ro input,.cfg-ro select,.cfg-ro textarea').forEach(i=>{i.disabled=true});
   {const el=drawerEl.querySelector('#fx-adm');if(el&&window.FX){liaMigrate();FX.setCfg(fxCat());FX.admin(el,{onSave:cf=>{S.formcat=cf;commit()}})}}
   drawerEl.querySelectorAll('[data-adm]').forEach(a=>a.onclick=e=>{e.preventDefault();const t=drawerEl.querySelector('#'+a.dataset.adm);if(t)t.scrollIntoView({block:'start',behavior:'smooth'})});
   if(focus){const t=drawerEl.querySelector('#'+focus);if(t)t.scrollIntoView({block:'start'})}
+}
+/* ---------- Administration : bot Kai (réglages lus et écrits par des fonctions réservées à l'admin) ---------- */
+const KAI_API='https://apedxvyezcitbphlzlfr.supabase.co/functions/v1/kai/api',KAI_DOC='https://github.com/sijocha/planning-la-bocca/blob/main/docs/api-kai.md';
+async function kaiLoad(montre){const box=document.getElementById('kai-box');if(!box||!SB)return;
+  const {data:e,error}=await SB.rpc('kai_etat');
+  if(error){box.innerHTML=`<p class="muted">${/kai_etat|PGRST202|42883/.test(error.message+error.code)?'Script <code>20_kai.sql</code> pas encore exécuté dans Supabase.':'Lecture impossible : '+esc(error.message)}</p>`;return}
+  KAI=e;const conf=new Set(e.confirmateurs||[]);const qd=t=>t?new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'jamais';
+  const {data:J}=await SB.rpc('kai_journal',{p_n:30});
+  box.innerHTML=`${montre?`<div class="kai-once"><b>${esc(montre.titre)}</b><p>Copiez-le maintenant : il ne sera plus jamais affiché. Ne le collez que dans la configuration de Kai.</p><div class="kai-val"><code>${esc(montre.v)}</code><button type="button" class="btn" data-kaia="copier" data-v="${esc(montre.v)}">Copier</button></div></div>`:''}
+    <div class="q"><div class="ql">Kai<small>Dernier appel : ${qd(e.vu_le)}</small></div><div><label class="ck"><input type="checkbox" id="kai-actif" ${e.actif?'checked':''}> Kai peut lire le planning et écrire dans le chat</label>
+      <p class="muted kai-p">Adresse de l'API : <code>${KAI_API}</code> <button type="button" class="lnk" data-kaia="copier" data-v="${KAI_API}">copier</button> · <a href="${KAI_DOC}" target="_blank" rel="noopener">documentation</a></p></div></div>
+    <div class="q"><div class="ql">Jeton<small>À donner à Kai (en-tête Authorization)</small></div><div><p class="kai-p">${e.token_debut?`Jeton actif <code>${esc(e.token_debut)}…</code> créé le ${qd(e.token_cree)}`:'<span class="muted">Aucun jeton : Kai ne peut rien lire.</span>'}</p>
+      <div class="kai-bt"><button type="button" class="btn" data-kaia="jeton">${e.token_debut?'Régénérer le jeton':'Générer un jeton'}</button>${e.token_debut?holdBtn('kai-revoque','Révoquer le jeton'):''}</div></div></div>
+    <div class="q"><div class="ql">Webhook<small>Le planning prévient Kai (messages, cartes, commandes)</small></div><div><input type="url" id="kai-url" placeholder="https://… (adresse fournie par Kai)" value="${esc(e.webhook_url||'')}">
+      <p class="kai-p">${e.secret?'Secret de signature configuré (en-tête X-Signature, HMAC-SHA256).':'<span class="muted">Pas encore de secret de signature.</span>'} <button type="button" class="lnk" data-kaia="secret">${e.secret?'Régénérer le secret':'Générer le secret'}</button></p></div></div>
+    <div class="q"><div class="ql">Confirmation<small>Qui peut valider les cartes ✅ / ❌ de Kai</small></div><div class="kai-conf">${(e.membres||[]).filter(m=>m.role!=='lecture').map(m=>`<label class="ck"><input type="checkbox" name="kai-conf" value="${esc(m.email)}" ${conf.has(m.email)?'checked':''}> ${esc(m.nom||m.email)} <small class="muted">${esc(m.role)}</small></label>`).join('')}</div></div>
+    <p><button type="button" class="btn primary" data-kaia="save">Enregistrer les réglages de Kai</button></p>
+    <details class="kai-j"><summary>Journal de Kai (${(J||[]).length} dernières entrées)</summary><ul>${(J||[]).map(a=>`<li><small>${qd(a.quand)}</small> ${esc(a.quoi)}${a.commande_id?' · '+esc(a.commande_id):''}${a.qui?' · '+esc(a.qui):''}</li>`).join('')||'<li class="muted">Rien pour l\'instant.</li>'}</ul></details>`;
+  box.onclick=async ev=>{const b=ev.target.closest('[data-kaia]');if(!b)return;const k=b.dataset.kaia;
+    if(k==='copier'){try{await navigator.clipboard.writeText(b.dataset.v);toast('Copié')}catch(x){toast('Copie impossible : sélectionnez le texte')}return}
+    if(k==='save'){const {error}=await SB.rpc('kai_reglages',{p_actif:box.querySelector('#kai-actif').checked,p_url:box.querySelector('#kai-url').value.trim(),p_conf:[...box.querySelectorAll('input[name=kai-conf]:checked')].map(i=>i.value)});
+      if(error){toast(error.message,6000);return}toast('Réglages de Kai enregistrés');kaiLoad();return}
+    if(k==='jeton'){const run=async()=>{const {data,error}=await SB.rpc('kai_nouveau_jeton');if(error){toast(error.message,6000);return}kaiLoad({titre:'Nouveau jeton de Kai',v:data})};
+      if(!e.token_debut){run();return}return confirmPop(b,'Régénérer le jeton ?','L\'ancien jeton cessera aussitôt de marcher : il faudra donner le nouveau à Kai.','Oui, régénérer',()=>{run();return 'close'})}
+    if(k==='secret'){const run=async()=>{const {data,error}=await SB.rpc('kai_nouveau_secret');if(error){toast(error.message,6000);return}kaiLoad({titre:'Secret de signature du webhook',v:data})};
+      if(!e.secret){run();return}return confirmPop(b,'Régénérer le secret ?','Kai devra utiliser le nouveau secret pour vérifier les signatures.','Oui, régénérer',()=>{run();return 'close'})}};
+  if(!box._h){box._h=1;box.addEventListener('hold-ok',async ev=>{if(ev.target.dataset.hold!=='kai-revoque')return;const {error}=await SB.rpc('kai_revoquer_jeton');if(error){toast(error.message,6000);return}toast('Jeton révoqué : Kai ne peut plus rien lire');kaiLoad()})}
 }
 /* ---------- Accès : liste des personnes autorisées (table autorisations, réservée à l'admin par la base) ---------- */
 const ACC_ROLES=[['centraliste','Centraliste'],['commercial','Commercial'],['labo','Tech labo'],['lecture','Lecture seule'],['admin','Admin']];
@@ -2907,7 +3019,7 @@ function errNote(msg,src,pile){msg=String(msg||'').slice(0,300);if(!msg)return;
   if(errVues.has(msg)||errNb>=20)return;errVues.add(msg);errNb++;
   const e={msg,src:String(src||'').replace(location.origin,'').slice(0,200),pile:String(pile||'').replace(new RegExp(location.origin.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'),'').slice(0,1500),
     vue:(typeof view!=='undefined'&&view?view.tab+(view.mode?'/'+view.mode:''):'')+(document.getElementById('drawer')&&!document.getElementById('drawer').hidden?' · fenêtre':''),
-    version:APP_V,appareil:(navigator.userAgent||'').slice(0,160),nom:(prefs&&prefs.user&&prefs.user.nom)||'',at:Date.now()};
+    version:(REL?'v'+REL.v+' · ':'')+APP_V,appareil:(navigator.userAgent||'').slice(0,160),nom:(prefs&&prefs.user&&prefs.user.nom)||'',at:Date.now()};
   const q=errQueue();q.push(e);errSave(q);errFlush()}
 let errEnvoi=false;
 async function errFlush(){if(errEnvoi||!SB||!ME||!ME.actif||!navigator.onLine)return;const q=errQueue();if(!q.length)return;errEnvoi=true;
@@ -2930,7 +3042,7 @@ window.addEventListener('error',ev=>{if(ev.target&&ev.target!==window&&ev.target
 window.addEventListener('unhandledrejection',ev=>{const r=ev.reason;errNote(r&&r.message?(r.name||'Error')+': '+r.message:String(r),'',r&&r.stack)});
 window.addEventListener('online',()=>errFlush());
 /* État de la base Supabase (comptes admin) : scripts supabase/ pas encore exécutés → avertissement */
-const BASE_V=19;let BASE_ETAT=null;const BASE_F={"01": "01_structure.sql", "02": "02_roles.sql", "03": "03_documents.sql", "04": "04_droits.sql", "05": "05_concurrence.sql", "06": "06_prenoms_poste.sql", "07": "07_catalogue_formules.sql", "08": "08_temps_reel_prive.sql", "09": "09_verrous.sql", "10": "10_notifications.sql", "11": "11_rappel_pompes.sql", "12": "12_journee_cloturee.sql", "13": "13_reglages_commercial.sql", "14": "14_etat_base.sql", "15": "15_erreurs.sql", "16": "16_labo.sql", "17": "17_push_abonner.sql", "18": "18_nettoyage.sql", "19": "19_securite.sql"};
+const BASE_V=20;let BASE_ETAT=null;const BASE_F={"01": "01_structure.sql", "02": "02_roles.sql", "03": "03_documents.sql", "04": "04_droits.sql", "05": "05_concurrence.sql", "06": "06_prenoms_poste.sql", "07": "07_catalogue_formules.sql", "08": "08_temps_reel_prive.sql", "09": "09_verrous.sql", "10": "10_notifications.sql", "11": "11_rappel_pompes.sql", "12": "12_journee_cloturee.sql", "13": "13_reglages_commercial.sql", "14": "14_etat_base.sql", "15": "15_erreurs.sql", "16": "16_labo.sql", "17": "17_push_abonner.sql", "18": "18_nettoyage.sql", "19": "19_securite.sql", "20": "20_kai.sql"};
 async function baseCheck(){if(!isAdmin()||!SB)return;
   try{const r=await SB.rpc('etat_base');
     if(r.error){BASE_ETAT={manque:[String(BASE_V)],inconnu:true}}else if(r.data){BASE_ETAT={manque:(r.data.manque||[]).concat(r.data.version<BASE_V?[String(BASE_V)]:[])}}
@@ -3243,7 +3355,7 @@ async function supaBoot(){
   if(prefs.user&&ME&&ME.actif){const n=gAssigned(),r=isAdmin()?prefs.user.role:(ROLE_UI[ME.role]||'commercial');if((n&&prefs.user.nom!==n)||prefs.user.role!==r){prefs.user={nom:n||prefs.user.nom,role:r};savePrefs()}}   // prénom du compte pour tous ; rôle libre pour l'admin seulement
   if(!prefs.user||prefs.gate!==TODAY||prefs.email!==ME.email)showGate();
   startShared(supaDb(SB));setTimeout(histTrap,800);
-  room=supaRoom(SB);verrousInit();setTimeout(notifRefresh,3000);accesWatch();setTimeout(baseCheck,4000);setTimeout(errFlush,6000);if(location.search)navFromUrl(location.search);
+  room=supaRoom(SB);verrousInit();setTimeout(notifRefresh,3000);accesWatch();setTimeout(baseCheck,4000);setTimeout(errFlush,6000);setTimeout(()=>nouvCheck(),2500);setTimeout(kaiEtat,5000);if(location.search)navFromUrl(location.search);
   if(prefs.user)room.presence({nom:prefs.user.nom,role:prefs.user.role,edit:null}).catch(()=>{});
   room.onPeers(ch=>{peers=ch.peers.slice();lockRace();if(S){if(popEl.hidden&&drawerEl.hidden)render();else renderChrome()}});
   setTimeout(()=>loadPdf().catch(()=>{}),2500);

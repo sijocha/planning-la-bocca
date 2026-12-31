@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild ../../supabase/functions/kai/index.ts --format=esm --outfile=kai.mjs --log-level=warning",
+    "test": "npm run build && node --test kai.test.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}

@@ -7,7 +7,20 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
-## 31 décembre 2026
+## 31 décembre 2026 · version 2.0
+
+### Fenêtre « Nouveautés » et numéro de version
+- À chaque mise en ligne, une fenêtre montre **ce qui a changé** avec le **numéro de version** (sur ordinateur et téléphone, se ferme par « Fermer », la croix, Échap ou un toucher à côté). Elle ne revient plus ensuite sur cet appareil.
+- Bouton **Partager** (ou copier) pour transmettre les nouveautés, et lien vers **toutes les versions**.
+- La fenêtre se rouvre depuis le **badge du compte › Aide › Nouveautés**. Le numéro de version accompagne aussi les erreurs remontées dans l'Administration, pour savoir depuis quelle version un souci apparaît.
+
+### Bot Kai (assistant automatique)
+- Kai, l'assistant de la centrale, peut **lire le planning** (commandes sur 31 jours au plus, demandes, chat) et **écrire dans le chat** (badge 🤖).
+- Kai **ne modifie jamais une commande lui-même** : il propose une modification sous forme de **carte dans le chat** (avant → après), avec **✅ Confirmer / ❌ Refuser**. Seules les personnes choisies dans l'Administration peuvent décider ; la carte expire au bout du délai prévu, et elle est refusée si la commande a été modifiée entre-temps.
+- Une fois confirmée, la modification passe par le planning comme une saisie normale (tours recalculés, journal, validation du centraliste pour une modification du commercial).
+- **Administration › Bot Kai** : activer Kai, générer ou révoquer son jeton, régler l'adresse et le secret du webhook, choisir qui confirme, et consulter son journal.
+
+## 31 décembre 2026 · version 1.12
 
 ### Commandes annulées
 - Une commande **annulée** ne demande plus le **bon de pompe** (ni sur la ligne, ni dans les raccourcis du téléphone).
@@ -29,12 +42,12 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 ### Pompe BQA
 - Pompe BQA avec une formule qui n'est pas BQA : étiquette rouge **BQA ?** sur la ligne (jamais cachée dans le « +N »), alerte dans « À surveiller », message rouge dans la fiche commande et avertissement à l'enregistrement.
 
-## 7 décembre 2026
+## 7 décembre 2026 · version 1.11
 
 ### Planning sur PC
 - **Grosses commandes** : quand les bulles de chargement ne tiennent plus sur la largeur (au-delà de 200 m³ environ selon l'écran), elles passent à la ligne au lieu d'être coupées à droite ; la ligne de commande s'agrandit d'autant. Comme sur téléphone.
 
-## 6 décembre 2026
+## 6 décembre 2026 · version 1.10
 
 ### Tablette et PC tactile
 - **Tirette du menu latéral** : elle suit le doigt (la page ne défile plus à la place), la zone de prise est plus large au doigt, et une simple touche replie ou déplie le menu. Le déplacement est aussi plus fluide à la souris.
@@ -51,7 +64,7 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 ### Téléphone
 - **Bouton ⋯ des commandes** : il ne dépasse plus de la ligne ; il occupe toute la hauteur à droite du client et du chantier.
 
-## 5 décembre 2026
+## 5 décembre 2026 · version 1.9
 
 ### Cases Camion et Pompe : « +N » plus sûr
 - Les étiquettes qui demandent une action (**À RES**, **DRG ?**, **ACC** en rouge) ne sont plus jamais cachées dans le « +N » : elles restent cliquables. Seules les étiquettes d'information (RES, DRG, ACC) passent dans le compteur.
@@ -66,7 +79,7 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - Règles « prioritaires » de cette zone : 35 → 9. Au total sur la feuille : 346 → 321.
 - Rien ne change à l'écran : styles calculés identiques sur téléphone (centraliste, commercial, labo ; 390, 600 et 760 px ; thème clair et sombre ; lignes fermées, ouvertes, tours chargés, en cours de modification, de la veille, masquées) et captures identiques au pixel sur PC.
 
-## 4 décembre 2026
+## 4 décembre 2026 · version 1.8
 
 ### Nettoyage des styles (étape 2 : les lignes de commande)
 - Les lignes de commande du planning perdent 27 règles « prioritaires » qui ne servaient plus.
@@ -78,7 +91,7 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 ### Nettoyage des styles (étape 1 : les encadrés du haut)
 - Les encadrés du haut (Agrégats, Échantillons, Vie de la centrale) et leurs lignes perdent 29 règles « prioritaires » qui ne servaient plus. Rien ne change à l'écran : les styles calculés ont été comparés un à un, avant et après, sur PC 1080p, 1440 px, petit écran et téléphone, journée vide, survol et glisser-déposer.
 
-## 3 décembre 2026
+## 3 décembre 2026 · version 1.7
 
 ### Corrections téléphone
 - **Réglages** (Plus › votre nom) : la feuille reprend toute la largeur de l'écran ; elle était placée comme une petite fenêtre depuis la mise à jour de la veille.
@@ -127,7 +140,7 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - Administration › Erreurs : plus de fausses « Lenteur » quand l'ordinateur était en veille ou l'onglet caché, et retrait d'une mesure expérimentale qui gonflait les durées d'affichage.
 - Cases Camion et Pompe : l'étiquette tient de nouveau à côté du nom du camion sur un écran de 1440 px.
 
-## 2 décembre 2026
+## 2 décembre 2026 · version 1.6
 
 ### Fiche commande
 - **Client, chantier, adresse** : plus de liste complète au clic ni de petite flèche ; les propositions apparaissent après 2 lettres (8 au plus, les plus récemment commandés d'abord, ceux du client saisi en tête pour les chantiers). Les chantiers sans commande depuis 6 mois et les clients sans commande depuis 12 mois ne sont plus proposés (ils reviennent si on tape le nom exact).
@@ -180,7 +193,7 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - La copie de secours gardée sur l'appareil est effacée quand la session n'est plus valide ou que l'accès est retiré, et n'est jamais réutilisée pour un autre compte.
 - Nouveau script **19_securite.sql** : retire les droits inutiles (aucun droit pour les visiteurs non connectés, plus de vidage de table possible), en plus des protections existantes.
 
-## 1er décembre 2026
+## 1er décembre 2026 · version 1.5
 
 ### Commandes
 - **Reporter au…** (menu ⋯ d'une commande, puis le jour) :
@@ -218,7 +231,7 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - **Supabase** : script **18_nettoyage.sql** (passé) : tables du premier schéma, vides et jamais utilisées, et leurs fonctions retirées ; deux réglages de sécurité resserrés.
 - **GitHub** : README à jour ; mode d'emploi aligné sur les nouveaux réglages.
 
-## 28 novembre 2026
+## 28 novembre 2026 · version 1.4
 
 ### Impression PDF, infos, demandes, menu
 - **Le PDF de la journée** (bouton Imprimer / Exporter, clôture) passe lui aussi au **noir et blanc** : plus d'aplats (bandeaux, en-têtes, bulles vertes), trait épais = chargé, et **les trois encadrés du jour** (camions, journal, agrégats) en haut de chaque page. La bibliothèque PDF est maintenant fournie avec le site (plus d'attente d'un serveur extérieur).
@@ -263,7 +276,7 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - L'info du labo est **montrée au centraliste dès le premier camion chargé** de la commande (fenêtre « Info du labo », bouton Vu), une seule fois.
 - Nouveau script **16_labo.sql** : la base refuse aussi toute autre modification venant d'un compte labo. Le planning signale aux admins s'il n'est pas encore exécuté.
 
-## 26 novembre 2026
+## 26 novembre 2026 · version 1.3
 
 ### Sauvegardes : test de restauration
 - La sauvegarde de la nuit a été restaurée pour de vrai sur un banc d'essai (hors ligne) : lisible, complète, chaque jour du mois s'affiche ; la restauration d'un mois seul laisse les autres mois intacts.
@@ -311,7 +324,7 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 - Administration → Camions et pompes : m³ maxi en chargement réduit par type de camion, réglable.
 - Mode d'emploi à jour (saisie rapide, commande).
 
-## 25 novembre 2026
+## 25 novembre 2026 · version 1.2
 
 Pour en profiter : recharger le planning (Ctrl + F5 sur ordinateur ; fermer et rouvrir l'application sur téléphone).
 
@@ -403,7 +416,7 @@ Pour en profiter : recharger le planning (Ctrl + F5 sur ordinateur ; fermer et r
 - README à jour (fichiers de la page, scripts SQL 01 à 13).
 - **Tests automatiques sur GitHub** : à chaque envoi, 15 vérifications du planning dans un vrai navigateur (données fictives), 5 de la fonction des notifications et une série sur les scripts de la base (verrou, journée clôturée, droits, notifications). Coche verte ou croix rouge sur chaque modification, badge en tête du README.
 
-## 24 novembre 2026
+## 24 novembre 2026 · version 1.1
 
 Pour en profiter : recharger le planning (Ctrl + F5 sur ordinateur ; fermer et rouvrir l'onglet ou l'application sur téléphone).
 
