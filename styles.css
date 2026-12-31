@@ -238,7 +238,7 @@ table.year{border-collapse:collapse;width:100%;font-size:13.5px}
 .pop-cf{display:flex;gap:6px;margin-top:4px}.pop-cf .btn{flex:1}.btn.danger{background:var(--bad);color:var(--bad-ink);border-color:var(--bad-ink)}
 .r-tours .t.mv,.r-tours .t.rf,.t.on.mv,.t.on.rf{background:color-mix(in srgb,#2f6fd6 28%,var(--panel));border-color:#2f6fd6;color:var(--ink)}.t.mv{opacity:.75;text-decoration:line-through}.t.rf::before{content:"↪";font:700 10.5px var(--ui);margin-right:1px}.t.mv::after{content:"→";position:absolute;top:-8px;right:-4px;font:700 12px var(--ui);color:#2f6fd6}
 .prog i.mv,.prog i.on.mv{background:#2f6fd6}
-.pop{position:fixed;z-index:50;width:max-content;min-width:230px;max-width:min(360px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line-strong);border-radius:11px;box-shadow:var(--shadow);padding:10px;max-height:74vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.pop{position:fixed;z-index:65;width:max-content;min-width:230px;max-width:min(360px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line-strong);border-radius:11px;box-shadow:var(--shadow);padding:10px;max-height:74vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
 .pop-h{font-weight:700;font-size:15px}
 .pop-l{font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:4px}
 .pop-b{text-align:left;padding:6px 8px;border-radius:6px;font-size:13.5px}

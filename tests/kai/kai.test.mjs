@@ -210,3 +210,33 @@ test('outils de signature', async () => {
   assert.equal(await sha256hex('abc'), sha('abc'));
   assert.equal(await hmacHex('k', 'm'), crypto.createHmac('sha256', 'k').update('m').digest('hex'));
 });
+
+test('action : pompe et complément possible', async () => {
+  reset();
+  const e = async (ch, s = 400) => assert.equal((await kai('POST', '/api/actions', { type: 'update', commandeId: 'o1', changes: ch })).status, s, JSON.stringify(ch));
+  await e({ pompe: { type: '99' } });
+  await e({ pompe: { type: '36', fournisseur: 'Inconnu' } });
+  await e({ pompe: { type: '36', couleur: 'rouge' } });
+  await e({ pompe: '36' });
+  await e({ complementPossible: 'oui' });
+  const r = await kai('POST', '/api/actions', { type: 'update', commandeId: 'o1', changes: { pompe: { type: '36 m', fournisseur: 'fica' }, complementPossible: true } });
+  assert.equal(r.status, 201);
+  const a = B.kai_actions.at(-1);
+  assert.deepEqual(a.changes.pompe, { type: '36', fournisseur: 'Fica', ml: 0 }, 'pompe normalisée avec les listes de la centrale');
+  assert.deepEqual(carte(a.id).lignes, [{ l: 'Pompe', av: 'aucune', ap: 'Fica 36 m' }, { l: 'Complément possible', av: 'non', ap: 'oui' }]);
+  // retirer la pompe
+  B.kai_actions.length = 0;
+  assert.equal((await kai('POST', '/api/actions', { type: 'create', changes: { date: '2027-01-04', heure: '15:30', m3: 8, client: 'X', formule: '', pompe: null, complementPossible: false } })).status, 201, 'création avec formule vide acceptée');
+});
+
+test('échec d\'application : carte en erreur et webhook action.failed', async () => {
+  reset();
+  const a = await (await kai('POST', '/api/actions', { type: 'update', commandeId: 'o1', changes: { heure: '08:00' } })).json();
+  await humain(`/actions/${a.id}/confirm`, 'jeton-morgan');
+  assert.equal((await humain(`/actions/${a.id}/applied`, 'jeton-morgan', { ok: false, error: 'chargement commencé' })).status, 200);
+  assert.deepEqual([carte(a.id).statut, carte(a.id).erreur], ['erreur', 'chargement commencé']);
+  const b = JSON.parse(hooks.at(-1).body);
+  assert.deepEqual([b.event, b.data.applied, b.data.error], ['action.failed', false, 'chargement commencé']);
+  const g = await (await kai('GET', '/api/actions/' + a.id)).json();
+  assert.deepEqual([g.status, g.error], ['failed', 'chargement commencé']);
+});

@@ -54,9 +54,10 @@ Messages créés ou modifiés depuis `since` (par défaut : 24 h). Le chat garde
 ```
 - `type` : `update`, `cancel` ou `create`.
 - `changes` :
-  - `update` : `date` (AAAA-MM-JJ), `heure` (HH:MM), `m3` (nombre), `formule`, `camion`, `commentaire` (ajouté en info orange) ;
+  - `update` : `date` (AAAA-MM-JJ), `heure` (HH:MM), `m3` (nombre), `formule`, `camion`, `commentaire` (ajouté en info orange), `pompe`, `complementPossible` (true / false : « +1 tour à confirmer ») ;
   - `cancel` : `motif` facultatif ;
-  - `create` : `date`, `heure`, `m3`, `client` obligatoires, plus `chantier`, `adresse`, `formule`, `camion`, `commentaire`. Proposée au commercial, la commande part « à placer » chez le centraliste.
+  - `create` : `date`, `heure`, `m3`, `client` obligatoires, plus `chantier`, `adresse`, `formule` (peut être vide), `camion`, `commentaire`, `pompe`, `complementPossible`.
+  - `pompe` : `null` pour aucune pompe, ou `{ "type": "36", "fournisseur": "Fica", "ml": 0 }`. `type` parmi les pompes de la centrale (ex. `17` … `52`, `BQA`) ; `fournisseur` parmi ses fournisseurs (le premier par défaut) ; `ml` : mètres linéaires de tuyau en plus (0 par défaut). La réservation de la pompe reste « à faire » pour le centraliste. Proposée au commercial, la commande part « à placer » chez le centraliste.
 - `confirmableBy` : prénoms ou adresses (facultatif). Par défaut : les personnes cochées dans Administration › Bot Kai › Confirmation. Seules des personnes autorisées sur le planning (hors lecture seule) peuvent l'être.
 - `expiresInMinutes` : 1 à 1440 (60 par défaut).
 
@@ -65,7 +66,7 @@ Refus `409` si une action attend déjà sur la commande, si le chargement a comm
 
 ### `GET /actions/{id}`
 `{ "id", "type", "commandeId", "changes", "statut", "status", "createdAt", "expiresAt", "decidedBy", "decidedAt", "appliedAt", "error" }`
-`status` : `pending`, `confirmed`, `rejected`, `expired`, `conflict`.
+`status` : `pending`, `confirmed`, `rejected`, `expired`, `conflict`, `failed` (confirmée mais le planning n'a pas pu l'appliquer : voir `error`, la carte affiche l'erreur).
 
 **Conflit** : si la commande a été modifiée entre la proposition et le clic ✅, l'action passe en `conflict` et n'est pas appliquée ; Kai doit relire la commande et reproposer.
 
@@ -87,7 +88,8 @@ X-Signature: t=<horodatage unix en secondes>,v1=<signature>
 | Événement | Quand | `data` |
 |---|---|---|
 | `chat.message.created` | message d'un humain (jamais ceux de Kai) | `id, createdAt, author, role, text, replyTo` |
-| `action.confirmed` | carte confirmée et appliquée (ou échec d'application) | `actionId, type, commandeId, changes, confirmedBy, applied, error, commande` |
+| `action.confirmed` | carte confirmée et appliquée | `actionId, type, commandeId, changes, confirmedBy, applied, error, commande` |
+| `action.failed` | carte confirmée mais non appliquée (ex. chargement commencé) | `actionId, type, commandeId, changes, confirmedBy, applied: false, error` |
 | `action.rejected` | carte refusée, ou en conflit (`raison`) | `actionId, type, commandeId, changes, decidedBy, raison?` |
 | `action.expired` | délai dépassé sans décision | `actionId, type, commandeId, changes` |
 | `commande.created` / `commande.updated` / `commande.cancelled` | changement fait par un humain | `commande, avant, champs, par` |

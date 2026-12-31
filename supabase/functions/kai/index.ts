@@ -15,7 +15,7 @@
 //   Planning (jeton de connexion de la personne) :
 //     POST /actions/{id}/confirm | /actions/{id}/reject | /actions/{id}/applied
 //   Base (en-tête x-kai-interne, secret connu de la base seule) :
-//     POST /interne/evenement   → webhook signé vers Kai (X-Signature: sha256=HMAC), 3 nouvelles tentatives
+//     POST /interne/evenement   → webhook signé vers Kai (X-Signature: t=…,v1=… format Stripe), 3 nouvelles tentatives
 //     POST /interne/expirer     → cartes expirées
 
 const env = (k: string) => (globalThis as any).Deno?.env.get(k) ?? "";
@@ -65,13 +65,15 @@ const fmt = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/, H_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // ---------- lecture du planning ----------
-type Refs = { clients: any[]; chantiers: any[]; camions: any[] };
+type Refs = { clients: any[]; chantiers: any[]; camions: any[]; pompes: string[]; fourn: string[] };
 const CAMIONS0 = [{ t: "8x4", cap: 7.5 }, { t: "SP6", cap: 6 }, { t: "SP4", cap: 4 }];
+const POMPES0 = ["17", "20", "24", "26", "28", "32", "36", "42", "47", "52", "BQA"], FOURN0 = ["Lafarge", "Fica", "BST", "GCA"];
 async function refs(): Promise<Refs> {
   const rows = await db("documents?collection=eq.ref&id=in.(clients,chantiers,config)&select=id,data");
   const g = (k: string) => (rows.find((r: any) => r.id === k)?.data?.v);
   const cfg = g("config"), cams = cfg && Array.isArray(cfg.camions) && cfg.camions.length ? cfg.camions : CAMIONS0;
-  return { clients: g("clients") || [], chantiers: g("chantiers") || [], camions: cams };
+  const L = (k: string, d: string[]) => (cfg && Array.isArray(cfg[k]) && cfg[k].length ? cfg[k].map(String) : d);
+  return { clients: g("clients") || [], chantiers: g("chantiers") || [], camions: cams, pompes: L("pompes", POMPES0), fourn: L("fourn", FOURN0) };
 }
 // camion vide = type par défaut de la centrale (le 1er de la liste), comme le planning l'affiche
 export const camionDe = (o: any, R: Refs) => String(o.cam || "").trim() || R.camions[0]?.t || "8x4";
@@ -109,8 +111,24 @@ async function ordre(id: string) {
 const visible = (o: any) => o && !o.masq && o.kind !== "pour";
 
 // ---------- cartes du chat ----------
-const LBL: Record<string, string> = { date: "Jour", heure: "Heure", m3: "Cubage", formule: "Formule", camion: "Camion", client: "Client", chantier: "Chantier", adresse: "Adresse", commentaire: "Info" };
-const CHAMPS: Record<string, string[]> = { update: ["date", "heure", "m3", "formule", "camion", "commentaire"], create: ["date", "heure", "m3", "formule", "camion", "commentaire", "client", "chantier", "adresse"], cancel: ["motif"] };
+const LBL: Record<string, string> = { date: "Jour", heure: "Heure", m3: "Cubage", formule: "Formule", camion: "Camion", client: "Client", chantier: "Chantier", adresse: "Adresse", commentaire: "Info", pompe: "Pompe", complementPossible: "Complément possible" };
+const COMMUNS = ["date", "heure", "m3", "formule", "camion", "commentaire", "pompe", "complementPossible"];
+const CHAMPS: Record<string, string[]> = { update: COMMUNS, create: [...COMMUNS, "client", "chantier", "adresse"], cancel: ["motif"] };
+// pompe : null (pas de pompe) ou { type: "36" | "BQA" …, fournisseur?, ml? } ; normalisée avec les listes de la centrale
+export function pompeNorm(p: any, R: Refs): { v?: any; e?: string } {
+  if (p === null) return { v: null };
+  if (typeof p !== "object" || Array.isArray(p)) return { e: "pompe : null ou un objet { type, fournisseur?, ml? }" };
+  for (const k of Object.keys(p)) if (!["type", "fournisseur", "ml"].includes(k)) return { e: `pompe : champ inconnu ${k} (autorisés : type, fournisseur, ml)` };
+  const t = String(p.type ?? "").trim().replace(/\s*m$/i, "");
+  const type = R.pompes.find((x) => x.toLowerCase() === t.toLowerCase());
+  if (!type) return { e: `pompe.type inconnu (${t || "vide"}) : ${R.pompes.join(", ")}` };
+  let f = R.fourn[0];
+  if (p.fournisseur != null) { f = R.fourn.find((x) => x.toLowerCase() === String(p.fournisseur).trim().toLowerCase()) as string; if (!f) return { e: `pompe.fournisseur inconnu : ${R.fourn.join(", ")}` }; }
+  const ml = p.ml == null ? 0 : +p.ml;
+  if (!(Number.isInteger(ml) && ml >= 0 && ml <= 300)) return { e: "pompe.ml : nombre entier de mètres linéaires (0 à 300)" };
+  return { v: { type, fournisseur: f, ml } };
+}
+const pompeTxt = (p: any) => !p ? "aucune" : pompeLabel({ t: p.type, f: p.fournisseur, ml: p.ml });
 export function valider(type: string, ch: any): string | null {
   if (!CHAMPS[type]) return "type doit valoir create, update ou cancel";
   if (ch == null || typeof ch !== "object" || Array.isArray(ch)) return "changes doit être un objet";
@@ -119,14 +137,15 @@ export function valider(type: string, ch: any): string | null {
   if (ch.date != null && !DATE_RE.test(ch.date)) return "date au format AAAA-MM-JJ";
   if (ch.heure != null && !H_RE.test(ch.heure)) return "heure au format HH:MM";
   if (ch.m3 != null && !(typeof ch.m3 === "number" && ch.m3 > 0 && ch.m3 <= 2000)) return "m3 doit être un nombre positif";
+  if (ch.complementPossible != null && typeof ch.complementPossible !== "boolean") return "complementPossible doit valoir true ou false";
   for (const k of ["formule", "camion", "commentaire", "client", "chantier", "adresse", "motif"]) if (ch[k] != null && (typeof ch[k] !== "string" || ch[k].length > 300)) return `${k} : texte de 300 caractères au plus`;
   if (type === "create") for (const k of ["date", "heure", "m3", "client"]) if (ch[k] == null || ch[k] === "") return `create demande au moins : date, heure, m3, client (manque ${k})`;
   return null;
 }
-const val = (k: string, v: any) => v == null || v === "" ? "—" : k === "m3" ? fmt(+v) + " m³" : String(v);
+const val = (k: string, v: any) => k === "pompe" ? (typeof v === "string" ? v : pompeTxt(v)) : k === "complementPossible" ? (v ? "oui" : "non") : v == null || v === "" ? "—" : k === "m3" ? fmt(+v) + " m³" : String(v);
 export function lignes(type: string, ch: any, avant: any) {
   if (type === "cancel") return [{ l: "Statut", av: avant ? avant.statut : "—", ap: "annulée" }];
-  const cur: Record<string, any> = avant ? { date: avant.date, heure: avant.heure, m3: avant.m3, formule: avant.formule, camion: avant.camionParDefaut ? null : avant.camion, client: avant.client.nom, chantier: avant.chantier.nom, adresse: avant.chantier.adresse, commentaire: null } : {};
+  const cur: Record<string, any> = avant ? { date: avant.date, heure: avant.heure, m3: avant.m3, formule: avant.formule, camion: avant.camionParDefaut ? null : avant.camion, client: avant.client.nom, chantier: avant.chantier.nom, adresse: avant.chantier.adresse, commentaire: null, pompe: avant.pompe || "aucune", complementPossible: avant.complementPossible } : {};
   return Object.keys(ch).map((k) => ({ l: LBL[k] || k, av: type === "create" ? "" : k === "commentaire" ? "+" : val(k, cur[k]), ap: val(k, ch[k]) }));
 }
 async function majCarte(a: any, statutCarte: string, extra: Record<string, unknown> = {}) {
@@ -141,7 +160,7 @@ async function audit(quoi: string, x: Record<string, unknown> = {}) {
 }
 const actionJSON = (a: any) => ({
   id: a.id, type: a.type, commandeId: a.commande_id, changes: a.changes, message: a.message, confirmableBy: a.confirmable_par,
-  statut: a.statut, status: ({ attente: "pending", confirmee: "confirmed", refusee: "rejected", expiree: "expired", conflit: "conflict" } as any)[a.statut],
+  statut: a.erreur && a.statut === "confirmee" ? "erreur" : a.statut, status: a.erreur && a.statut === "confirmee" ? "failed" : ({ attente: "pending", confirmee: "confirmed", refusee: "rejected", expiree: "expired", conflit: "conflict" } as any)[a.statut],
   createdAt: a.cree_le, expiresAt: a.expire_le, decidedBy: a.decide_par, decidedAt: a.decide_le, appliedAt: a.applique_le, error: a.erreur,
 });
 
@@ -235,6 +254,7 @@ async function routeKai(req: Request, cfg: any, chemin: string[], u: URL): Promi
     if (e) return err(400, e);
     let base = null, avant = null;
     const R = await refs();
+    if (ch.pompe !== undefined) { const n = pompeNorm(ch.pompe, R); if (n.e) return err(400, n.e); ch.pompe = n.v; }
     if (type !== "create") {
       if (!b.commandeId) return err(400, "commandeId est obligatoire pour " + type);
       const r = await ordre(String(b.commandeId));
@@ -307,7 +327,7 @@ async function routePlanning(req: Request, cfg: any, id: string, quoi: string): 
     if (ok && oid) { const r = await ordre(oid); if (r) apres = commande(r.id, r.data, await refs(), r); }
     await majCarte(a, ok ? "confirmee" : "erreur", ok ? { oid } : { erreur: n.erreur });
     await audit(ok ? "action appliquée" : "action en erreur", { action_id: id, commande_id: oid, avant: a.avant, apres, qui: u.email });
-    await io.later(envoyer(cfg, "action.confirmed", ev("confirmee", { commandeId: oid, confirmedBy: u.nom, applied: ok, error: ok ? null : n.erreur, commande: apres })));
+    await io.later(envoyer(cfg, ok ? "action.confirmed" : "action.failed", ev(ok ? "confirmee" : "erreur", { commandeId: oid, confirmedBy: u.nom, applied: ok, error: ok ? null : n.erreur, commande: apres })));
     return json(actionJSON(n));
   }
   if (!(a.confirmable_par || []).includes(u.email)) return err(403, "Vous n'êtes pas autorisé à décider de cette action");

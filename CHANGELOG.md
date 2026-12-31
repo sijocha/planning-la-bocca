@@ -7,6 +7,13 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+## 31 décembre 2026 · version 2.2
+
+### Bot Kai
+- **Correction** : le bouton **✅ Confirmer** des cartes de Kai ouvrait la confirmation puis la refermait aussitôt, si bien que rien n'arrivait au serveur. La confirmation s'affiche maintenant, au-dessus de la fenêtre du chat.
+- Si une modification confirmée ne peut pas être appliquée (par exemple, chargement commencé), la carte affiche l'erreur et Kai est prévenu.
+- Kai peut proposer une **pompe** (type, fournisseur, mètres de tuyau) et le **complément possible** (+1 tour à confirmer).
+
 ## 31 décembre 2026 · version 2.1
 
 ### Bot Kai

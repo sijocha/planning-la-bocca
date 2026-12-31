@@ -1305,3 +1305,41 @@ def test_kai_application_comme_une_saisie(ouvrir):
       const o=byId(res.oid);return {ok:res.ok,kind:o.kind,m3:total(o),cl:cl(o.cl).n,ch:chan(o.ch).nom,nc:S.clients.length-n}}""")
     assert r == {"ok": True, "kind": "aplacer", "m3": 9, "cl": "Client Kai Démo", "ch": "Lot 4", "nc": 1}, r
     assert not pg.errs
+
+
+KAI_SERVEUR = """(action)=>{MODE='shared';SB={auth:{getSession:async()=>({data:{session:{access_token:'jeton-test'}}})},rpc:async()=>({data:null,error:{message:'x'}})};
+  window._appels=[];window.fetch=async(u,o)=>{const b=JSON.parse(o.body||'{}');_appels.push([u.replace(/^.*\\/kai/,''),b]);
+    const j=/\\/confirm$/.test(u)?{status:'confirmed',action}:{status:'ok'};return new Response(JSON.stringify(j),{status:200})}}"""
+
+
+def test_kai_confirmer_au_dessus_du_chat_et_signale_au_serveur(ouvrir):
+    for tel in (False, True):
+        pg = ouvrir(role="commercial", tel=tel) if tel else ouvrir(role="commercial", w=1440, h=900)
+        _aujourdhui(pg)
+        pg.evaluate(KAI_SERVEUR, {"id": "act_1", "type": "create", "commandeId": None, "changes": {"date": "2027-01-04", "heure": "15:30", "m3": 8, "client": "Client Kai Démo", "chantier": "Lot 9", "formule": "", "pompe": {"type": "36", "fournisseur": "Fica", "ml": 0}, "complementPossible": True}})
+        pg.evaluate(KAI_CARTE, "create"); pg.evaluate("()=>chatOpen()"); pg.wait_for_timeout(200)
+        pg.locator(".kai-card [data-kai=ok]").click(); pg.wait_for_timeout(250)
+        b = pg.locator("#pop [data-pa=cfok]")
+        assert b.is_visible()
+        box = b.bounding_box()
+        dessus = pg.evaluate("([x,y])=>!!document.elementFromPoint(x,y).closest('#pop')", [box["x"] + box["width"] / 2, box["y"] + box["height"] / 2])
+        assert dessus, "la confirmation s'ouvre au-dessus du chat"
+        b.click(); pg.wait_for_timeout(400)
+        appels = pg.evaluate("()=>_appels")
+        assert [a[0] for a in appels] == ["/actions/act_1/confirm", "/actions/act_1/applied"], appels
+        assert appels[1][1]["ok"] is True, appels[1][1]
+        o = pg.evaluate(f"()=>{{const o=byId('{appels[1][1]['commandeId']}');return {{f:o.f,h:o.h,date:o.date,p:o.pompe&&o.pompe.t+'/'+o.pompe.f,plus:o.plus,kind:o.kind}}}}")
+        assert o == {"f": "", "h": "15:30", "date": "2027-01-04", "p": "36/Fica", "plus": True, "kind": "aplacer"}, o
+        assert not pg.errs
+
+
+def test_kai_echec_d_application_signale(ouvrir):
+    pg = ouvrir(role="commercial", w=1440, h=900); _aujourdhui(pg)
+    pg.evaluate(KAI_SERVEUR, {"id": "act_1", "type": "update", "commandeId": "nexistepas", "changes": {"heure": "08:00"}})
+    pg.evaluate(KAI_CARTE, "update"); pg.evaluate("()=>chatOpen()"); pg.wait_for_timeout(200)
+    pg.locator(".kai-card [data-kai=ok]").click(); pg.wait_for_timeout(200)
+    pg.locator("#pop [data-pa=cfok]").click(); pg.wait_for_timeout(400)
+    appels = pg.evaluate("()=>_appels")
+    assert appels[1][0] == "/actions/act_1/applied" and appels[1][1] == {"ok": False, "error": "commande introuvable"}, appels
+    assert "Non appliquée" in pg.locator(".toast").last.inner_text()
+    assert not pg.errs

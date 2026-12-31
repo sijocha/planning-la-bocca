@@ -816,7 +816,7 @@ function chatOpen(){if(RO())return;
 `;
     document.body.appendChild(chatWin);
     chatWin.querySelector('.cw-x').onclick=()=>{chatWin.hidden=true;chatNav()};
-    chatWin.querySelector('.cw-l').addEventListener('click',e=>{const b=e.target.closest('[data-kai]');if(b)kaiDecide(b)});
+    chatWin.querySelector('.cw-l').addEventListener('click',e=>{const b=e.target.closest('[data-kai]');if(!b)return;e.stopPropagation();kaiDecide(b)});   // sans quoi le clic, en remontant, refermait aussitôt la confirmation
     const f=chatWin.querySelector('.cw-f'),ta=f.querySelector('textarea');
     f.addEventListener('submit',e=>{e.preventDefault();if(chatSend(ta.value)){ta.value='';render()}ta.focus()});
     ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();f.requestSubmit()}if(e.key==='Escape'){chatWin.hidden=true;chatNav()}});
@@ -856,7 +856,7 @@ function kaiDecide(btn){const aid=btn.dataset.aid,ok=btn.dataset.kai==='ok';cons
       const r=await kaiCall(`/actions/${encodeURIComponent(aid)}/${ok?'confirm':'reject'}`);
       if(r.status!==200){toast(r.j.error||'Action impossible ('+r.status+')',6000);return}
       if(!ok){toast('Proposition de Kai refusée');return}
-      const res=kaiApply(r.j.action,c);
+      let res;try{res=kaiApply(r.j.action,c)}catch(x){res={ok:false,error:'erreur du planning : '+(x.message||x)}}
       await kaiCall(`/actions/${encodeURIComponent(aid)}/applied`,res.ok?{ok:true,commandeId:res.oid}:{ok:false,error:res.error});
       toast(res.ok?'Modification de Kai appliquée':'Non appliquée : '+res.error,res.ok?3000:7000);
     }catch(e){toast('Kai : '+(e.message||e),6000)}finally{btn.disabled=false}};
@@ -864,6 +864,7 @@ function kaiDecide(btn){const aid=btn.dataset.aid,ok=btn.dataset.kai==='ok';cons
   openPop(btn,`<div class="pop-h">Confirmer la proposition de Kai ?</div><p class="muted" style="margin:0">${esc(c.qui||'')}</p><ul class="kc-ul">${(c.lignes||[]).map(l=>`<li>${esc(l.l)} : ${l.av?esc(l.av)+' → ':''}<b>${esc(l.ap)}</b></li>`).join('')}</ul><div class="pop-cf">${c.type==='cancel'?holdBtn('cfok','Annuler la commande'):'<button class="btn primary" data-pa="cfok">Confirmer</button>'}<button class="btn" data-pa="cfno">Retour</button></div>${c.type==='cancel'?HOLD_HINT:''}`,
     {cfok(){setTimeout(go);return 'close'},cfno(){return 'close'}})}
 // applique une action confirmée, comme si la personne l'avait saisie elle-même ; renvoie {ok, oid} ou {ok:false, error}
+const kaiPompe=(p,old)=>p?{t:p.type,f:p.fournisseur||CFG().fourn[0],ml:+p.ml||0,bon:old?!!old.bon:false,resa:old&&old.t===p.type&&old.f===p.fournisseur?old.resa:'todo',beto:old?!!old.beto:false}:null;
 function kaiApply(a,c){if(!a)return {ok:false,error:'action vide'};const ch=a.changes||{},qui=' (confirmé par '+author()+')';
   const nn=new Date(),at=`${pad(nn.getHours())}:${pad(nn.getMinutes())}`;
   if(a.type==='create'){const nom=String(ch.client||'').trim();if(!nom)return {ok:false,error:'client manquant'};
@@ -872,7 +873,8 @@ function kaiApply(a,c){if(!a)return {ok:false,error:'action vide'};const ch=a.ch
     let h=chn?S.chantiers.find(x=>!x.ot&&x.cl===k.id&&String(x.nom||'').toLowerCase()===chn.toLowerCase()):adr?S.chantiers.find(x=>!x.ot&&x.cl===k.id&&x.adr===adr):null;
     if(!h){h={id:'h'+Date.now().toString(36),nom:chn,adr,cl:k.id};S.chantiers.push(h)}else if(adr&&h.adr!==adr){h.adr=adr;delete h.geo}
     const ce=role()==='centraliste',cam=String(ch.camion||'');
-    const o={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),seq:Date.now(),by:author(),date:ch.date,h:ch.heure,cl:k.id,ch:h.id,f:ch.formule||'',cam,resa:cam?'todo':null,pompe:null,der:'',
+    const o={id:'o'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),seq:Date.now(),by:author(),date:ch.date,h:ch.heure,cl:k.id,ch:h.id,f:ch.formule||'',cam,resa:cam?'todo':null,der:'',
+      pompe:ch.pompe?kaiPompe(ch.pompe,null):null,plus:!!ch.complementPossible,
       tours:genTours(+ch.m3,capOf(cam,ch.formule||'')),pills:ch.commentaire?[{t:String(ch.commentaire),on:false,by:'Kai',c:'o'}]:[],kind:ce?'cmd':'aplacer',souhait:ce?'':`${ch.heure} (proposé par Kai)`,st:null,cre:TODAY};
     S.orders.push(o);jlog(o.date,`Kai${qui} : nouvelle commande ${k.n} · ${fmt(+ch.m3)} m³ à ${o.h}`);commit();render();return {ok:true,oid:o.id}}
   const o=byId(a.commandeId);if(!o||o.masq)return {ok:false,error:'commande introuvable'};
@@ -888,8 +890,10 @@ function kaiApply(a,c){if(!a)return {ok:false,error:'action vide'};const ch=a.ch
   if(ch.camion!=null&&ch.camion!==(o.cam||'')){o.cam=ch.camion;o.resa=ch.camion?'todo':null}
   if(ch.m3!=null&&Math.abs(+ch.m3-total(o))>0.01){const keep=o.tours.filter(t=>t.s||t.mv),rest=Math.round((+ch.m3-L)*10)/10;o.tours=rest>0.05?keep.concat(genTours(rest,capO(o))):keep}
   if(ch.commentaire)(o.pills=o.pills||[]).push({t:String(ch.commentaire),on:false,by:'Kai',c:'o'});
+  if(ch.pompe!==undefined)o.pompe=kaiPompe(ch.pompe,o.pompe);
+  const plusAv=!!o.plus;if(ch.complementPossible!=null)o.plus=!!ch.complementPossible;
   if(role()!=='centraliste'&&o.kind==='cmd'){o.modv={by:author(),at,base};if(!modDiff(base,o).length)delete o.modv}   // comme une modif du commercial : à valider
-  const d=modDiff(av,o).map(x=>`${x[0]} ${x[1]} → ${x[2]}`);jlog(o.date,`Kai${qui} : ${cl(o.cl).n} · ${d.join(' · ')||'info ajoutée'}`);
+  const d=modDiff(av,o).map(x=>`${x[0]} ${x[1]} → ${x[2]}`);if(plusAv!==!!o.plus)d.push(o.plus?'complément possible':'sans complément');jlog(o.date,`Kai${qui} : ${cl(o.cl).n} · ${d.join(' · ')||'info ajoutée'}`);
   commit();render();return {ok:true,oid:o.id}}
 async function kaiEtat(){if(MODE!=='shared'||!SB)return;try{const {data,error}=await SB.rpc('kai_etat');if(!error)KAI=data}catch(e){}}
 /* ---------- Nouveautés : à chaque mise en ligne, une fenêtre montre le journal des modifications (CHANGELOG.md) et le numéro de version ---------- */
