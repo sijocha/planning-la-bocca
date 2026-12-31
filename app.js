@@ -1459,6 +1459,9 @@ const HOLD_HINT='<p class="hold-hint">Maintenez le bouton 3 secondes pour confir
  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-hold]'))e.preventDefault()});
  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-hold]')){e.preventDefault();e.stopPropagation()}},true);   // un simple clic ne confirme jamais
 }
+// premier doigt posé sur l'écran : la page se comporte en application tactile (plus de sélection de texte à l'appui long)
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!document.documentElement.classList.contains('touch'))document.documentElement.classList.add('touch')},{capture:true,passive:true});
+if(matchMedia('(pointer:coarse)').matches)document.documentElement.classList.add('touch');
 /* ---------- Appui façon Craie (« Click To Fill », youneslaaroussi/ui-buttons, MIT ; kit Craie de Somme Toute) ----------
    Chaque appui remplit le bouton d'un disque plein qui part du doigt et le suit ; un appui bref finit vite de remplir puis se vide.
    Sur la barre du bas, les vues et les listes, le doigt peut glisser d'une case à sa voisine : l'action part au lever, sur la case visée.

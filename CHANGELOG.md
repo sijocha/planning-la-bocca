@@ -7,6 +7,11 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+## 31 décembre 2026 · version 2.6
+
+### Téléphone et tablette
+- **Correction** : le texte se sélectionnait encore à l'appui long sur certains téléphones (ceux qui se déclarent « à survol », par exemple avec un stylet) et dans la fenêtre « Nouveautés ». La page passe maintenant en mode tactile dès que le doigt touche l'écran ; les boutons et les menus ne sont plus sélectionnables nulle part.
+
 ## 31 décembre 2026 · version 2.5
 
 ### Téléphone et tablette
