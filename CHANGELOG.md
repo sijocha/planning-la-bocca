@@ -7,6 +7,18 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+## 1er janvier 2027 · version 3.4
+
+### Formule sur téléphone
+- La fenêtre « Formule » s'ouvre en pleine largeur depuis le bas, comme les réglages : plus rien n'est coupé à droite.
+- « Enregistrer » reste toujours visible en bas de l'écran.
+- Les boutons d'état de la formule sont alignés à gauche avec le reste ; un texte trop long passe à la ligne.
+- Pendant la saisie, seule la poignée du haut ferme la fenêtre en glissant, pour ne pas perdre une formule par erreur.
+
+### Menus sur téléphone
+- Le menu « ⋯ » d'une commande garde une marge avec le bord droit de l'écran.
+- Dans les réglages, le texte ne passe plus derrière la poignée du haut.
+
 ## 1er janvier 2027 · version 3.3
 
 ### Correction sur ordinateur

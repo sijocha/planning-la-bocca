@@ -107,7 +107,7 @@
 .fxw .panel{display:flex;flex-direction:column;gap:10px}
 .fxw .panel .sub{display:flex;flex-direction:column;gap:10px}
 .fxw .panel .field+.field,.fxw .panel .sub+.field,.fxw .panel .field+.sub{padding-top:9px;border-top:1px solid var(--line)}
-.fxw .panel.rows{gap:0;border:1px solid var(--line)}
+.fxw .panel.rows{gap:0;padding:0;border:1px solid var(--line);background-image:none}
 .fxw .panel.rows .sub{gap:0}
 .fxw .panel.rows .togs{padding:7px 8px}
 .fxw .panel.rows .field{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 10px;align-items:start;padding:6px 8px;border-top:1px solid var(--line)}

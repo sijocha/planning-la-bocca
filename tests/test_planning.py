@@ -1522,3 +1522,21 @@ def test_vues_du_jour_visibles_sur_ordinateur(ouvrir):
                 bt.click(timeout=3000); pg.wait_for_timeout(100)
                 assert pg.evaluate("()=>prefs.vue") == k
         assert not pg.errs
+
+
+def test_fenetre_formule_sur_telephone(ouvrir):
+    """⋯ puis Formule : marge du menu, feuille pleine largeur, rien ne dépasse, poignée et Enregistrer visibles."""
+    for largeur in (320, 360, 394, 430):
+        pg = ouvrir("centraliste", tel=True, w=largeur, h=780)
+        jour(pg)
+        pg.locator(".row .r-menu").nth(1).click()
+        pg.wait_for_timeout(300)
+        m = pg.evaluate("()=>{const r=popEl.getBoundingClientRect();return [r.x,innerWidth-r.right]}")
+        assert min(m) >= 6, m
+        pg.locator("#pop .om-q", has_text="Formule").click()
+        pg.wait_for_timeout(600)
+        r = pg.evaluate("""()=>{popEl.scrollTop=200;const p=popEl.getBoundingClientRect(),g=popEl.querySelector('.sheet-grab').getBoundingClientRect(),
+          s=popEl.querySelector('button[type=submit]').getBoundingClientRect(),d=[...popEl.querySelectorAll('.pf-fx *')].filter(e=>{const q=e.getBoundingClientRect();return q.width&&(q.right>p.right+1||q.left<p.left-1)}).map(e=>e.className);
+          return {x:p.x,w:p.width,iw:innerWidth,sw:popEl.scrollWidth-popEl.clientWidth,d,g:g.height,bas:innerHeight-s.bottom,gauche:popEl.querySelector('.fst-r label').getBoundingClientRect().left-popEl.querySelector('.qrow').getBoundingClientRect().left}}""")
+        assert r["x"] == 0 and r["w"] == r["iw"] and r["sw"] <= 0 and not r["d"], r
+        assert r["g"] >= 24 and abs(r["bas"]) <= 1 and abs(r["gauche"]) <= 1, r

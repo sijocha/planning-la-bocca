@@ -1327,19 +1327,22 @@ function navMore(el){
     <button class="sheet-me" data-me="1"><i class="sheet-av">${esc(String(who||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</i><span><b>${esc(who||'Mon compte')}</b><small>${esc(ROLE_NOM[(ME&&ME.role)||'']||'')} · compte et réglages</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="sheet-list" ${navRest.length?'':'hidden'}>${navRest.map(([k,l])=>`<button class="sheet-it ${k===view.tab?'on':''}" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${NAV_IC[k]||''}</svg><span>${esc(l)}</span>${k==='chat'&&nChat?`<i class="n">${nChat}</i>`:''}<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div></div>`;
   document.body.appendChild(sc);el.classList.add('open');
-  sc.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-me]')){closeSheet();setTimeout(()=>{settingsPop(el);ancreOff();popEl.classList.add('as-sheet','sheet-scroll');{const d=document.querySelector('.top .t-c');popEl.style.setProperty('--haut',Math.max(56,Math.round(d?d.getBoundingClientRect().bottom+6:0))+'px')}popEl.insertAdjacentHTML('afterbegin','<div class="sheet-grab" role="button" aria-label="Fermer"></div>');popEl.scrollTop=0;document.documentElement.classList.add('sheet-open');if(!popEl._drag){popEl._drag=1;sheetDrag(popEl,popEl,closePop,()=>popEl.classList.contains('as-sheet'))}popEl.querySelector('.sheet-grab').onclick=()=>closePop()},200);return}const it=e.target.closest('.sheet-it');if(it){const v=it.dataset.v;closeSheet();setTimeout(()=>act(v==='chat'?'chat':'tab',{dataset:{v}},null,{}),60);return}if(e.target===sc&&downT===sc)closeSheet()});
+  sc.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-me]')){closeSheet();setTimeout(()=>{settingsPop(el);enFeuille()},200);return}const it=e.target.closest('.sheet-it');if(it){const v=it.dataset.v;closeSheet();setTimeout(()=>act(v==='chat'?'chat':'tab',{dataset:{v}},null,{}),60);return}if(e.target===sc&&downT===sc)closeSheet()});
   // glisser vers le bas pour fermer (sans déclencher l'actualisation de la page)
   const sh=sc.querySelector('.sheet');sheetDrag(sh,sh,closeSheet);
   sc.addEventListener('touchmove',e=>{if(e.target===sc)e.preventDefault()},{passive:false});
   document.documentElement.classList.add('sheet-open');
   requestAnimationFrame(()=>sc.classList.add('in'));
 }
+// la petite fenêtre devient une feuille pleine largeur, ancrée en bas, qui monte jusque sous la date
+function enFeuille(){ancreOff();popEl.classList.add('as-sheet','sheet-scroll');{const d=document.querySelector('.top .t-c');popEl.style.setProperty('--haut',Math.max(56,Math.round(d?d.getBoundingClientRect().bottom+6:0))+'px')}popEl.insertAdjacentHTML('afterbegin','<div class="sheet-grab" role="button" aria-label="Fermer"></div>');popEl.scrollTop=0;document.documentElement.classList.add('sheet-open');if(!popEl._drag){popEl._drag=1;sheetDrag(popEl,popEl,closePop,()=>popEl.classList.contains('as-sheet'))}popEl.querySelector('.sheet-grab').onclick=()=>closePop()}
 /* Glisser une feuille vers le bas pour la fermer. Le geste est capté (preventDefault) pour que le navigateur
    n'actualise pas la page (« tirer pour actualiser »). Au-delà de 70 px ou d'un geste rapide : fermeture. */
 function sheetDrag(sheet,zone,onClose,actif){
   // actif() : la fenêtre flottante (#pop) sert aussi aux autres menus ; le glisser ne vaut que quand elle est en feuille
   let y0=null,t0=0,dy=0,scroller=null;
   zone.addEventListener('touchstart',e=>{if(actif&&!actif()){y0=null;return}
+    if(!e.target.closest('.sheet-grab')&&sheet.querySelector('.pf-fx')){y0=null;return}   // saisie en cours : seule la poignée ferme
     scroller=e.target.closest('.sheet-scroll');
     if(scroller&&scroller.scrollTop>0&&!e.target.closest('.sheet-grab')){y0=null;return}
     y0=e.touches[0].clientY;t0=Date.now();dy=0;sheet.style.transition='none';sheet.classList.add('dragging')},{passive:true});
@@ -1874,7 +1877,7 @@ function act(a,el,o,e){if(!e||typeof e.preventDefault!=='function')e={preventDef
           {save(){const q=document.getElementById('fx-q'),sp=document.getElementById('fx-sap');const f=FX.line(q?q.value:'').trim(),sap=(sp?sp.value:'').trim();
             if(!f||attente(f)){toast('Indiquez la formule');return 'keep'}if(sap&&!/^\d{8}$/.test(sap)){toast('Le SAP doit faire 8 chiffres');return 'keep'}
             const x=byId(id);const n=new Date();x.fLabo={f,sap,by:author(),at:`${dayShort(TODAY)} ${pad(n.getHours())}:${pad(n.getMinutes())}`};jlog(x.date,`Formule proposée par le labo : ${siteName(x)} · ${f}`);toast('Proposition envoyée')}});
-        FX.setCfg(fxCat());FX.mount(popEl.querySelector('#pf-fx'),{value:o.fLabo?o.fLabo.f:'',sap:o.fLabo?o.fLabo.sap||'':'',last:lastFormules(nomC)});placePop();return}
+        FX.setCfg(fxCat());FX.mount(popEl.querySelector('#pf-fx'),{value:o.fLabo?o.fLabo.f:'',sap:o.fLabo?o.fLabo.sap||'':'',last:lastFormules(nomC)});innerWidth<=760?enFeuille():placePop();return}
       if(window.FX){const nomC=cl(o.cl).n;
       const s0=fstOf(o),fl=o.fLabo&&o.fLabo.f?`<div class="pf-flabo"><span>Proposée par ${esc(o.fLabo.by||'le labo')} : <b>${esc(o.fLabo.f)}</b>${o.fLabo.sap?' · SAP '+esc(o.fLabo.sap):''}</span><button type="button" class="btn sm primary" data-pa="flabo">Appliquer</button></div>`:'';
       const fstR=`<div class="pf-fst"><span class="fl">État de la formule</span><div class="radios resa fst-r">${Object.entries(FST).map(([k,l])=>`<label><input type="radio" name="pf-fst" value="${k}" ${s0===k?'checked':''}><span class="${k==='ok'?'r-ok':k==='att'?'r-wait':'r-todo'}">${esc(l)}</span></label>`).join('')}</div></div>`;
@@ -1886,7 +1889,7 @@ function act(a,el,o,e){if(!e||typeof e.preventDefault!=='function')e={preventDef
           if(!f&&k==='ok'){toast('Formule vide');return 'keep'}if(sap&&!/^\d{8}$/.test(sap)){toast('Le SAP doit faire 8 chiffres');return 'keep'}
           const x=byId(id);if(f===(x.f||'')&&sap===(sapOf(x)||'')){setFst(x,k);return}
           return confirmPop(null,'Changer la formule ?',`${x.f||'—'}${sapOf(x)?' · SAP '+sapOf(x):''}  →  ${f||'à venir'}${sap?' · SAP '+sap:''}${k!==fstOf(x)?' · '+FST[k].toLowerCase():''}`,'Oui, changer la formule',()=>{const y=byId(id);const f0=y.f;y.f=f;y.sap=sap;reCap(y,f0);if(f)learnFormule(f,sap);setFst(y,k);jlog(y.date,`Formule changée : ${siteName(y)} · ${f||'à venir'}`)})}});
-      FX.setCfg(fxCat());FX.mount(popEl.querySelector('#pf-fx'),{value:o.f||'',sap:sapOf(o)||'',last:lastFormules(nomC)});placePop();return}
+      FX.setCfg(fxCat());FX.mount(popEl.querySelector('#pf-fx'),{value:o.f||'',sap:sapOf(o)||'',last:lastFormules(nomC)});innerWidth<=760?enFeuille():placePop();return}
       return formPop(el,'Formule',[{k:'f',label:'Formule (comme sur le papier)',val:o.f,list:S.formules.map(x=>x.f)},{k:'sap',label:'N° SAP (8 chiffres, facultatif)',val:sapOf(o),ph:'60012481'}],v=>{if(v.sap&&!/^\d{8}$/.test(v.sap)){toast('Le SAP doit faire 8 chiffres');return 'keep'}const x=byId(id);{const f0=x.f;x.f=v.f;reCap(x,f0)}x.sap=v.sap;learnFormule(v.f,v.sap)})}
     case 'pompe':{const id=o.id,b=o.pompe.bon;setEditing(id);return confirmPop(el,b?'Remettre le bon de pompe à faire ?':'Confirmer : bon de pompe fait ?',ordLbl(o),b?'Oui, pas encore fait':'Oui, le bon est fait',()=>{byId(id).pompe.bon=!b;toast(b?'Bon de pompe à faire':'Bon de pompe fait')},b)}
     case 'pay':{const id=o.id,p=o.pay.paye;setEditing(id);return confirmPop(el,p?'Remettre le paiement en attente ?':'Confirmer : paiement reçu ?',ordLbl(o),p?'Oui, pas encore payé':'Oui, le client a payé',()=>{byId(id).pay.paye=!p;toast(p?'Paiement en attente':'Paiement validé')},p)}
