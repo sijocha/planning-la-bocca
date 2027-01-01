@@ -7,6 +7,11 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+## 1er janvier 2027 · version 3.3
+
+### Correction sur ordinateur
+- Les vues **Simple · En cours · Détaillé** sont de retour au milieu de la barre du bas. Elles étaient sorties de l'écran depuis la version 2.7 (bloc glissant des sélecteurs).
+
 ## 1er janvier 2027 · version 3.2
 
 ### Annuler, masquer, supprimer

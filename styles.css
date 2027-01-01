@@ -2221,7 +2221,7 @@ input,textarea,select,[contenteditable],[contenteditable] *,.cw-t,.kai-val code,
 .cw-th{position:absolute;z-index:0;top:0;bottom:0;background:var(--ink);transition:left .26s cubic-bezier(.3,.9,.3,1),width .26s cubic-bezier(.3,.9,.3,1)}
 
 /* ---------- Kit Craie : curseur glissant des sélecteurs, appui long qui ouvre ---------- */
-.seg.has-th{position:relative}
+:where(.seg.has-th){position:relative}   /* sans poids : les vues du bas restent placées au centre de la barre */
 .seg.has-th>button{position:relative;z-index:1;transition:color .2s}
 .seg.has-th>button.on{background:transparent}
 .seg-th{position:absolute;z-index:0;top:0;bottom:0;left:0;width:0;background:var(--accent);pointer-events:none;transition:left .28s cubic-bezier(.3,.9,.3,1),width .28s cubic-bezier(.3,.9,.3,1)}

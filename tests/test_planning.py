@@ -1509,3 +1509,16 @@ def test_appui_long_ouvre_menus_et_boutons(ouvrir):
 def test_annee_de_la_semaine(ouvrir):
     pg = ouvrir(role="centraliste")
     assert pg.evaluate("()=>[anSem('2027-01-01'),isoWeek('2027-01-01'),anSem('2027-01-04'),isoWeek('2027-01-04')]") == [2026, 53, 2027, 1]
+
+
+def test_vues_du_jour_visibles_sur_ordinateur(ouvrir):
+    for w, h in ((1920, 1006), (1440, 900), (1100, 800)):
+        pg = ouvrir(role="centraliste", w=w, h=h); jour(pg); pg.wait_for_timeout(150)
+        v = pg.locator(".foot .vue-c"); b = v.bounding_box(); f = pg.locator(".foot").bounding_box()
+        assert abs(b["x"] + b["width"] / 2 - f["x"] - f["width"] / 2) < 3, (w, b)
+        for k in ("encours", "simple", "detail"):
+            bt = v.locator(f"[data-v={k}]")
+            if bt.count():
+                bt.click(timeout=3000); pg.wait_for_timeout(100)
+                assert pg.evaluate("()=>prefs.vue") == k
+        assert not pg.errs
