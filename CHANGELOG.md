@@ -7,6 +7,13 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+## 1er janvier 2027 · version 2.9
+
+### Corrections
+- Téléphone : **« Itinéraire »** depuis le menu ⋯ d'une commande provoquait une erreur et n'ouvrait pas la carte.
+- Les **Réglages** ouverts juste au démarrage, avant la réponse de la base, provoquaient une erreur.
+- Administration › **Erreurs** : les boutons « Copier le code d'erreur » et « Tout effacer » débordaient de l'écran sur téléphone ; ils passent à la ligne, en pleine largeur.
+
 ## 1er janvier 2027 · version 2.8
 
 ### Téléphone

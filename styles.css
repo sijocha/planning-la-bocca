@@ -1754,7 +1754,8 @@ body.aide-pick .aide-hl{outline:2px dashed var(--orange)!important;outline-offse
 .err-m{font:600 13.5px var(--mono);overflow-wrap:anywhere}
 .err-x{padding:0 10px 10px 10px;font-size:12px;display:flex;flex-direction:column;gap:3px}
 .err-x pre{margin:4px 0 0;padding:6px 8px;background:color-mix(in srgb,var(--ink) 5%,transparent);font:12px/1.4 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
-.err-a{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.err-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.err-a .btn{flex:1 1 auto;max-width:100%;white-space:normal;text-align:center;justify-content:center}
 
 /* ===================== Encadrés du haut : écrans 1080p et moyens ===================== */
 #head .hb-w{container-type:inline-size}

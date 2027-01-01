@@ -1453,3 +1453,11 @@ def test_interrupteur_et_onglet_ouvert_sans_effet_inutile(ouvrir):
         tg.locator(".tg").click(); pg.wait_for_timeout(200)
         assert pg.evaluate("()=>!!prefs.voirMasq") is True, "l'interrupteur bascule"
     assert not pg.errs
+
+
+def test_actions_sans_evenement_et_reglages_avant_chargement(ouvrir):
+    pg = ouvrir(role="centraliste", tel=True); jour(pg)
+    # menu ⋯ → « Itinéraire » appelle act() sans vrai événement : ne doit pas planter
+    pg.evaluate("()=>{const o=ordersOn(view.date).find(x=>x.ch)||ordersOn(view.date)[0];window.open=()=>null;act('map',document.body,o,{})}")
+    pg.evaluate("()=>{const s=S.days;S.days=null;try{dayRO('2026-11-04')}finally{S.days=s}}")
+    assert not pg.errs, pg.errs

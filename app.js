@@ -236,7 +236,7 @@ const chan=id=>S.chantiers.find(c=>c.id===id)||ANC().ch[id]||null;
 const byId=id=>S.orders.find(o=>o.id===id);
 const DAY0=()=>({presents:[],passation:[],events:[],labo:[],ech:[],semis:[],ciments:[],etat:{k:'ouverte',t:''}});
 function day(iso){if(!S.days[iso])S.days[iso]=DAY0();const d=S.days[iso];Object.keys(DAY0()).forEach(k=>{if(d[k]==null)d[k]=DAY0()[k]});return d}
-const dayRO=iso=>Object.assign(DAY0(),S.days[iso]||{});
+const dayRO=iso=>Object.assign(DAY0(),(S.days||{})[iso]||{});   // S.days peut être vide tant que la base n'a pas répondu
 function ordersOn(iso,tout){return S.orders.filter(o=>o.date===iso&&o.kind!=='aplacer'&&(tout||!o.masq)).sort((a,b)=>mins(a.h)-mins(b.h)||a.seq-b.seq)}
 function pendingOn(iso){return S.orders.filter(o=>o.date===iso&&o.kind==='aplacer'&&!o.masq).sort((a,b)=>mins(a.h)-mins(b.h)||a.seq-b.seq)}
 const hasOrders=iso=>S.orders.some(o=>o.date===iso&&o.kind!=='aplacer'&&!o.masq);
@@ -1799,7 +1799,7 @@ const LABO_MSG='Tech labo : les commandes ne se modifient pas ici. Ajoutez une i
 const RO_ACTS=['prev','next','today','mode','tab','goto','focus','pickdate','vue','settings','banner-ok','dfilter','hb','adj-year','map','aide-q','aide-close','aide-all','aide-pick','aide-show','export','tours-print','tours-per','conv-print','cmonth','ap-show','peek-x','pills-all'];
 // tours et compléments : réservés au centraliste (le commercial et le labo voient, sans pouvoir ajouter ni charger)
 const TOUR_ACTS=['plus','addtour','cpl-add','tour'];
-function act(a,el,o,e){
+function act(a,el,o,e){if(!e||typeof e.preventDefault!=='function')e={preventDefault(){},stopPropagation(){},ctrlKey:false,metaKey:false,shiftKey:false};   // appelé sans vrai événement (menu ⋯, raccourcis)
   if(RO()&&!RO_ACTS.includes(a)){if(e&&e.preventDefault)e.preventDefault();return}
   if(o&&LABO()&&!LABO_OK.includes(a)){if(e&&e.preventDefault)e.preventDefault();toast(LABO_MSG,5000);return}
   if(o&&TOUR_ACTS.includes(a)&&role()!=='centraliste'){toast('Tours et compléments : réservés au centraliste');return}
