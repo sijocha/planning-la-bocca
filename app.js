@@ -54,6 +54,8 @@ const addDays=(iso,n)=>{const d=D(iso);d.setUTCDate(d.getUTCDate()+n);return toI
 const dow=iso=>D(iso).getUTCDay();
 const isWE=iso=>{const w=dow(iso);return w===0||w===6};
 const mondayOf=iso=>addDays(iso,-((dow(iso)+6)%7));
+// année de la semaine (celle de son jeudi) : le 1er janvier 2027 est en semaine 53 de 2026
+const anSem=iso=>{const d=D(iso);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7)+3);return d.getUTCFullYear()};
 function isoWeek(iso){const d=D(iso);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7)+3);const y=d.getUTCFullYear();const f=new Date(Date.UTC(y,0,4,12));return 1+Math.round(((d-f)/864e5-3+((f.getUTCDay()+6)%7))/7)}
 const weekKey=iso=>{const d=D(mondayOf(iso));d.setUTCDate(d.getUTCDate()+3);return d.getUTCFullYear()+'-S'+pad(isoWeek(iso))};
 const dayLong=iso=>{const d=D(iso);return `${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}`};
@@ -669,7 +671,7 @@ function camionsHTML(){
   const mo=view.date.slice(0,7),y=+mo.slice(0,4),m=+mo.slice(5,7),nd=new Date(Date.UTC(y,m,0)).getUTCDate();
   const ds=[];for(let i=1;i<=nd;i++){const d=`${mo}-${pad(i)}`;if(!isWE(d)||weOpen(d)||hasOrders(d))ds.push(d)}
   const mn=MOISL[m-1];
-  return `<div class="sec-h"><h2>Convocation</h2><div class="mnav"><button class="ib" data-act="cmonth" data-v="-1" aria-label="Mois précédent">‹</button><b>${esc(mn.charAt(0).toUpperCase()+mn.slice(1))} ${y}</b><button class="ib" data-act="cmonth" data-v="1" aria-label="Mois suivant">›</button></div><button class="btn sm" data-act="plaque-add">+ Camion</button><button class="btn sm" data-act="conv-print">Imprimer ${esc(mn)} (rempli ou vide)</button></div>
+  return `<div class="sec-h"><h2>Convocation</h2><div class="mnav"><button class="ib" data-act="cmonth" data-v="-1" aria-label="Mois précédent">‹</button><b>${esc(mn.charAt(0).toUpperCase()+mn.slice(1))} ${y}</b><button class="ib" data-act="cmonth" data-v="1" aria-label="Mois suivant">›</button></div><div class="conv-a"><button class="btn sm" data-act="conv-print">Imprimer ${esc(mn)}</button><button class="btn sm" data-act="plaque-add">+ Camions</button></div></div>
   <div class="tbl-wrap"><table class="conv zebra"><thead><tr><th>Jour</th>${pl.map(p=>`<th class="plq" data-plq="${esc(p.c)}" title="Clic droit pour modifier · repère sur les bulles : ${esc(p.c)}">${esc(plDisp(p))}</th>`).join('')}<th>Observations</th></tr></thead><tbody>
   ${ds.map(d=>{const cv=S.convocs[d]||{};const obs=(dayRO(d)||{}).convObs||'';
     return `<tr class="${d===TODAY?'today':''} ${dow(d)===1?'wk1':''} ${isWE(d)?'we':''}"><td class="d">${esc(dayShort(d))}</td>${pl.map(p=>{const x=cv[p.c];return `<td><button class="cell ${x&&x.st==='abs'?'abs':''}" data-act="conv" data-d="${d}" data-p="${esc(p.c)}">${!x?'<span class="muted">—</span>':x.st==='abs'?'<b class="abs-t">ABSENT</b>':`<b>${esc(hm(x.h))}${x.st==='pret'&&x.pc?' '+esc(x.pc):x.dep&&x.dep!==CENTRALE?' '+esc(x.dep):''}</b>${x.aff?`<span class="aff">${esc(x.aff)}</span>`:''}`}</button></td>`}).join('')}
@@ -1324,7 +1326,7 @@ function navMore(el){
     <button class="sheet-me" data-me="1"><i class="sheet-av">${esc(String(who||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase())}</i><span><b>${esc(who||'Mon compte')}</b><small>${esc(ROLE_NOM[(ME&&ME.role)||'']||'')} · compte et réglages</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="sheet-list" ${navRest.length?'':'hidden'}>${navRest.map(([k,l])=>`<button class="sheet-it ${k===view.tab?'on':''}" data-v="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${NAV_IC[k]||''}</svg><span>${esc(l)}</span>${k==='chat'&&nChat?`<i class="n">${nChat}</i>`:''}<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 6l6 6-6 6"/></svg></button>`).join('')}</div></div>`;
   document.body.appendChild(sc);el.classList.add('open');
-  sc.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-me]')){closeSheet();setTimeout(()=>{settingsPop(el);ancreOff();popEl.classList.add('as-sheet','sheet-scroll');popEl.insertAdjacentHTML('afterbegin','<div class="sheet-grab" role="button" aria-label="Fermer"></div>');popEl.scrollTop=0;document.documentElement.classList.add('sheet-open');if(!popEl._drag){popEl._drag=1;sheetDrag(popEl,popEl,closePop,()=>popEl.classList.contains('as-sheet'))}popEl.querySelector('.sheet-grab').onclick=()=>closePop()},200);return}const it=e.target.closest('.sheet-it');if(it){const v=it.dataset.v;closeSheet();setTimeout(()=>act(v==='chat'?'chat':'tab',{dataset:{v}},null,{}),60);return}if(e.target===sc&&downT===sc)closeSheet()});
+  sc.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-me]')){closeSheet();setTimeout(()=>{settingsPop(el);ancreOff();popEl.classList.add('as-sheet','sheet-scroll');{const d=document.querySelector('.top .t-c');popEl.style.setProperty('--haut',Math.max(56,Math.round(d?d.getBoundingClientRect().bottom+6:0))+'px')}popEl.insertAdjacentHTML('afterbegin','<div class="sheet-grab" role="button" aria-label="Fermer"></div>');popEl.scrollTop=0;document.documentElement.classList.add('sheet-open');if(!popEl._drag){popEl._drag=1;sheetDrag(popEl,popEl,closePop,()=>popEl.classList.contains('as-sheet'))}popEl.querySelector('.sheet-grab').onclick=()=>closePop()},200);return}const it=e.target.closest('.sheet-it');if(it){const v=it.dataset.v;closeSheet();setTimeout(()=>act(v==='chat'?'chat':'tab',{dataset:{v}},null,{}),60);return}if(e.target===sc&&downT===sc)closeSheet()});
   // glisser vers le bas pour fermer (sans déclencher l'actualisation de la page)
   const sh=sc.querySelector('.sheet');sheetDrag(sh,sh,closeSheet);
   sc.addEventListener('touchmove',e=>{if(e.target===sc)e.preventDefault()},{passive:false});
@@ -1379,7 +1381,7 @@ function renderChrome(){
   const wk=isoWeek(view.date),d=D(view.date);
   const dl=document.getElementById('dlabel');
   if(view.mode==='semaine'&&view.tab==='planning'){const mon=mondayOf(view.date),fri=addDays(mon,4);dl.innerHTML=`<span class="d">Semaine ${wk}</span><span class="w">${D(mon).getUTCDate()} – ${D(fri).getUTCDate()} ${MOISL[D(fri).getUTCMonth()]} ${D(fri).getUTCFullYear()}</span>`}
-  else dl.innerHTML=`<span class="d" data-dec="${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOISL[d.getUTCMonth()]}">${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOISL[d.getUTCMonth()]}</span><span class="w">Semaine ${wk} · ${d.getUTCFullYear()}${view.date===TODAY?'<em>Aujourd\'hui</em>':view.date<TODAY?'<span>passé</span>':''}</span>`;
+  else dl.innerHTML=`<span class="d" data-dec="${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOISL[d.getUTCMonth()]}">${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOISL[d.getUTCMonth()]}</span><span class="w">Semaine ${wk} · ${anSem(view.date)}${view.date===TODAY?'<em>Aujourd\'hui</em>':view.date<TODAY?'<span>passé</span>':''}</span>`;
   decodeDate(dl);
   document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view.mode));segThumbs();
 
@@ -1484,11 +1486,21 @@ addEventListener('resize',()=>requestAnimationFrame(segThumbs));
 /* ---------- Appui façon Craie (« Click To Fill », youneslaaroussi/ui-buttons, MIT ; kit Craie de Somme Toute) ----------
    Chaque appui remplit le bouton d'un disque plein qui part du doigt et le suit ; un appui bref finit vite de remplir puis se vide.
    Sur la barre du bas, les vues et les listes, le doigt peut glisser d'une case à sa voisine : l'action part au lever, sur la case visée.
-   Visuel seulement : l'action reste le clic habituel (aucun délai, rien de changé pour la souris et le clavier). */
+   Un appui bref agit au lever (clic habituel). Au doigt, un appui long agit à la fin du remplissage, doigt encore posé :
+   le navigateur n'envoie pas de clic après un appui long. Rien de changé pour la souris et le clavier. */
+let doigtPose=false;['pointerdown','pointerup','pointercancel'].forEach(t=>addEventListener(t,e=>{if(e.pointerType==='touch')doigtPose=t==='pointerdown'},true));
+// choisir un fichier ou ouvrir une page demande un geste terminé : pendant un appui long, on attend que le doigt se lève
+function auLever(fn){const ua=navigator.userActivation;if(!doigtPose||!ua||ua.isActive)return fn();addEventListener('pointerup',()=>setTimeout(fn),{once:true,capture:true})}
 {const TF_SEL='.btn:not(.hold),.pop-b:not(.ps-tg),.pop-c,.om-q,.nav-b:not(.on),.sheet-it,.seg button:not(.on),.chip,.ib,.mo,.resa,.sheet-me,.cw-tabs button:not(.on)';   // rien sur l'onglet déjà ouvert ni sur la ligne d'un interrupteur
  const TF_GLIDE='.nav-b,.seg button,.sheet-it,.pop-c,.om-q,.cw-tabs button';
  const FULL=520,QUICK=170,EMPTY=260,calme=matchMedia('(prefers-reduced-motion: reduce)');
- const F=new Map();let raf=0,last=0,G=null,mute=null,muteT=0;
+ const LONG_NON='[data-long],[data-long] *,.row[data-id] *,[data-hold]';            // ont déjà leur propre appui long
+ const LONG_LEVER='[data-nv=share],[data-kaia=copier],#err-copy,a[target=_blank]';   // partage, copie, lien : au lever du doigt
+ const F=new Map();let raf=0,last=0,G=null,mute=null,muteT=0,ouvertT=-1e9;
+ const arme=(X,Y)=>{desarme();if(!G||!G.touch||G.b.matches(LONG_NON))return;G.X=X;G.Y=Y;const g=G;
+   g.t=setTimeout(()=>{if(G!==g||!g.b.isConnected||g.b.disabled)return;if(navigator.vibrate)navigator.vibrate(12);
+     if(g.b.matches(LONG_LEVER)){g.lever=true;return}g.fait=true;g.b.click()},FULL)};
+ const desarme=()=>{if(G&&G.t){clearTimeout(G.t);G.t=0}};
  const ease=p=>1-Math.pow(1-p,2.2),inv=r=>1-Math.pow(1-Math.min(1,r),1/2.2);
  function of(b){let f=F.get(b);if(!f){const d=document.createElement('span');d.className='tf-d';d.setAttribute('aria-hidden','true');
    const st=getComputedStyle(b).position==='static';if(st)b.style.position='relative';b.append(d);b.classList.add('tf');
@@ -1508,24 +1520,28 @@ addEventListener('resize',()=>requestAnimationFrame(segThumbs));
  const empty=f=>{f.dir=-1;f.done=null;run()};
  const dedans=(b,X,Y)=>{const q=b.getBoundingClientRect();return X>=q.left-6&&X<=q.right+6&&Y>=q.top-6&&Y<=q.bottom+6};
  document.addEventListener('pointerdown',e=>{
-   if(G&&e.pointerId!==G.id){const f=F.get(G.b);if(f)empty(f);G=null;return}   // deuxième doigt : on annule
+   if(G&&e.pointerId!==G.id){desarme();const f=F.get(G.b);if(f)empty(f);G=null;return}   // deuxième doigt : on annule
    if(e.button>0||!e.isPrimary||!e.target.closest)return;let b=e.target.closest(TF_SEL),calmeB=false;
    if(!b){b=e.target.closest(TF_GLIDE);calmeB=!!b}   // onglet déjà ouvert : pas de remplissage, mais on peut glisser vers un voisin
    if(!b||b.disabled||b.getAttribute('aria-disabled')==='true')return;
-   G={b,b0:b,id:e.pointerId,touch:e.pointerType!=='mouse'};if(calmeB)return;const f=of(b);place(f,e.clientX,e.clientY);grow(f,FULL)},true);
- document.addEventListener('pointermove',e=>{if(!G||e.pointerId!==G.id)return;const f=F.get(G.b);
-   if(dedans(G.b,e.clientX,e.clientY)){if(f){place(f,e.clientX,e.clientY);if(f.dir<=0)grow(f,FULL)}return}
-   if(f&&f.dir>0)empty(f);
+   G={b,b0:b,id:e.pointerId,touch:e.pointerType!=='mouse'};if(calmeB)return;const f=of(b);place(f,e.clientX,e.clientY);grow(f,FULL);arme(e.clientX,e.clientY)},true);
+ document.addEventListener('pointermove',e=>{if(!G||e.pointerId!==G.id||G.fait)return;const f=F.get(G.b);
+   if(dedans(G.b,e.clientX,e.clientY)){if(f){place(f,e.clientX,e.clientY);if(f.dir<=0){grow(f,FULL);arme(e.clientX,e.clientY)}
+     else if(G.t&&Math.hypot(e.clientX-G.X,e.clientY-G.Y)>10)arme(e.clientX,e.clientY)}return}   // le doigt glisse : ce n'est pas un appui long, on recompte
+   desarme();if(f&&f.dir>0)empty(f);
    if(!G.touch||!G.b.matches(TF_GLIDE))return;
    const o=document.elementFromPoint(e.clientX,e.clientY),n=o&&o.closest&&o.closest(TF_GLIDE);
-   if(n&&n!==G.b&&!n.disabled&&n.parentElement===G.b.parentElement){G.b=n;const g=of(n);place(g,e.clientX,e.clientY);grow(g,FULL);if(navigator.vibrate)navigator.vibrate(5)}},{capture:true,passive:true});
- const fin=e=>{if(!G||e.pointerId!==G.id)return;const o=G;G=null;const f=F.get(o.b);if(!f)return;   // (onglet de départ déjà ouvert et pas bougé : rien)
+   if(n&&n!==G.b&&!n.disabled&&n.parentElement===G.b.parentElement){G.b=n;const g=of(n);place(g,e.clientX,e.clientY);grow(g,FULL);arme(e.clientX,e.clientY);if(navigator.vibrate)navigator.vibrate(5)}},{capture:true,passive:true});
+ const fin=e=>{if(!G||e.pointerId!==G.id)return;desarme();const o=G;G=null;const f=F.get(o.b);if(o.fait){ouvertT=performance.now();if(f)empty(f);return}   // déjà ouvert par l'appui long
+   if(o.lever&&e.type==='pointerup'){ouvertT=performance.now();if(f)empty(f);setTimeout(()=>o.b.click());return}
+   if(!f)return;   // (onglet de départ déjà ouvert et pas bougé : rien)
    if(e.type==='pointercancel'||!dedans(o.b,e.clientX,e.clientY)){empty(f);return}
    if(o.b!==o.b0){mute=o.b0.parentElement;muteT=performance.now();setTimeout(()=>{if(o.b.isConnected&&!o.b.disabled)o.b.click()})}   // glissé jusqu'à une voisine : on agit sur elle
    if(f.p>=1)empty(f);else grow(f,QUICK,()=>setTimeout(()=>empty(f),90))};
  document.addEventListener('pointerup',fin,true);document.addEventListener('pointercancel',fin,true);
  // le clic natif d'un glissé tombe sur le parent commun : on l'ignore (l'action est déjà partie sur la case visée)
- document.addEventListener('click',e=>{if(mute&&e.isTrusted&&performance.now()-muteT<450&&e.target===mute){e.stopImmediatePropagation();e.preventDefault()}},true);
+ document.addEventListener('click',e=>{if(e.isTrusted&&((G&&G.fait)||performance.now()-ouvertT<120)){e.stopImmediatePropagation();e.preventDefault();return}   // clic tardif après un appui long
+   if(mute&&e.isTrusted&&performance.now()-muteT<450&&e.target===mute){e.stopImmediatePropagation();e.preventDefault()}},true);
 }
 function confirmPop(anchor,title,detail,okLabel,fn,danger){
   const html=`<div class="pop-h">${esc(title)}</div>${detail?`<p class="muted" style="margin:0">${esc(detail)}</p>`:''}<div class="pop-cf">${danger?holdBtn('cfok',okLabel):`<button class="btn primary" data-pa="cfok">${esc(okLabel)}</button>`}<button class="btn" data-pa="cfno">Annuler</button></div>${danger?HOLD_HINT:''}`;
@@ -2234,7 +2250,7 @@ async function kaiLoad(montre){const box=document.getElementById('kai-box');if(!
       <div class="kai-r"><span>API</span><code>${KAI_API.replace('https://','')}</code><button type="button" class="lnk" data-kaia="copier" data-v="${KAI_API}">copier</button><a href="${KAI_DOC}" target="_blank" rel="noopener">doc</a></div>
       <div class="kai-r"><span>Jeton</span><div class="kai-bt"><button type="button" class="btn sm" data-kaia="jeton">${e.token_debut?'Régénérer':'Générer'}</button>${e.token_debut?holdBtn('kai-revoque','Révoquer'):''}</div></div>
       <div class="kai-r"><span>Webhook</span><input type="url" id="kai-url" placeholder="https://…" value="${esc(e.webhook_url||'')}" aria-label="Adresse du webhook de Kai"></div>
-      <div class="kai-r"><span>Secret</span><button type="button" class="btn sm" data-kaia="secret">${e.secret?'Régénérer':'Générer'}</button></div>
+      <div class="kai-r"><span>Secret</span><div class="kai-bt"><button type="button" class="btn sm" data-kaia="secret">${e.secret?'Régénérer':'Générer'}</button></div></div>
     </details>`;
   const save=async(msg)=>{const {error}=await SB.rpc('kai_reglages',{p_actif:box.querySelector('.kai-sw').getAttribute('aria-checked')==='true',p_url:box.querySelector('#kai-url').value.trim(),p_conf:[...box.querySelectorAll('input[name=kai-conf]:checked')].map(i=>i.value)});
     if(error){toast(error.message,6000);kaiLoad();return}if(msg)toast(msg);const r=await SB.rpc('kai_etat');if(!r.error){KAI=r.data;chatRender()}};
@@ -2549,7 +2565,7 @@ function gateDay(){gateOnline();
   const v=x=>ok?esc(String(x)):'–';
   let fl='';if(first){let cn='';try{cn=cl(first.cl).n}catch(e){}fl=`<div class="g2-first">Premier départ : <b>${esc(first.h||'')} · ${esc(cn)}</b>${siteName(first)?' · '+esc(siteName(first)):''} · ${fmt(total(first))} m³</div>`}
   box.innerHTML=`<p class="g2-date">${jour}<br>${d.getUTCDate()} ${G_M[d.getUTCMonth()].toLowerCase()}</p>
-    <div class="g2-week">Semaine ${typeof isoWeek==='function'?isoWeek(TODAY):''} · ${d.getUTCFullYear()}</div>
+    <div class="g2-week">Semaine ${typeof isoWeek==='function'?isoWeek(TODAY):''} · ${anSem(TODAY)}</div>
     <div class="g2-kpis"><div class="g2-kpi"><b>${ok?fmt(t.m3):'–'}</b><span>m³ prévus</span></div><div class="g2-kpi"><b>${v(t.c)}</b><span>chantiers</span></div>
       <div class="g2-kpi"><b>${v(t.n)}</b><span>tours</span></div><div class="g2-kpi"><b>${v(ap)}</b><span>${ap?'<i class="g2-led g2-pulse"></i>':''}à valider</span></div></div>
     ${fl}${names.length?`<div class="g2-online"><i class="g2-led ok"></i>En ligne : ${names.map(esc).join(', ')}</div>`:''}`;
@@ -3288,7 +3304,7 @@ function consulterArchive(){
       if(!mois.length){toast('Aucune commande dans ce fichier');return}
       archiveView(d,mois,o.mois&&mois.includes(o.mois)?o.mois:mois[mois.length-1],f.name)};
     r.readAsText(f)};
-  inp.click();
+  auLever(()=>inp.click());
 }
 function archiveHTML(d,m){
   const A=Object.assign({},S,{orders:d.orders,days:d.days||{},clients:d.clients||S.clients,chantiers:d.chantiers||S.chantiers});
@@ -3336,7 +3352,7 @@ function importerSauvegarde(){
       commit();render(true);toast('Restauré : '+noms);return}
     if(!confirm('Remplacer TOUT le planning partagé par cette sauvegarde ?\n'+d.orders.length+' commandes'+(mois.length?' ('+mois[0]+(mois.length>1?' → '+mois[mois.length-1]:'')+')':'')+', '+fs.length+' fichier'+(fs.length>1?'s':'')+'.\nLes autres utilisateurs verront le changement tout de suite.'))return;
     remplacerDonnees(d,'Sauvegarde restaurée')};
-  inp.click();
+  auLever(()=>inp.click());
 }
 // Test de restauration sans risque : on lit les fichiers et on compare avec le planning actuel, rien n'est écrit.
 function verifierSauvegarde(){
@@ -3347,7 +3363,7 @@ function verifierSauvegarde(){
     const mois=[...new Set(d.orders.map(o=>String(o.date||'').slice(0,7)).concat(Object.keys(d.days||{}).map(k=>k.slice(0,7))).filter(Boolean))].sort();
     for(const m of mois){try{if(DB&&DB.extend)await DB.extend(m+'-01')}catch(e){}}
     verifRapport(d,lus,fs.map(f=>f.name),mois)};
-  inp.click();
+  auLever(()=>inp.click());
 }
 function verifRapport(d,lus,noms,mois){
   const live=new Map(S.orders.map(o=>[o.id,o]));const L=lus.find(o=>o&&o.type==='sauvegarde-listes');

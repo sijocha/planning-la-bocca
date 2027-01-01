@@ -7,6 +7,19 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+## 1er janvier 2027 · version 3.1
+
+### Téléphone
+- **Appui long** : à la fin de l'animation, l'élément **s'ouvre**, doigt encore posé (menu « Plus », Réglages, Nouveautés, Mode d'emploi, boutons…). Le choix d'un fichier, le partage et la copie partent quand le doigt se lève.
+- Les **Réglages** montent jusque sous la date, et leur contenu ne passe plus derrière la poignée.
+- Camions : deux boutons côte à côte, **« Imprimer (mois) »** et **« + Camions »**.
+- La recherche est alignée à gauche quand « Jour / Semaine » n'est pas affiché.
+
+### Partout
+- Bot Kai : « Régénérer » et « Révoquer » ont la même taille.
+- Les champs de saisie ont tous un **cadre simple** : plus de relief noir et gris.
+- Le numéro de semaine porte la bonne année : le 1er janvier 2027 est en semaine 53 de **2026**.
+
 ## 1er janvier 2027 · version 3.0
 
 ### Administration › Bot Kai, simplifiée

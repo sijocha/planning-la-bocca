@@ -1475,3 +1475,35 @@ def test_kai_desactive_masque_son_onglet(ouvrir):
     pg.evaluate("()=>{KAI={actif:true};chatRender()}")
     assert pg.locator(".cw-tabs").is_visible()
     assert not pg.errs
+
+
+def _appui(pg, loc, ms):
+    """vrai geste tactile (le navigateur n'envoie pas de clic après un appui long)"""
+    cdp = pg.context.new_cdp_session(pg)
+    b = loc.bounding_box(); pt = {"x": b["x"] + b["width"] / 2, "y": b["y"] + b["height"] / 2}
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [pt]}); pg.wait_for_timeout(ms)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []}); pg.wait_for_timeout(450)
+
+
+def test_appui_long_ouvre_menus_et_boutons(ouvrir):
+    pg = ouvrir(role="centraliste", tel=True)
+    _appui(pg, pg.locator(".nav-b").last, 900)
+    assert pg.locator(".sheet-scrim").count() == 1, "« Plus » s'ouvre et reste ouvert au lever du doigt"
+    it = pg.locator(".sheet-it").nth(1); v = it.get_attribute("data-v")
+    _appui(pg, it, 900)
+    assert pg.evaluate("()=>view.tab") == v and pg.locator(".sheet-scrim").count() == 0
+    _appui(pg, pg.locator(".nav-b").last, 60)      # appui bref : toujours une seule ouverture
+    assert pg.locator(".sheet-scrim").count() == 1
+    _appui(pg, pg.locator(".sheet-me"), 900)
+    assert pg.evaluate("()=>popEl.classList.contains('as-sheet')")
+    haut, date = pg.evaluate("()=>[popEl.getBoundingClientRect().top,document.querySelector('.top .t-c').getBoundingClientRect().bottom]")
+    assert 0 <= haut - date < 12, "les Réglages montent jusque sous la date"
+    b = pg.locator("#pop .pop-b", has_text="Imprimer").first; b.scroll_into_view_if_needed(); pg.wait_for_timeout(100)
+    _appui(pg, b, 900)
+    assert "Imprimer ou sauvegarder" in pg.locator("#pop").inner_text()
+    assert not pg.errs
+
+
+def test_annee_de_la_semaine(ouvrir):
+    pg = ouvrir(role="centraliste")
+    assert pg.evaluate("()=>[anSem('2027-01-01'),isoWeek('2027-01-01'),anSem('2027-01-04'),isoWeek('2027-01-04')]") == [2026, 53, 2027, 1]
