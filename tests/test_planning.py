@@ -1461,3 +1461,17 @@ def test_actions_sans_evenement_et_reglages_avant_chargement(ouvrir):
     pg.evaluate("()=>{const o=ordersOn(view.date).find(x=>x.ch)||ordersOn(view.date)[0];window.open=()=>null;act('map',document.body,o,{})}")
     pg.evaluate("()=>{const s=S.days;S.days=null;try{dayRO('2026-11-04')}finally{S.days=s}}")
     assert not pg.errs, pg.errs
+
+
+def test_kai_desactive_masque_son_onglet(ouvrir):
+    pg = ouvrir(role="centraliste", tel=True)
+    pg.evaluate("()=>{KAI={actif:false};prefs.chatTab='kai';S.chat=[{id:'k1',ts:Date.now(),by:'Kai',role:'bot',t:'Réponse de Kai'},{id:'h1',ts:Date.now(),by:'Morgan',role:'commercial',t:'Entre nous'}];chatOpen()}")
+    pg.wait_for_timeout(200)
+    assert not pg.locator(".cw-tabs").is_visible()
+    txt = pg.locator(".chatwin .cw-l").inner_text()
+    assert "Entre nous" in txt and "Réponse de Kai" not in txt
+    pg.evaluate("()=>chatSend('Bonjour')")
+    assert pg.evaluate("()=>S.chat.at(-1).canal") is None, "Kai désactivé : rien n'est envoyé à Kai"
+    pg.evaluate("()=>{KAI={actif:true};chatRender()}")
+    assert pg.locator(".cw-tabs").is_visible()
+    assert not pg.errs

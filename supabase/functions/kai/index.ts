@@ -403,7 +403,12 @@ async function routeInterne(req: Request, cfg: any, quoi: string): Promise<Respo
     let data: any;
     let qui = null;
     if (b.auteur) { const [p] = await db(`profils?id=eq.${encodeURIComponent(b.auteur)}&select=nom`); qui = p?.nom || null; }
-    if (b.event === "chat.message.created") {
+    if (b.event === "acces.updated") {
+      // qui peut utiliser le planning et qui valide les cartes : envoyé à chaque changement dans l'Administration
+      const conf: string[] = cfg.confirmateurs || [];
+      const L = await db("autorisations?select=nom,role,actif,email&order=nom");
+      data = { membres: L.map((m: any) => ({ nom: m.nom || null, role: m.role, actif: !!m.actif, valideLesCartes: !!m.actif && conf.includes(String(m.email).toLowerCase()) })) };
+    } else if (b.event === "chat.message.created") {
       const m = b.new || {};
       if (m.role === "bot") return json({ ignore: "message de Kai" });
       if (canalDe(m) !== "kai") return json({ ignore: "onglet Équipe" });

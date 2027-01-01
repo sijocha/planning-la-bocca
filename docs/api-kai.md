@@ -97,6 +97,7 @@ X-Signature: t=<horodatage unix en secondes>,v1=<signature>
 | `action.failed` | carte confirmée mais non appliquée (ex. chargement commencé) | `actionId, type, commandeId, changes, confirmedBy, applied: false, error` |
 | `action.rejected` | carte refusée, ou en conflit (`raison`) | `actionId, type, commandeId, changes, decidedBy, raison?` |
 | `action.expired` | délai dépassé sans décision | `actionId, type, commandeId, changes` |
+| `acces.updated` | une personne est autorisée ou retirée, ou la liste de qui valide les cartes change | `membres: [{ nom, role, actif, valideLesCartes }]` |
 | `commande.created` / `commande.updated` / `commande.cancelled` | changement fait par un humain | `commande, avant, champs, par` |
 
 ## Vérifier la signature (exemple Node.js)

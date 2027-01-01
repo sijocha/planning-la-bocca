@@ -272,3 +272,13 @@ test('« Kai écrit… » : par Kai, et dès qu\'un message humain lui est remis
   await interne('evenement', { event: 'commande.updated', id: 'o1', old: o1, new: { ...o1, h: '09:00' } });
   assert.equal(B.diffusions.length, 1, 'pas pour une commande');
 });
+
+test('accès : Kai reçoit la liste à jour des personnes et de qui valide', async () => {
+  reset();
+  assert.equal((await interne('evenement', { event: 'acces.updated' })).status, 202);
+  const b = JSON.parse(hooks.at(-1).body);
+  assert.equal(b.event, 'acces.updated');
+  assert.deepEqual(b.data.membres.map(m => [m.nom, m.valideLesCartes]), [['Morgan', true], ['Jonathan', false], ['Paul', false]]);
+  assert.ok(!JSON.stringify(b).includes('@'), 'aucune adresse e-mail envoyée');
+  assert.equal(B.diffusions?.length || 0, 0, 'pas de « Kai écrit… » pour un changement d\'accès');
+});

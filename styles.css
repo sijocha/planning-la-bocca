@@ -2159,15 +2159,11 @@ dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}
 .kc-ul{margin:6px 0 0;padding-left:18px;font-size:13px}
 
 /* ---------- Administration : bot Kai ---------- */
-.kai-p{font-size:12.5px;margin:6px 0}
-.kai-p code,.kai-val code{font:600 12px var(--mono);word-break:break-all}
+.kai-val code{font:600 12px var(--mono);word-break:break-all}
 .kai-once{border:1px solid var(--orange);background:color-mix(in srgb,var(--orange) 10%,var(--panel));padding:9px 11px;margin:0 0 10px}
-.kai-once p{margin:3px 0 7px;font-size:12.5px}
 .kai-val{display:flex;gap:8px;align-items:center}
 .kai-val code{flex:1;padding:6px 8px;background:var(--sunk);user-select:all}
 .kai-conf{display:flex;flex-wrap:wrap;gap:4px 14px}
-.kai-j{margin-top:8px;font-size:12.5px}
-.kai-j ul{margin:6px 0 0;padding-left:18px;max-height:240px;overflow:auto}
 #kai-url{width:100%}
 
 /* ---------- Nouveautés (fenêtre à chaque mise en ligne) ---------- */
@@ -2193,7 +2189,7 @@ dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}
   .nv-f .btn{min-height:40px}
 }
 .kai-bt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.kai-bt .btn.hold{min-width:13em;min-height:34px}
+.kai-bt .btn.hold{min-width:8.5em;min-height:30px}
 
 /* ---------- Chat : message en cours d'envoi, « Kai écrit… » ---------- */
 .cw-env{display:block;margin-top:2px;font:11px var(--mono);color:var(--muted)}
@@ -2236,3 +2232,24 @@ html{-webkit-tap-highlight-color:transparent}
 .pop-b.ps-tg .tg{pointer-events:auto;cursor:pointer}
 /* appui long sur une ligne de commande : elle se soulève pendant l'appui, puis son menu s'ouvre */
 .lp-row{transition:scale .48s cubic-bezier(.2,.8,.3,1),box-shadow .48s linear;scale:1.015;box-shadow:0 0 0 2px var(--orange),0 6px 18px color-mix(in srgb,var(--ink) 18%,transparent)}
+
+/* ---------- Administration : Bot Kai, version compacte ---------- */
+.chatwin.sans-kai .cw-tabs{display:none}
+.kai-box{display:flex;flex-direction:column;gap:10px}
+.kai-l{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kai-l.kai-c{align-items:flex-start;flex-direction:column;gap:6px}
+.kai-t{font-weight:600;font-size:14px;display:flex;flex-direction:column}
+.kai-t small{font-weight:400;font-size:12px;color:var(--muted)}
+.kai-sw{flex:none;padding:6px 0;background:none;border:0;cursor:pointer}
+.kai-sw .tg{display:block;width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;transition:background .15s}
+.kai-sw .tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.kai-sw[aria-checked="true"] .tg{background:#1E9E4A}
+.kai-sw[aria-checked="true"] .tg::after{transform:translateX(16px)}
+.kai-cx{border-top:1px solid var(--line);padding-top:8px;font-size:13px}
+.kai-cx summary{cursor:pointer;font-weight:600}
+.kai-r{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;align-items:center;gap:6px 8px;margin-top:8px}
+.kai-r>span{color:var(--muted);font-size:12px}
+.kai-r code{font:600 11.5px var(--mono);overflow-wrap:anywhere}
+.kai-r .kai-bt,.kai-r>input,.kai-r>.btn{grid-column:2 / -1}
+.kai-r>.btn{justify-self:start}
+.kai-r a{font-size:12px}

@@ -99,16 +99,43 @@ end $$;
 revoke execute on function public.kai_etat() from public, anon;
 grant execute on function public.kai_etat() to authenticated;
 
+-- Kai est prévenu (webhook « acces.updated ») quand une personne est autorisée ou retirée, ou que les confirmateurs changent
+create or replace function public.kai_prevenir_acces()
+returns void language plpgsql security definer set search_path = public as $$
+declare c public.kai_config;
+begin
+  select * into c from public.kai_config where id = 1;
+  if c.id is null or not c.actif or c.webhook_url is null then return; end if;
+  perform net.http_post(
+    url := 'https://apedxvyezcitbphlzlfr.supabase.co/functions/v1/kai/interne/evenement',
+    body := jsonb_build_object('event', 'acces.updated'),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-kai-interne', c.interne,
+                                  'apikey', 'sb_publishable_M5zlEKqHdyao-lh1lt0rDg_DbimP0TS'),
+    timeout_milliseconds := 8000);
+exception when others then null;
+end $$;
+revoke execute on function public.kai_prevenir_acces() from public, anon, authenticated;
+create or replace function public.autorisations_kai()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin perform public.kai_prevenir_acces(); return null; end $$;
+revoke execute on function public.autorisations_kai() from public, anon, authenticated;
+drop trigger if exists autorisations_kai on public.autorisations;
+create trigger autorisations_kai after insert or update or delete on public.autorisations
+for each statement execute function public.autorisations_kai();
+
 create or replace function public.kai_reglages(p_actif boolean, p_url text, p_conf text[])
 returns void language plpgsql security definer set search_path = public as $$
+declare avant text[];
 begin
   if public.mon_role() is distinct from 'admin' then raise exception 'Réservé à l''admin' using errcode = '42501'; end if;
   if p_url is not null and p_url <> '' and p_url !~ '^https://' then raise exception 'L''adresse du webhook doit commencer par https://'; end if;
+  select confirmateurs into avant from public.kai_config where id = 1;
   update public.kai_config set actif = coalesce(p_actif, actif), webhook_url = nullif(trim(coalesce(p_url, '')), ''),
     confirmateurs = (select coalesce(array_agg(distinct lower(trim(x))), '{}') from unnest(coalesce(p_conf, '{}')) x where trim(x) <> '')
   where id = 1;
   insert into public.kai_audit (quoi, qui, detail) values ('reglages', (select email from public.profils where id = auth.uid()),
     jsonb_build_object('actif', p_actif, 'webhook', p_url is not null and p_url <> '', 'confirmateurs', coalesce(array_length(p_conf, 1), 0)));
+  if (select confirmateurs from public.kai_config where id = 1) is distinct from avant then perform public.kai_prevenir_acces(); end if;
 end $$;
 revoke execute on function public.kai_reglages(boolean, text, text[]) from public, anon;
 grant execute on function public.kai_reglages(boolean, text, text[]) to authenticated;
@@ -254,6 +281,7 @@ begin
     then manque := manque || '19'::text; end if;
   if to_regclass('public.kai_config') is null or to_regprocedure('public.kai_etat()') is null
      or not exists (select 1 from pg_trigger where tgname='documents_kai' and not tgisinternal)
+     or not exists (select 1 from pg_trigger where tgname='autorisations_kai' and not tgisinternal)
      or not exists (select 1 from cron.job where jobname = 'kai-expiration')
     then manque := manque || '20'::text; end if;
   return jsonb_build_object('version', 20, 'manque', to_jsonb(manque));

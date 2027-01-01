@@ -173,3 +173,11 @@ insert into public.documents(collection,id,data) values ('chat','k2','{"t":"Bonj
 select pg_temp.verifier((select count(*) from net.appels where url like '%/kai/%')=1, 'kai : message de Kai → aucun webhook');
 select pg_temp.verifier((select bool_and(public.kai_debit_ok()) from generate_series(1,60)) and not public.kai_debit_ok(), 'kai : 60 requêtes par minute, la 61e refusée');
 select pg_temp.verifier(exists (select 1 from cron.job where jobname='kai-expiration'), 'kai : expiration des cartes chaque minute');
+
+-- 20 : Kai prévenu des changements d'accès
+delete from net.appels;
+update public.kai_config set actif = true, webhook_url = 'https://kai.example/hook' where id = 1;
+insert into public.autorisations(email,nom,role,actif) values ('nouveau@x','Nouveau','commercial',true);
+select pg_temp.verifier((select count(*) from net.appels where url like '%/kai/interne/evenement' and body->>'event'='acces.updated')=1, 'kai : nouvelle personne autorisée → Kai prévenu');
+delete from public.autorisations where email='nouveau@x';
+select pg_temp.verifier((select count(*) from net.appels where body->>'event'='acces.updated')=2, 'kai : accès retiré → Kai prévenu');

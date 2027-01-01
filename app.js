@@ -800,9 +800,10 @@ function chatPurge(){const lim=Date.now()-CHAT_DAYS*864e5;const n=(S.chat||[]).l
 function chatSend(t,ref){t=String(t||'').trim();if(!t)return false;S.chat=S.chat||[];S.chat.push({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),by:author(),role:role(),t:t.slice(0,1000),ref:ref||null,...(chatTab()==='kai'?{canal:'kai'}:{})});chatPurge();prefs[vuK(chatTab())]=Date.now();savePrefs();commit();chatRender(true);return true}   // affiché tout de suite, « envoi… » jusqu'à la réponse du serveur
 // deux onglets : « Équipe » (entre collègues, jamais transmis à Kai) et « Kai » (transmis à Kai ; ses réponses et ses cartes)
 const canalDe=m=>m.canal==='kai'||(!m.canal&&m.role==='bot')?'kai':'equipe';
-const chatTab=()=>prefs.chatTab==='kai'?'kai':'equipe';
+const kaiCoupe=()=>typeof KAI!=='undefined'&&!!KAI&&!KAI.actif;   // Kai désactivé dans l'Administration : plus d'onglet Kai
+const chatTab=()=>prefs.chatTab==='kai'&&!kaiCoupe()?'kai':'equipe';
 const vuK=k=>k==='kai'?'chatSeenK':'chatSeen';
-function chatUnread(k){if(!k)return chatUnread('equipe')+chatUnread('kai');const me=author(),v=prefs[vuK(k)]||0;return chatList().filter(m=>canalDe(m)===k&&m.ts>v&&m.by!==me).length}
+function chatUnread(k){if(!k)return chatUnread('equipe')+(kaiCoupe()?0:chatUnread('kai'));const me=author(),v=prefs[vuK(k)]||0;return chatList().filter(m=>canalDe(m)===k&&m.ts>v&&m.by!==me).length}
 const chatOn=()=>!!(chatWin&&!chatWin.hidden);
 function chatNav(){if(isPhone()&&S)renderChrome()}
 function chatToggle(){if(RO())return;if(chatWin&&!chatWin.hidden){chatWin.hidden=true;chatNav();return}chatOpen();chatNav()}
@@ -831,6 +832,7 @@ function chatOpen(){if(RO())return;
   if(!isPhone())setTimeout(()=>chatWin.querySelector('textarea').focus(),30);
 }
 function chatRender(force){if(!chatWin||chatWin.hidden)return;const box=chatWin.querySelector('.cw-l');const atEnd=force||box.scrollTop+box.clientHeight>=box.scrollHeight-40;
+  chatWin.classList.toggle('sans-kai',kaiCoupe());
   const me=author();let last='';const tab=chatTab(),T=chatList(),L=T.filter(m=>canalDe(m)===tab);
   chatWin.querySelectorAll('.cw-tabs [data-cw]').forEach(b=>{const k=b.dataset.cw,on=k===tab,n=on?0:chatUnread(k);b.classList.toggle('on',on);b.setAttribute('aria-selected',on);
     b.querySelector('.cw-n').textContent=k==='kai'&&!on&&kaiEcrit(T)?' · écrit…':n?' '+n:''});
@@ -2199,16 +2201,17 @@ ${Array.isArray(c.infos)?'<p class="muted" style="font-size:12.5px;margin:6px 0 
 `;
   const ce=ro||role()==='centraliste'||role()==='commercial'||isAdmin();   // réglages de la centrale ; lecture seule : consultation
   const adm=!ro&&isAdmin()&&MODE==='shared'&&SB;
-  const navH=[...(adm?[['adm-acces','Accès'],['adm-erreurs','Erreurs'],['adm-kai','Bot Kai']]:[]),...(ro?[]:[['adm-formules','Formules']]),...(ce?[['adm-camions','Camions et pompes'],['adm-agence','Agence'],['adm-cmd','Commandes'],['adm-infos','Infos préfabriquées'],['adm-liens','Raccourcis']]:[])].map(([h,t])=>`<a href="#${h}" data-adm="${h}">${t}</a>`).join('');
+  const navH=[...(adm?[['adm-acces','Accès'],['adm-erreurs','Erreurs']]:[]),...(ro?[]:[['adm-formules','Formules']]),...(ce?[['adm-camions','Camions et pompes'],['adm-agence','Agence'],['adm-cmd','Commandes'],['adm-infos','Infos préfabriquées'],['adm-liens','Raccourcis']]:[]),...(adm?[['adm-kai','Bot Kai']]:[])].map(([h,t])=>`<a href="#${h}" data-adm="${h}">${t}</a>`).join('');
   drawerEl.innerHTML=`<div class="scrim" data-act="dr-close-bg"><div class="drawer wide ${ro?'cfg-ro':''}" role="dialog" aria-label="Administration · catalogue de la centrale">
     <div class="dr-h"><h2>${ro?'Réglages de la centrale <span class="adm-h">· consultation</span>':'Administration <span class="adm-h">· catalogue de la centrale</span>'}</h2><button type="button" class="ib" data-act="dr-close" aria-label="Fermer">×</button></div>
     <div class="dr-b">
       <p class="muted adm-intro">Réglages propres à la centrale. Ils servent à la prise de commande, à la saisie des formules et au calcul des tours.</p>
       <nav class="adm-nav" aria-label="Sections">${navH}</nav>
-      ${adm?`<h3 class="adm-g" id="adm-acces"><span>Accès</span><small>Qui peut se connecter au planning, et avec quel rôle</small></h3><div id="acces-box" class="acces-box"><p class="muted">Chargement…</p></div>${baseHTML()}<h3 class="adm-g" id="adm-erreurs"><span>Erreurs</span><small>Plantages et lenteurs du planning chez les utilisateurs (30 derniers jours)</small></h3><div id="err-box" class="err-box"><p class="muted">Chargement…</p></div><h3 class="adm-g" id="adm-kai"><span>Bot Kai</span><small>Assistant automatique : lit le planning, écrit dans le chat, propose des modifications à confirmer</small></h3><div id="kai-box" class="kai-box"><p class="muted">Chargement…</p></div>`:''}
+      ${adm?`<h3 class="adm-g" id="adm-acces"><span>Accès</span><small>Qui peut se connecter au planning, et avec quel rôle</small></h3><div id="acces-box" class="acces-box"><p class="muted">Chargement…</p></div>${baseHTML()}<h3 class="adm-g" id="adm-erreurs"><span>Erreurs</span><small>Plantages et lenteurs du planning chez les utilisateurs (30 derniers jours)</small></h3><div id="err-box" class="err-box"><p class="muted">Chargement…</p></div>`:''}
       ${ro?'':`<h3 class="adm-g" id="adm-formules"><span>Formules</span><small>Commun au centraliste et au commercial</small></h3>
       <div class="q" id="cfg-formules"><div class="ql">Catalogue<small>Formules béton</small></div><div><p class="muted" style="font-size:12.5px;margin:0 0 8px">Ce que la saisie des formules propose à la centrale (expositions, gravillons, liants, options, produits spéciaux), avec les contrôles de la NF EN 206+A2/CN. Les changements valent pour tous les postes.</p><div class="fxw fxadm" id="fx-adm"></div></div></div>
       `}${ce?centraleH():'<p class="muted adm-note">Camions, pompes, agence et raccourcis : réglés par le centraliste.</p>'}
+      ${adm?'<h3 class="adm-g" id="adm-kai"><span>Bot Kai</span><small>Assistant du chat</small></h3><div id="kai-box" class="kai-box"><p class="muted">Chargement…</p></div>':''}
     </div></div></div>`;
   drawerEl.hidden=false;
   if(adm){accesLoad();errLoad();kaiLoad()}
@@ -2223,25 +2226,26 @@ async function kaiLoad(montre){const box=document.getElementById('kai-box');if(!
   const {data:e,error}=await SB.rpc('kai_etat');
   if(error){box.innerHTML=`<p class="muted">${/kai_etat|PGRST202|42883/.test(error.message+error.code)?'Script <code>20_kai.sql</code> pas encore exécuté dans Supabase.':'Lecture impossible : '+esc(error.message)}</p>`;return}
   KAI=e;const conf=new Set(e.confirmateurs||[]);const qd=t=>t?new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'jamais';
-  const {data:J}=await SB.rpc('kai_journal',{p_n:30});
-  box.innerHTML=`${montre?`<div class="kai-once"><b>${esc(montre.titre)}</b><p>Copiez-le maintenant : il ne sera plus jamais affiché. Ne le collez que dans la configuration de Kai.</p><div class="kai-val"><code>${esc(montre.v)}</code><button type="button" class="btn" data-kaia="copier" data-v="${esc(montre.v)}">Copier</button></div></div>`:''}
-    <div class="q"><div class="ql">Kai<small>Dernier appel : ${qd(e.vu_le)}</small></div><div><label class="ck"><input type="checkbox" id="kai-actif" ${e.actif?'checked':''}> Kai peut lire le planning et écrire dans le chat</label>
-      <p class="muted kai-p">Adresse de l'API : <code>${KAI_API}</code> <button type="button" class="lnk" data-kaia="copier" data-v="${KAI_API}">copier</button> · <a href="${KAI_DOC}" target="_blank" rel="noopener">documentation</a></p></div></div>
-    <div class="q"><div class="ql">Jeton<small>À donner à Kai (en-tête Authorization)</small></div><div><p class="kai-p">${e.token_debut?`Jeton actif <code>${esc(e.token_debut)}…</code> créé le ${qd(e.token_cree)}`:'<span class="muted">Aucun jeton : Kai ne peut rien lire.</span>'}</p>
-      <div class="kai-bt"><button type="button" class="btn" data-kaia="jeton">${e.token_debut?'Régénérer le jeton':'Générer un jeton'}</button>${e.token_debut?holdBtn('kai-revoque','Révoquer le jeton'):''}</div></div></div>
-    <div class="q"><div class="ql">Webhook<small>Le planning prévient Kai (messages, cartes, commandes)</small></div><div><input type="url" id="kai-url" placeholder="https://… (adresse fournie par Kai)" value="${esc(e.webhook_url||'')}">
-      <p class="kai-p">${e.secret?'Secret de signature configuré (en-tête X-Signature, HMAC-SHA256).':'<span class="muted">Pas encore de secret de signature.</span>'} <button type="button" class="lnk" data-kaia="secret">${e.secret?'Régénérer le secret':'Générer le secret'}</button></p></div></div>
-    <div class="q"><div class="ql">Confirmation<small>Qui peut valider les cartes ✅ / ❌ de Kai</small></div><div class="kai-conf">${(e.membres||[]).filter(m=>m.role!=='lecture').map(m=>`<label class="ck"><input type="checkbox" name="kai-conf" value="${esc(m.email)}" ${conf.has(m.email)?'checked':''}> ${esc(m.nom||m.email)} <small class="muted">${esc(m.role)}</small></label>`).join('')}</div></div>
-    <p><button type="button" class="btn primary" data-kaia="save">Enregistrer les réglages de Kai</button></p>
-    <details class="kai-j"><summary>Journal de Kai (${(J||[]).length} dernières entrées)</summary><ul>${(J||[]).map(a=>`<li><small>${qd(a.quand)}</small> ${esc(a.quoi)}${a.commande_id?' · '+esc(a.commande_id):''}${a.qui?' · '+esc(a.qui):''}</li>`).join('')||'<li class="muted">Rien pour l\'instant.</li>'}</ul></details>`;
+  // tout s'enregistre au fil des changements (interrupteur, cases, adresse) : pas de bouton « Enregistrer »
+  box.innerHTML=`<div class="kai-l"><span class="kai-t">Activer Kai<small>${e.actif?'Dernier passage : '+qd(e.vu_le):'Onglet Kai masqué dans le chat'}</small></span><button type="button" class="kai-sw" role="switch" aria-checked="${!!e.actif}" aria-label="Activer Kai" data-kaia="actif"><span class="tg" aria-hidden="true"></span></button></div>
+    <div class="kai-l kai-c"><span class="kai-t">Valident ses cartes</span><div class="kai-conf">${(e.membres||[]).filter(m=>m.role!=='lecture').map(m=>`<label class="ck"><input type="checkbox" name="kai-conf" value="${esc(m.email)}" ${conf.has(m.email)?'checked':''}> ${esc(m.nom||m.email)}${(e.membres||[]).filter(x=>x.nom===m.nom).length>1?` <small class="muted">${esc(m.role)}</small>`:''}</label>`).join('')}</div></div>
+    <details class="kai-cx"${montre?' open':''}><summary>Connexion <small class="muted">${e.token_debut?'jeton '+esc(e.token_debut)+'…':'aucun jeton'} · ${e.webhook_url?'webhook réglé':'pas de webhook'}</small></summary>
+      ${montre?`<div class="kai-once"><b>${esc(montre.titre)}</b> : à copier maintenant, il ne sera plus affiché.<div class="kai-val"><code>${esc(montre.v)}</code><button type="button" class="btn sm" data-kaia="copier" data-v="${esc(montre.v)}">Copier</button></div></div>`:''}
+      <div class="kai-r"><span>API</span><code>${KAI_API.replace('https://','')}</code><button type="button" class="lnk" data-kaia="copier" data-v="${KAI_API}">copier</button><a href="${KAI_DOC}" target="_blank" rel="noopener">doc</a></div>
+      <div class="kai-r"><span>Jeton</span><div class="kai-bt"><button type="button" class="btn sm" data-kaia="jeton">${e.token_debut?'Régénérer':'Générer'}</button>${e.token_debut?holdBtn('kai-revoque','Révoquer'):''}</div></div>
+      <div class="kai-r"><span>Webhook</span><input type="url" id="kai-url" placeholder="https://…" value="${esc(e.webhook_url||'')}" aria-label="Adresse du webhook de Kai"></div>
+      <div class="kai-r"><span>Secret</span><button type="button" class="btn sm" data-kaia="secret">${e.secret?'Régénérer':'Générer'}</button></div>
+    </details>`;
+  const save=async(msg)=>{const {error}=await SB.rpc('kai_reglages',{p_actif:box.querySelector('.kai-sw').getAttribute('aria-checked')==='true',p_url:box.querySelector('#kai-url').value.trim(),p_conf:[...box.querySelectorAll('input[name=kai-conf]:checked')].map(i=>i.value)});
+    if(error){toast(error.message,6000);kaiLoad();return}if(msg)toast(msg);const r=await SB.rpc('kai_etat');if(!r.error){KAI=r.data;chatRender()}};
+  box.onchange=ev=>{if(ev.target.name==='kai-conf')save('Confirmation mise à jour');if(ev.target.id==='kai-url')save('Adresse du webhook enregistrée')};
   box.onclick=async ev=>{const b=ev.target.closest('[data-kaia]');if(!b)return;const k=b.dataset.kaia;
+    if(k==='actif'){const on=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',on);await save(on?'Kai activé : onglet Kai visible dans le chat':'Kai désactivé : onglet Kai masqué');kaiLoad();return}
     if(k==='copier'){try{await navigator.clipboard.writeText(b.dataset.v);toast('Copié')}catch(x){toast('Copie impossible : sélectionnez le texte')}return}
-    if(k==='save'){const {error}=await SB.rpc('kai_reglages',{p_actif:box.querySelector('#kai-actif').checked,p_url:box.querySelector('#kai-url').value.trim(),p_conf:[...box.querySelectorAll('input[name=kai-conf]:checked')].map(i=>i.value)});
-      if(error){toast(error.message,6000);return}toast('Réglages de Kai enregistrés');kaiLoad();return}
-    if(k==='jeton'){const run=async()=>{const {data,error}=await SB.rpc('kai_nouveau_jeton');if(error){toast(error.message,6000);return}kaiLoad({titre:'Nouveau jeton de Kai',v:data})};
-      if(!e.token_debut){run();return}return confirmPop(b,'Régénérer le jeton ?','L\'ancien jeton cessera aussitôt de marcher : il faudra donner le nouveau à Kai.','Oui, régénérer',()=>{run();return 'close'})}
-    if(k==='secret'){const run=async()=>{const {data,error}=await SB.rpc('kai_nouveau_secret');if(error){toast(error.message,6000);return}kaiLoad({titre:'Secret de signature du webhook',v:data})};
-      if(!e.secret){run();return}return confirmPop(b,'Régénérer le secret ?','Kai devra utiliser le nouveau secret pour vérifier les signatures.','Oui, régénérer',()=>{run();return 'close'})}};
+    if(k==='jeton'){const run=async()=>{const {data,error}=await SB.rpc('kai_nouveau_jeton');if(error){toast(error.message,6000);return}kaiLoad({titre:'Nouveau jeton',v:data})};
+      if(!e.token_debut){run();return}return confirmPop(b,'Régénérer le jeton ?','L\'ancien cessera aussitôt de marcher : il faudra donner le nouveau à Kai.','Régénérer',()=>{run();return 'close'})}
+    if(k==='secret'){const run=async()=>{const {data,error}=await SB.rpc('kai_nouveau_secret');if(error){toast(error.message,6000);return}kaiLoad({titre:'Nouveau secret',v:data})};
+      if(!e.secret){run();return}return confirmPop(b,'Régénérer le secret ?','Kai devra utiliser le nouveau secret.','Régénérer',()=>{run();return 'close'})}};
   if(!box._h){box._h=1;box.addEventListener('hold-ok',async ev=>{if(ev.target.dataset.hold!=='kai-revoque')return;const {error}=await SB.rpc('kai_revoquer_jeton');if(error){toast(error.message,6000);return}toast('Jeton révoqué : Kai ne peut plus rien lire');kaiLoad()})}
 }
 /* ---------- Accès : liste des personnes autorisées (table autorisations, réservée à l'admin par la base) ---------- */

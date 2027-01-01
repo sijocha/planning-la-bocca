@@ -7,6 +7,16 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+## 1er janvier 2027 · version 3.0
+
+### Administration › Bot Kai, simplifiée
+- La section passe **en bas** de l'Administration.
+- Un seul **interrupteur « Activer Kai »** : éteint, l'onglet Kai disparaît du chat pour tout le monde et plus rien n'est transmis à Kai.
+- Juste dessous : **qui valide ses cartes** (cases à cocher).
+- Le reste est replié dans **« Connexion »** : adresse de l'API, jeton (Régénérer / Révoquer), adresse du webhook et secret.
+- **Tout s'enregistre au fil des changements** : le bouton « Enregistrer les réglages de Kai » est retiré, ainsi que le journal et les lignes d'explication.
+- Kai est **prévenu automatiquement** quand une personne est autorisée ou retirée, ou quand la liste de qui valide ses cartes change.
+
 ## 1er janvier 2027 · version 2.9
 
 ### Corrections
