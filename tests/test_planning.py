@@ -1020,7 +1020,7 @@ def test_masquer_droits_et_purge(ouvrir):
     # réglage par poste, désactivé par défaut
     assert not pc.evaluate("()=>!!prefs.voirMasq")
     pc.evaluate("()=>act('settings',document.querySelector('.top [data-act=settings]')||document.body,null,{})"); pc.wait_for_timeout(300)
-    pc.click("#pop [data-pa=voirmasq]"); pc.wait_for_timeout(100)
+    pc.click("#pop [data-pa=voirmasq] .tg"); pc.wait_for_timeout(100)
     assert pc.evaluate("()=>[!!prefs.voirMasq,document.querySelector('#pop [data-pa=voirmasq]').getAttribute('aria-checked')]") == [True, "true"]
     assert not pg.errs and not pl.errs and not pc.errs
 
@@ -1416,4 +1416,40 @@ def test_chat_onglets_equipe_et_kai(ouvrir):
     pg.evaluate("()=>kaiTyping({until:new Date(Date.now()+6e4).toISOString()})")
     assert "écrit" in pg.locator(".cw-tabs [data-cw=kai]").inner_text()
     assert pg.locator(".chatwin .cw-typing").count() == 0
+    assert not pg.errs
+
+
+def test_appui_long_sur_une_ligne_ouvre_son_menu(ouvrir):
+    pg = ouvrir(role="centraliste", tel=True); jour(pg)
+    row = pg.locator(".row[data-id]").first
+    bx = row.locator(".r-client, .r-site, .r-h").first.bounding_box() or row.bounding_box()
+    pg.mouse.move(bx["x"] + 8, bx["y"] + 6); pg.mouse.down(); pg.wait_for_timeout(250)
+    assert "lp-row" in row.get_attribute("class")
+    pg.wait_for_timeout(350); pg.mouse.up(); pg.wait_for_timeout(250)
+    assert pg.locator("#pop").is_visible(), "le menu de la commande est ouvert et le reste après le lever du doigt"
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(150)
+    # un clic normal juste après n'est pas avalé
+    pg.wait_for_timeout(900)
+    # le doigt qui glisse (défilement) n'ouvre rien
+    pg.mouse.move(bx["x"] + 8, bx["y"] + 6); pg.mouse.down(); pg.mouse.move(bx["x"] + 8, bx["y"] + 40, steps=3); pg.wait_for_timeout(600); pg.mouse.up()
+    assert not pg.locator("#pop").is_visible()
+    assert not pg.errs
+
+
+def test_interrupteur_et_onglet_ouvert_sans_effet_inutile(ouvrir):
+    pg = ouvrir(role="centraliste", tel=True)
+    on = pg.locator(".nav-b.on").first
+    bx = on.bounding_box(); pg.mouse.move(bx["x"] + 10, bx["y"] + 10); pg.mouse.down(); pg.wait_for_timeout(200)
+    assert pg.locator(".tf-d").count() == 0, "pas de remplissage sur l'onglet déjà ouvert"
+    pg.mouse.up()
+    assert pg.evaluate("()=>getComputedStyle(document.documentElement).webkitTapHighlightColor") in ("rgba(0, 0, 0, 0)", "transparent")
+    pg.evaluate("()=>{prefs.voirMasq=false}")
+    pg.evaluate("()=>document.getElementById('me').click()"); pg.wait_for_timeout(400)
+    tg = pg.locator("[data-pa=voirmasq]")
+    assert tg.count() == 1
+    if tg.count():
+        b = tg.bounding_box(); pg.mouse.click(b["x"] + 20, b["y"] + b["height"] / 2); pg.wait_for_timeout(200)
+        assert pg.evaluate("()=>!!prefs.voirMasq") is False, "le texte de la ligne ne bascule pas"
+        tg.locator(".tg").click(); pg.wait_for_timeout(200)
+        assert pg.evaluate("()=>!!prefs.voirMasq") is True, "l'interrupteur bascule"
     assert not pg.errs

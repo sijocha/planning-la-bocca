@@ -1483,7 +1483,7 @@ addEventListener('resize',()=>requestAnimationFrame(segThumbs));
    Chaque appui remplit le bouton d'un disque plein qui part du doigt et le suit ; un appui bref finit vite de remplir puis se vide.
    Sur la barre du bas, les vues et les listes, le doigt peut glisser d'une case à sa voisine : l'action part au lever, sur la case visée.
    Visuel seulement : l'action reste le clic habituel (aucun délai, rien de changé pour la souris et le clavier). */
-{const TF_SEL='.btn:not(.hold),.pop-b,.pop-c,.om-q,.nav-b,.sheet-it,.seg button,.chip,.ib,.mo,.resa,.sheet-me,.cw-tabs button';
+{const TF_SEL='.btn:not(.hold),.pop-b:not(.ps-tg),.pop-c,.om-q,.nav-b:not(.on),.sheet-it,.seg button:not(.on),.chip,.ib,.mo,.resa,.sheet-me,.cw-tabs button:not(.on)';   // rien sur l'onglet déjà ouvert ni sur la ligne d'un interrupteur
  const TF_GLIDE='.nav-b,.seg button,.sheet-it,.pop-c,.om-q,.cw-tabs button';
  const FULL=520,QUICK=170,EMPTY=260,calme=matchMedia('(prefers-reduced-motion: reduce)');
  const F=new Map();let raf=0,last=0,G=null,mute=null,muteT=0;
@@ -1507,16 +1507,17 @@ addEventListener('resize',()=>requestAnimationFrame(segThumbs));
  const dedans=(b,X,Y)=>{const q=b.getBoundingClientRect();return X>=q.left-6&&X<=q.right+6&&Y>=q.top-6&&Y<=q.bottom+6};
  document.addEventListener('pointerdown',e=>{
    if(G&&e.pointerId!==G.id){const f=F.get(G.b);if(f)empty(f);G=null;return}   // deuxième doigt : on annule
-   if(e.button>0||!e.isPrimary)return;const b=e.target.closest&&e.target.closest(TF_SEL);
+   if(e.button>0||!e.isPrimary||!e.target.closest)return;let b=e.target.closest(TF_SEL),calmeB=false;
+   if(!b){b=e.target.closest(TF_GLIDE);calmeB=!!b}   // onglet déjà ouvert : pas de remplissage, mais on peut glisser vers un voisin
    if(!b||b.disabled||b.getAttribute('aria-disabled')==='true')return;
-   G={b,b0:b,id:e.pointerId,touch:e.pointerType!=='mouse'};const f=of(b);place(f,e.clientX,e.clientY);grow(f,FULL)},true);
- document.addEventListener('pointermove',e=>{if(!G||e.pointerId!==G.id)return;const f=F.get(G.b);if(!f)return;
-   if(dedans(G.b,e.clientX,e.clientY)){place(f,e.clientX,e.clientY);if(f.dir<=0)grow(f,FULL);return}
-   if(f.dir>0)empty(f);
+   G={b,b0:b,id:e.pointerId,touch:e.pointerType!=='mouse'};if(calmeB)return;const f=of(b);place(f,e.clientX,e.clientY);grow(f,FULL)},true);
+ document.addEventListener('pointermove',e=>{if(!G||e.pointerId!==G.id)return;const f=F.get(G.b);
+   if(dedans(G.b,e.clientX,e.clientY)){if(f){place(f,e.clientX,e.clientY);if(f.dir<=0)grow(f,FULL)}return}
+   if(f&&f.dir>0)empty(f);
    if(!G.touch||!G.b.matches(TF_GLIDE))return;
    const o=document.elementFromPoint(e.clientX,e.clientY),n=o&&o.closest&&o.closest(TF_GLIDE);
    if(n&&n!==G.b&&!n.disabled&&n.parentElement===G.b.parentElement){G.b=n;const g=of(n);place(g,e.clientX,e.clientY);grow(g,FULL);if(navigator.vibrate)navigator.vibrate(5)}},{capture:true,passive:true});
- const fin=e=>{if(!G||e.pointerId!==G.id)return;const o=G;G=null;const f=F.get(o.b);if(!f)return;
+ const fin=e=>{if(!G||e.pointerId!==G.id)return;const o=G;G=null;const f=F.get(o.b);if(!f)return;   // (onglet de départ déjà ouvert et pas bougé : rien)
    if(e.type==='pointercancel'||!dedans(o.b,e.clientX,e.clientY)){empty(f);return}
    if(o.b!==o.b0){mute=o.b0.parentElement;muteT=performance.now();setTimeout(()=>{if(o.b.isConnected&&!o.b.disabled)o.b.click()})}   // glissé jusqu'à une voisine : on agit sur elle
    if(f.p>=1)empty(f);else grow(f,QUICK,()=>setTimeout(()=>empty(f),90))};
@@ -3543,9 +3544,15 @@ function boot(){
   });
   // clic long / clic droit
   // façon Craie : pendant l'appui long, l'élément grossit et s'entoure d'orange ; à 480 ms il « saute », vibre et ouvre
-  let lt=null,lpEl=null;const lpStop=()=>{if(lpEl){lpEl.classList.remove('lp');lpEl=null}};
-  document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-long]');if(!el||e.button>0)return;lpStop();lpEl=el;el.classList.add('lp');
-    lt=setTimeout(()=>{lt=null;suppressClick=true;el.classList.remove('lp');el.classList.add('lp-go');setTimeout(()=>el.classList.remove('lp-go'),260);lpEl=null;if(navigator.vibrate)navigator.vibrate(12);longAct(el)},480)});
+  let lt=null,lpEl=null;const lpStop=()=>{if(lpEl){lpEl.classList.remove('lp','lp-row');lpEl=null}};
+  // sans réglage propre sous le doigt, l'appui long sur une ligne de commande ouvre son menu ⋯ (statut, modifier, dupliquer…)
+  let lp0=null;
+  document.addEventListener('pointerdown',e=>{if(e.button>0||!e.isPrimary)return;let el=e.target.closest('[data-long]'),menu=null;
+    if(!el){const row=e.target.closest('.row[data-id]');if(!row||e.target.closest('input,textarea,select,a,[data-hold]'))return;menu=row.querySelector('[data-act="menu"]');if(!menu)return;el=row}
+    lpStop();lpEl=el;el.classList.add(menu?'lp-row':'lp');lp0=[e.clientX,e.clientY];
+    lt=setTimeout(()=>{lt=null;el.classList.remove('lp','lp-row');el.classList.add('lp-go');setTimeout(()=>el.classList.remove('lp-go'),260);lpEl=null;if(navigator.vibrate)navigator.vibrate(12);
+      if(menu)menu.click();else longAct(el);suppressClick=true;setTimeout(()=>{suppressClick=false},800)},480)});   // le clic du lever du doigt est ignoré (et oublié s'il ne vient pas)
+  document.addEventListener('pointermove',e=>{if(lt&&lp0&&Math.hypot(e.clientX-lp0[0],e.clientY-lp0[1])>9){clearTimeout(lt);lt=null;lpStop()}},{capture:true,passive:true});
   ['pointerup','pointercancel','pointerleave','scroll'].forEach(ev=>document.addEventListener(ev,()=>{if(lt){clearTimeout(lt);lt=null;lpStop()}},true));
   document.addEventListener('dblclick',e=>{const el=e.target.closest('[data-act="pill"]');if(!el||RO()||LABO())return;e.preventDefault();const row=el.closest('[data-id]');if(row){const o=byId(row.dataset.id),k=+el.dataset.i;if(o&&!lockStop(o.id)){const fresh=document.querySelector(`#row-${o.id} [data-act="pill"][data-i="${k}"]`)||el;pillEdit(o,k,fresh)}}});
   document.addEventListener('contextmenu',e=>{const el=e.target.closest('[data-long]');if(!el)return;e.preventDefault();if(lt){clearTimeout(lt);lt=null}longAct(el)});

@@ -7,6 +7,16 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+## 1er janvier 2027 · version 2.8
+
+### Téléphone
+- **Appui long sur une commande** : la ligne se soulève pendant l'appui, puis son menu (statut, modifier, dupliquer…) s'ouvre. Sur un tour, une info, le cubage ou un paiement, l'appui long ouvre toujours leur réglage. Si le doigt glisse pour faire défiler, rien ne s'ouvre.
+- Plus de **flash bleu** du navigateur au toucher.
+- Plus d'animation sur l'**onglet déjà ouvert** de la barre du bas (ni sur Jour / Semaine ou l'onglet du chat déjà choisis).
+- Réglages : seul l'**interrupteur** « Afficher les commandes masquées » réagit, plus toute la ligne.
+- Page de connexion : le repère « Entrée » du clavier, illisible, n'apparaît plus sur téléphone.
+- Raccourcis : le bouton « Modifier dans les réglages » est aligné à gauche, avec le reste de l'en-tête.
+
 ## 1er janvier 2027 · version 2.7
 
 ### Chat : deux onglets
