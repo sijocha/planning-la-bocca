@@ -7,6 +7,13 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+## 1er janvier 2027 · version 3.2
+
+### Annuler, masquer, supprimer
+- **Annuler** une commande : une simple confirmation, sans garder le doigt appuyé (aussi pour une annulation proposée par Kai).
+- **Masquer** une commande : une simple confirmation, qui n'existait pas jusqu'ici.
+- **Supprimer définitivement** : toujours le bouton à maintenir 3 secondes.
+
 ## 1er janvier 2027 · version 3.1
 
 ### Téléphone

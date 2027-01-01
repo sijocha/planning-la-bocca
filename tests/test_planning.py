@@ -947,10 +947,13 @@ def test_masquer_restaurer_supprimer(ouvrir):
     pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250)
     pg.click("#pop [data-pa=st][data-v=annulee]"); pg.wait_for_timeout(200)
     assert "Annuler cette commande" in pg.inner_text("#pop")
-    maintenir(pg); pg.evaluate("()=>{if(!popEl.hidden)closePop()}"); pg.wait_for_timeout(200)
+    assert pg.locator("#pop [data-hold]").count() == 0          # simple confirmation
+    pg.click("#pop [data-pa=cfok]"); pg.evaluate("()=>{if(!popEl.hidden)closePop()}"); pg.wait_for_timeout(200)
     assert abs(pg.evaluate("()=>totals(view.date).m3") - (t0 - m3)) < .01
     pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250)
     pg.click("#pop [data-pa=masq]"); pg.wait_for_timeout(300)
+    assert "Masquer cette commande" in pg.inner_text("#pop") and not pg.evaluate(f"()=>byId('{id}').masq")
+    pg.click("#pop [data-pa=cfok]"); pg.wait_for_timeout(300)
     r = pg.evaluate(f"""()=>[!!byId('{id}').masq,!!document.getElementById('row-{id}'),ordersOn(view.date).some(o=>o.id==='{id}'),
         watchItems(view.date).join(' ').includes(cl(byId('{id}').cl).n+' · '+siteName(byId('{id}')))]""")
     assert r[:3] == [True, False, False]
@@ -1170,9 +1173,8 @@ def test_annulation_libere_les_reservations_et_reactivation(ouvrir):
     pg = ouvrir(w=1440, h=900); _aujourdhui(pg)
     id = pg.evaluate("()=>{const o=ordersOn(TODAY).find(o=>!TR(o).some(t=>t.s)&&!o.st);o.pompe={t:'36',f:'X',bon:false,resa:'ok'};o.cam='SP4';o.resa='ok';render(true);return o.id}")
     pg.click(f"#row-{id} .r-menu"); pg.wait_for_timeout(250); pg.click("#pop [data-pa=st][data-v=annulee]"); pg.wait_for_timeout(250)
-    pg.click("#pop [data-hold=cfok]"); pg.wait_for_timeout(300)
-    assert pg.evaluate(f"()=>statut(byId('{id}'))") != "annulee"          # simple clic : rien
-    maintenir(pg)
+    assert pg.evaluate(f"()=>statut(byId('{id}'))") != "annulee"
+    pg.click("#pop [data-pa=cfok]"); pg.wait_for_timeout(300)          # simple confirmation
     t = pg.inner_text("#pop")
     assert pg.evaluate(f"()=>statut(byId('{id}'))") == "annulee" and "libérez les réservations" in t.lower() and "SP4" in t and "pompe" in t
     pg.click("#pop [data-pa=ok]"); pg.wait_for_timeout(200)
