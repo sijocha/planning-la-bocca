@@ -797,8 +797,12 @@ const CHAT_DAYS=7;
 let chatWin=null;
 const chatList=()=>{const lim=Date.now()-CHAT_DAYS*864e5;return (S.chat||[]).filter(m=>m.ts>=lim).sort((a,b)=>a.ts-b.ts)};
 function chatPurge(){const lim=Date.now()-CHAT_DAYS*864e5;const n=(S.chat||[]).length;S.chat=(S.chat||[]).filter(m=>m.ts>=lim);return S.chat.length!==n}
-function chatSend(t,ref){t=String(t||'').trim();if(!t)return false;S.chat=S.chat||[];S.chat.push({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),by:author(),role:role(),t:t.slice(0,1000),ref:ref||null});chatPurge();prefs.chatSeen=Date.now();savePrefs();commit();chatRender(true);return true}   // affiché tout de suite, « envoi… » jusqu'à la réponse du serveur
-function chatUnread(){const me=author();return chatList().filter(m=>m.ts>(prefs.chatSeen||0)&&m.by!==me).length}
+function chatSend(t,ref){t=String(t||'').trim();if(!t)return false;S.chat=S.chat||[];S.chat.push({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ts:Date.now(),by:author(),role:role(),t:t.slice(0,1000),ref:ref||null,...(chatTab()==='kai'?{canal:'kai'}:{})});chatPurge();prefs[vuK(chatTab())]=Date.now();savePrefs();commit();chatRender(true);return true}   // affiché tout de suite, « envoi… » jusqu'à la réponse du serveur
+// deux onglets : « Équipe » (entre collègues, jamais transmis à Kai) et « Kai » (transmis à Kai ; ses réponses et ses cartes)
+const canalDe=m=>m.canal==='kai'||(!m.canal&&m.role==='bot')?'kai':'equipe';
+const chatTab=()=>prefs.chatTab==='kai'?'kai':'equipe';
+const vuK=k=>k==='kai'?'chatSeenK':'chatSeen';
+function chatUnread(k){if(!k)return chatUnread('equipe')+chatUnread('kai');const me=author(),v=prefs[vuK(k)]||0;return chatList().filter(m=>canalDe(m)===k&&m.ts>v&&m.by!==me).length}
 const chatOn=()=>!!(chatWin&&!chatWin.hidden);
 function chatNav(){if(isPhone()&&S)renderChrome()}
 function chatToggle(){if(RO())return;if(chatWin&&!chatWin.hidden){chatWin.hidden=true;chatNav();return}chatOpen();chatNav()}
@@ -811,30 +815,35 @@ function chatToggle(){if(RO())return;if(chatWin&&!chatWin.hidden){chatWin.hidden
  window.__remetPage=remet}
 function chatOpen(){if(RO())return;
   if(!chatWin){chatWin=document.createElement('div');chatWin.className='chatwin';chatWin.setAttribute('role','dialog');chatWin.setAttribute('aria-label','Chat de la centrale');
-    chatWin.innerHTML=`<div class="cw-h"><div><b>Chat · centrale</b><span class="cw-who"></span></div><button class="cw-x" aria-label="Fermer le chat" title="Fermer">×</button></div><div class="cw-l" aria-live="polite"></div>
+    chatWin.innerHTML=`<div class="cw-h"><div><b>Chat · centrale</b><span class="cw-who"></span></div><button class="cw-x" aria-label="Fermer le chat" title="Fermer">×</button></div><div class="cw-tabs" role="tablist" aria-label="Conversations"><button type="button" role="tab" data-cw="equipe">Équipe<span class="cw-n"></span></button><button type="button" role="tab" data-cw="kai"><span aria-hidden="true">🤖</span> Kai<span class="cw-n"></span></button><i class="cw-th" aria-hidden="true"></i></div><div class="cw-l" aria-live="polite"></div>
       <form class="cw-f"><textarea rows="2" placeholder="Écrire un message… (Entrée pour envoyer)" aria-label="Message" maxlength="1000"></textarea><button class="btn primary" type="submit">Envoyer</button></form>
 `;
     document.body.appendChild(chatWin);
     chatWin.querySelector('.cw-x').onclick=()=>{chatWin.hidden=true;chatNav()};
+    chatWin.querySelector('.cw-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-cw]');if(!b||b.dataset.cw===chatTab())return;prefs.chatTab=b.dataset.cw;savePrefs();chatRender(true);render();chatWin.querySelector('textarea').focus()});
     chatWin.querySelector('.cw-l').addEventListener('click',e=>{const b=e.target.closest('[data-kai]');if(!b)return;e.stopPropagation();kaiDecide(b)});   // sans quoi le clic, en remontant, refermait aussitôt la confirmation
     const f=chatWin.querySelector('.cw-f'),ta=f.querySelector('textarea');
     f.addEventListener('submit',e=>{e.preventDefault();if(chatSend(ta.value)){ta.value='';render()}ta.focus()});
     ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();f.requestSubmit()}if(e.key==='Escape'){chatWin.hidden=true;chatNav()}});
   }
-  chatWin.hidden=false;if(chatPurge())commit();chatRender(true);kaiEtat().then(()=>chatRender());prefs.chatSeen=Date.now();savePrefs();
+  chatWin.hidden=false;if(chatPurge())commit();chatRender(true);kaiEtat().then(()=>chatRender());prefs[vuK(chatTab())]=Date.now();savePrefs();
   const fb=document.querySelector('.chat-b');if(fb){fb.classList.remove('has');const b=fb.querySelector('b');if(b)b.remove()}
   if(!isPhone())setTimeout(()=>chatWin.querySelector('textarea').focus(),30);
 }
 function chatRender(force){if(!chatWin||chatWin.hidden)return;const box=chatWin.querySelector('.cw-l');const atEnd=force||box.scrollTop+box.clientHeight>=box.scrollHeight-40;
-  const me=author();let last='';const L=chatList();
+  const me=author();let last='';const tab=chatTab(),T=chatList(),L=T.filter(m=>canalDe(m)===tab);
+  chatWin.querySelectorAll('.cw-tabs [data-cw]').forEach(b=>{const k=b.dataset.cw,on=k===tab,n=on?0:chatUnread(k);b.classList.toggle('on',on);b.setAttribute('aria-selected',on);
+    b.querySelector('.cw-n').textContent=k==='kai'&&!on&&kaiEcrit(T)?' · écrit…':n?' '+n:''});
+  const th=chatWin.querySelector('.cw-th'),ob=chatWin.querySelector('.cw-tabs .on');if(th&&ob)th.style.cssText=`left:${ob.offsetLeft}px;width:${ob.offsetWidth}px`;
+  chatWin.querySelector('textarea').placeholder=tab==='kai'?'Écrire à Kai… (Entrée pour envoyer)':'Écrire un message… (Entrée pour envoyer)';
   box.innerHTML=L.length?L.map(m=>{const d=new Date(m.ts);const iso=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;const sep=iso!==last?`<div class="cw-d">${esc(iso===TODAY?'Aujourd\'hui':dayShort(iso))}</div>`:'';last=iso;
-    return `${sep}<div class="cw-m ${m.by===me?'mine':''} r-${esc(m.role||'')}"><div class="cw-a"><b>${m.role==='bot'?'<span class="bot-b" title="Assistant automatique">🤖</span> ':''}${esc(m.by)}</b><span>${pad(d.getHours())}:${pad(d.getMinutes())}</span></div>${m.ref?`<div class="cw-ref">↳ Réponse à « ${esc(m.ref.t)} »</div>`:''}<div class="cw-t">${esc(m.t)}</div>${m.card?kaiCard(m):''}${MODE==='shared'&&pending['chat/'+m.id]?'<small class="cw-env">envoi…</small>':''}</div>`}).join(''):'<p class="cw-empty">Aucun message ces 7 derniers jours. Écrivez le premier.</p>';
-  if(kaiEcrit(L))box.insertAdjacentHTML('beforeend','<div class="cw-typing" role="status"><span class="bot-b" aria-hidden="true">🤖</span> Kai écrit<i aria-hidden="true"><b></b><b></b><b></b></i></div>');
+    return `${sep}<div class="cw-m ${m.by===me?'mine':''} r-${esc(m.role||'')}"><div class="cw-a"><b>${m.role==='bot'?'<span class="bot-b" title="Assistant automatique">🤖</span> ':''}${esc(m.by)}</b><span>${pad(d.getHours())}:${pad(d.getMinutes())}</span></div>${m.ref?`<div class="cw-ref">↳ Réponse à « ${esc(m.ref.t)} »</div>`:''}<div class="cw-t">${esc(m.t)}</div>${m.card?kaiCard(m):''}${MODE==='shared'&&pending['chat/'+m.id]?'<small class="cw-env">envoi…</small>':''}</div>`}).join(''):(tab==='kai'?'<p class="cw-empty">Écrivez ici pour demander quelque chose à Kai. Ses propositions de modification apparaissent ici, à confirmer.</p>':'<p class="cw-empty">Aucun message ces 7 derniers jours. Écrivez le premier.</p>');
+  if(tab==='kai'&&kaiEcrit(T))box.insertAdjacentHTML('beforeend','<div class="cw-typing" role="status"><span class="bot-b" aria-hidden="true">🤖</span> Kai écrit<i aria-hidden="true"><b></b><b></b><b></b></i></div>');
   if(atEnd)box.scrollTop=box.scrollHeight;
   const ps=(typeof peers!=='undefined'?peers:[]).filter(p=>p.kind==='viewer'&&p.presence&&p.presence.nom);const names=[...new Set(ps.map(p=>p.presence.nom))];
   if(KAI&&KAI.actif&&KAI.vu_le&&Date.now()-Date.parse(KAI.vu_le)<15*6e4)names.push('Kai 🤖');
   chatWin.querySelector('.cw-who').textContent=names.length?' · en ligne : '+names.join(', '):MODE==='local'?' · démo sur cet appareil':'';
-  if(force||atEnd){prefs.chatSeen=Date.now();savePrefs()}
+  if(force||atEnd){prefs[vuK(tab)]=Date.now();savePrefs()}
 }
 /* ---------- Bot Kai : messages et cartes d'action dans le chat ----------
    Kai propose, un humain décide : le clic ✅ demande l'accord du serveur (fonction « kai » : personne autorisée, carte encore valable,
@@ -846,8 +855,8 @@ function kaiTyping(p){clearTimeout(kaiTyping.t);if(!p||p.stop){KAI_T=null}else{c
 const kaiEcrit=L=>{if(!KAI_T)return false;if(Date.now()>KAI_T.jusqua||L.some(m=>m.role==='bot'&&!KAI_T.vus.has(m.id))){KAI_T=null;return false}return true};
 const monEmail=()=>String((ME&&ME.email)||prefs.email||'').toLowerCase();
 function kaiCard(m){const c=m.card,st=c.statut||'attente',exp=Date.parse(c.exp||'')||0,vivant=st==='attente'&&exp>Date.now();
-  const moi=vivant&&!RO()&&(c.conf||[]).includes(monEmail());const hh=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
-  const pied=st==='attente'?(vivant?(moi?`<button type="button" class="btn primary" data-kai="ok" data-aid="${esc(c.aid)}">✅ Confirmer</button><button type="button" class="btn" data-kai="no" data-aid="${esc(c.aid)}">❌ Refuser</button>`:`<span>À confirmer par ${esc((c.noms||[]).join(' ou '))}</span>`)+`<small>expire à ${hh(exp)}</small>`:'<span>Expirée</span>')
+  const moi=vivant&&!RO()&&(c.conf||[]).includes(monEmail());const noms=[...new Set(c.noms||[])].join(' ou ');const hh=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+  const pied=st==='attente'?(vivant?(moi?`<button type="button" class="btn primary" data-kai="ok" data-aid="${esc(c.aid)}">✅ Confirmer</button><button type="button" class="btn" data-kai="no" data-aid="${esc(c.aid)}">❌ Refuser</button>`:`<span>À confirmer par ${esc(noms)}</span>`)+`<small>expire ${exp-Date.now()>864e5/2||new Date(exp).getDate()!==new Date().getDate()?'demain ':''}à ${hh(exp)}</small>`:`<span>Expirée</span><small>sans décision de ${esc(noms)}</small>`)
     :`<span>${esc(KAI_ST[st]||st)}${c.par?' par '+esc(c.par):''}</span>${st==='conflit'?'<small>Demandez à Kai de la reproposer</small>':st==='erreur'&&c.erreur?`<small>${esc(c.erreur)}</small>`:''}`;
   return `<div class="kai-card st-${esc(vivant||st!=='attente'?st:'expiree')}"><div class="kc-h">${esc(c.titre||'Proposition')}</div>${c.qui?`<div class="kc-q">${esc(c.qui)}</div>`:''}
     <table class="kc-t">${(c.lignes||[]).map(l=>`<tr><th>${esc(l.l)}</th><td>${l.av?`<s>${esc(l.av)}</s> → `:''}<b>${esc(l.ap)}</b></td></tr>`).join('')}</table><div class="kc-f">${pied}</div></div>`}
@@ -1219,7 +1228,7 @@ let _labT;function render(force){clearTimeout(_labT);_labT=setTimeout(()=>{try{l
    if(!wb._tw){wb._tw=1;wb.addEventListener('touchstart',()=>{wb._touch=1},{passive:true});const fin=()=>{setTimeout(()=>{wb._touch=0;render()},700)};wb.addEventListener('touchend',fin,{passive:true});wb.addEventListener('touchcancel',fin,{passive:true})}}
   if(anim&&jour){m.querySelectorAll('.row,.half-l,.cont').forEach((el,k)=>el.style.setProperty('--k',Math.min(k,24)));void m.offsetWidth;m.classList.add('anim')}
   if(view.focus){const el=document.getElementById('row-'+view.focus);view.focus=null;if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('flash')}}
-  chatRender();
+  chatRender();segThumbs();
 }
 /* menu : un bloc noir qui glisse vers la rubrique choisie, un reflet qui suit la souris, libellé qui se décode */
 let navTop=null,navH=null;
@@ -1370,7 +1379,7 @@ function renderChrome(){
   if(view.mode==='semaine'&&view.tab==='planning'){const mon=mondayOf(view.date),fri=addDays(mon,4);dl.innerHTML=`<span class="d">Semaine ${wk}</span><span class="w">${D(mon).getUTCDate()} – ${D(fri).getUTCDate()} ${MOISL[D(fri).getUTCMonth()]} ${D(fri).getUTCFullYear()}</span>`}
   else dl.innerHTML=`<span class="d" data-dec="${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOISL[d.getUTCMonth()]}">${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOISL[d.getUTCMonth()]}</span><span class="w">Semaine ${wk} · ${d.getUTCFullYear()}${view.date===TODAY?'<em>Aujourd\'hui</em>':view.date<TODAY?'<span>passé</span>':''}</span>`;
   decodeDate(dl);
-  document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view.mode));
+  document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===view.mode));segThumbs();
 
   // menu de gauche : reconstruit seulement s'il a changé (sinon le repère orange de l'onglet clignotait à chaque mise à jour)
   {const sd=document.getElementById('side'),sh=sideHTML();if(sd.dataset.h!==sh||!sd.firstChild){sd.innerHTML=sh;sd.dataset.h=sh;navMotion(sd)}applySide()}
@@ -1462,12 +1471,20 @@ const HOLD_HINT='<p class="hold-hint">Maintenez le bouton 3 secondes pour confir
 // premier doigt posé sur l'écran : la page se comporte en application tactile (plus de sélection de texte à l'appui long)
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!document.documentElement.classList.contains('touch'))document.documentElement.classList.add('touch')},{capture:true,passive:true});
 if(matchMedia('(pointer:coarse)').matches)document.documentElement.classList.add('touch');
+/* curseur glissant des sélecteurs (Jour / Semaine, vues du jour) : un bloc glisse d'une option à l'autre (kit Craie) */
+const SEG_POS=new Map();
+function segThumbs(){document.querySelectorAll('.seg:not(.an-seg)').forEach(sg=>{const on=sg.querySelector('button.on'),k=sg.id||sg.getAttribute('aria-label')||'seg';
+  let th=sg.querySelector(':scope>.seg-th');if(!on||!on.offsetWidth){if(th)th.hidden=true;return}
+  const to=[on.offsetLeft,on.offsetWidth],prev=SEG_POS.get(k);sg.classList.add('has-th');
+  if(!th){th=document.createElement('i');th.className='seg-th';th.setAttribute('aria-hidden','true');sg.prepend(th);if(prev){th.style.transition='none';th.style.left=prev[0]+'px';th.style.width=prev[1]+'px';void th.offsetWidth;th.style.transition=''}}
+  th.hidden=false;th.style.left=to[0]+'px';th.style.width=to[1]+'px';SEG_POS.set(k,to)})}
+addEventListener('resize',()=>requestAnimationFrame(segThumbs));
 /* ---------- Appui façon Craie (« Click To Fill », youneslaaroussi/ui-buttons, MIT ; kit Craie de Somme Toute) ----------
    Chaque appui remplit le bouton d'un disque plein qui part du doigt et le suit ; un appui bref finit vite de remplir puis se vide.
    Sur la barre du bas, les vues et les listes, le doigt peut glisser d'une case à sa voisine : l'action part au lever, sur la case visée.
    Visuel seulement : l'action reste le clic habituel (aucun délai, rien de changé pour la souris et le clavier). */
-{const TF_SEL='.btn:not(.hold),.pop-b,.pop-c,.om-q,.nav-b,.sheet-it,.seg button,.chip,.ib,.mo,.resa,.sheet-me';
- const TF_GLIDE='.nav-b,.seg button,.sheet-it,.pop-c,.om-q';
+{const TF_SEL='.btn:not(.hold),.pop-b,.pop-c,.om-q,.nav-b,.sheet-it,.seg button,.chip,.ib,.mo,.resa,.sheet-me,.cw-tabs button';
+ const TF_GLIDE='.nav-b,.seg button,.sheet-it,.pop-c,.om-q,.cw-tabs button';
  const FULL=520,QUICK=170,EMPTY=260,calme=matchMedia('(prefers-reduced-motion: reduce)');
  const F=new Map();let raf=0,last=0,G=null,mute=null,muteT=0;
  const ease=p=>1-Math.pow(1-p,2.2),inv=r=>1-Math.pow(1-Math.min(1,r),1/2.2);
@@ -3525,9 +3542,11 @@ function boot(){
     if(f.dataset.form==='adj'){const k=f.closest('[data-wk]').dataset.wk;const inp=f.querySelector('input');const v=inp.value.trim();if(!v)return;(S.adjuvants[k]=S.adjuvants[k]||[]).push({t:v,on:false});commit();render(true);setTimeout(()=>{const n=document.getElementById('adjin-'+k);if(n)n.focus()},0)}
   });
   // clic long / clic droit
-  let lt=null;
-  document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-long]');if(!el||e.button>0)return;lt=setTimeout(()=>{lt=null;suppressClick=true;longAct(el)},480)});
-  ['pointerup','pointercancel','pointerleave','scroll'].forEach(ev=>document.addEventListener(ev,()=>{if(lt){clearTimeout(lt);lt=null}},true));
+  // façon Craie : pendant l'appui long, l'élément grossit et s'entoure d'orange ; à 480 ms il « saute », vibre et ouvre
+  let lt=null,lpEl=null;const lpStop=()=>{if(lpEl){lpEl.classList.remove('lp');lpEl=null}};
+  document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-long]');if(!el||e.button>0)return;lpStop();lpEl=el;el.classList.add('lp');
+    lt=setTimeout(()=>{lt=null;suppressClick=true;el.classList.remove('lp');el.classList.add('lp-go');setTimeout(()=>el.classList.remove('lp-go'),260);lpEl=null;if(navigator.vibrate)navigator.vibrate(12);longAct(el)},480)});
+  ['pointerup','pointercancel','pointerleave','scroll'].forEach(ev=>document.addEventListener(ev,()=>{if(lt){clearTimeout(lt);lt=null;lpStop()}},true));
   document.addEventListener('dblclick',e=>{const el=e.target.closest('[data-act="pill"]');if(!el||RO()||LABO())return;e.preventDefault();const row=el.closest('[data-id]');if(row){const o=byId(row.dataset.id),k=+el.dataset.i;if(o&&!lockStop(o.id)){const fresh=document.querySelector(`#row-${o.id} [data-act="pill"][data-i="${k}"]`)||el;pillEdit(o,k,fresh)}}});
   document.addEventListener('contextmenu',e=>{const el=e.target.closest('[data-long]');if(!el)return;e.preventDefault();if(lt){clearTimeout(lt);lt=null}longAct(el)});
   // recherche

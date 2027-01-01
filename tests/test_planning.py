@@ -1258,7 +1258,7 @@ def test_version_du_changelog_et_sections():
     assert nums == sorted(nums, reverse=True) and len(set(nums)) == len(nums), "versions croissantes et uniques"
 
 
-KAI_CARTE = """(a)=>{const o=ordersOn(TODAY)[0];const me=monEmail();S.chat=[{id:'k1',ts:Date.now(),by:'Kai',role:'bot',t:'Le client demande 8 h',ref:null,
+KAI_CARTE = """(a)=>{const o=ordersOn(TODAY)[0];const me=monEmail();prefs.chatTab='kai';S.chat=[{id:'k1',ts:Date.now(),by:'Kai',role:'bot',t:'Le client demande 8 h',ref:null,
   card:{aid:'act_1',type:a,oid:o.id,titre:'Modifier la commande',qui:'Client · '+TODAY,lignes:[{l:'Heure',av:'07:30',ap:'08:00'}],statut:'attente',exp:new Date(Date.now()+36e5).toISOString(),conf:[me],noms:['Morgan']}}];
   return o.id}"""
 
@@ -1347,7 +1347,7 @@ def test_kai_echec_d_application_signale(ouvrir):
 
 def test_chat_message_affiche_tout_de_suite_et_kai_ecrit(ouvrir):
     pg = ouvrir(role="centraliste", tel=True)
-    pg.evaluate("()=>{S.chat=[];chatOpen()}"); pg.wait_for_timeout(150)
+    pg.evaluate("()=>{S.chat=[];prefs.chatTab='kai';chatOpen()}"); pg.wait_for_timeout(150)
     # le message apparaît dans le même instant, sans attendre le serveur ni un rendu du planning
     n = pg.evaluate("()=>{window.render=()=>{};chatSend('Bonjour tout de suite');return document.querySelectorAll('.chatwin .cw-m').length}")
     assert n == 1
@@ -1390,4 +1390,30 @@ def test_appui_craie_remplit_depuis_le_doigt_et_glisse(ouvrir):
                 [a["x"] + a["width"] / 2, a["y"] + a["height"] / 2, c["x"] + c["width"] / 2])
     pg.wait_for_timeout(300)
     assert pg.evaluate("()=>view.tab") == "demandes" and t0 != "demandes"
+    assert not pg.errs
+
+
+def test_chat_onglets_equipe_et_kai(ouvrir):
+    pg = ouvrir(role="centraliste", tel=True)
+    pg.evaluate("""()=>{prefs.chatTab='equipe';S.chat=[{id:'h1',ts:Date.now()-9e4,by:'Morgan',role:'commercial',t:'Entre nous'},
+      {id:'k1',ts:Date.now()-6e4,by:'Kai',role:'bot',t:'Réponse de Kai'},{id:'h2',ts:Date.now()-3e4,by:'Morgan',role:'commercial',t:'Kai, la commande de 8 h ?',canal:'kai'}];
+      prefs.chatSeen=0;prefs.chatSeenK=0;chatOpen()}""")
+    pg.wait_for_timeout(200)
+    txt = pg.locator(".chatwin .cw-l").inner_text()
+    assert "Entre nous" in txt and "Réponse de Kai" not in txt and "la commande de 8 h" not in txt
+    assert pg.locator(".cw-tabs [data-cw=kai] .cw-n").inner_text().strip() == "2", "non-lus de l'onglet Kai"
+    # message écrit dans l'onglet Équipe : pas pour Kai
+    pg.evaluate("()=>chatSend('Bonjour l\\'équipe')")
+    assert pg.evaluate("()=>S.chat.at(-1).canal") is None
+    pg.locator(".cw-tabs [data-cw=kai]").click(); pg.wait_for_timeout(200)
+    txt = pg.locator(".chatwin .cw-l").inner_text()
+    assert "Réponse de Kai" in txt and "la commande de 8 h" in txt and "Entre nous" not in txt
+    assert pg.locator(".cw-tabs [data-cw=kai] .cw-n").inner_text().strip() == ""
+    pg.evaluate("()=>chatSend('Kai, merci')")
+    assert pg.evaluate("()=>S.chat.at(-1).canal") == "kai", "message de l'onglet Kai transmis à Kai"
+    # « Kai écrit… » se voit sur l'onglet quand on est dans Équipe
+    pg.locator(".cw-tabs [data-cw=equipe]").click(); pg.wait_for_timeout(150)
+    pg.evaluate("()=>kaiTyping({until:new Date(Date.now()+6e4).toISOString()})")
+    assert "écrit" in pg.locator(".cw-tabs [data-cw=kai]").inner_text()
+    assert pg.locator(".chatwin .cw-typing").count() == 0
     assert not pg.errs

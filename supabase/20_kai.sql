@@ -168,7 +168,9 @@ begin
     select * into c from public.kai_config where id = 1;
     if c.id is null or not c.actif or c.webhook_url is null then return new; end if;
     if new.collection = 'chat' then
-      if tg_op <> 'INSERT' or coalesce(new.data->>'role', '') = 'bot' or new.modifie_par is null then return new; end if;
+      -- seulement l'onglet « Kai » du chat : les messages de l'onglet « Équipe » ne partent jamais à Kai
+      if tg_op <> 'INSERT' or coalesce(new.data->>'role', '') = 'bot' or new.modifie_par is null
+         or coalesce(new.data->>'canal', '') <> 'kai' then return new; end if;
       ev := 'chat.message.created';
     elsif new.collection = 'orders' then
       if new.modifie_par is null then return new; end if;   -- écrit par le serveur : pas un humain

@@ -2134,7 +2134,7 @@ dialog#drawer .pop,dialog#drawer .toast,dialog#drawer .mapwin{z-index:60}
              radial-gradient(circle at var(--px) var(--py),var(--tf) calc(var(--r) - .7px),transparent var(--r))}
 .tf-d.tf-h{--hh:26px}
 .tf.tf-inv.tf-inv,.tf.tf-inv.tf-inv :not(.tf-d){color:var(--tfo);transition:color .12s}
-.btn.primary.tf,.nav-b.on.tf,.seg button.on.tf,.btn.danger.tf{--tf:var(--orange);--tfo:#fff}
+.btn.primary.tf,.nav-b.on.tf,.seg button.on.tf,.btn.danger.tf,.cw-tabs button.on.tf{--tf:var(--orange);--tfo:#fff}
 .chip.tf,.ib.tf,.mo.tf,.resa.tf{--tf:color-mix(in srgb,currentColor 24%,transparent);--tfo:currentColor}
 .chip.tf .tf-d.tf-h,.ib.tf .tf-d.tf-h,.mo.tf .tf-d.tf-h,.resa.tf .tf-d.tf-h{--hh:0px}
 
@@ -2209,3 +2209,20 @@ button,.btn,.pop,.sheet-scrim,.side,.nav-b,.top,.foot,.nouv .nv-h,.nouv .nv-f{-w
 html.touch body,html.touch .nouv,html.touch .pop{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable],[contenteditable] *,.cw-t,.kai-val code,.sel-ok{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .kai-val code{-webkit-user-select:all;user-select:all}
+
+/* ---------- Chat : onglets Équipe / Kai (un bloc noir glisse sous l'onglet choisi) ---------- */
+.cw-tabs{position:relative;display:flex;border-bottom:1px solid var(--line-strong);background:var(--panel)}
+.cw-tabs button{position:relative;z-index:1;flex:1;height:34px;font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);transition:color .2s}
+.cw-tabs button.on{color:var(--bg)}
+.cw-tabs .cw-n{color:var(--orange);font-weight:700;text-transform:none;letter-spacing:0}
+.cw-tabs button.on .cw-n{color:inherit}
+.cw-th{position:absolute;z-index:0;top:0;bottom:0;background:var(--ink);transition:left .26s cubic-bezier(.3,.9,.3,1),width .26s cubic-bezier(.3,.9,.3,1)}
+
+/* ---------- Kit Craie : curseur glissant des sélecteurs, appui long qui ouvre ---------- */
+.seg.has-th{position:relative}
+.seg.has-th>button{position:relative;z-index:1;transition:color .2s}
+.seg.has-th>button.on{background:transparent}
+.seg-th{position:absolute;z-index:0;top:0;bottom:0;left:0;width:0;background:var(--accent);pointer-events:none;transition:left .28s cubic-bezier(.3,.9,.3,1),width .28s cubic-bezier(.3,.9,.3,1)}
+.lp{scale:1.12;box-shadow:0 0 0 3px var(--orange);transition:scale .48s cubic-bezier(.2,.8,.3,1),box-shadow .48s linear}
+.lp-go{animation:lp-go .26s cubic-bezier(.3,1.6,.5,1)}
+@keyframes lp-go{0%{scale:1.16}100%{scale:1}}

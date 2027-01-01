@@ -7,6 +7,20 @@ Les nouveautés du Planning La Bocca, session par session (la plus récente en h
 
 
 
+## 1er janvier 2027 · version 2.7
+
+### Chat : deux onglets
+- **Équipe** : les messages entre collègues, qui ne partent plus à Kai.
+- **Kai** : ce qu'on y écrit part à Kai ; ses réponses, ses cartes ✅ / ❌ et « Kai écrit… » restent dans cet onglet. Chaque onglet a ses non-lus, et l'onglet Kai indique « écrit… » quand on est dans Équipe.
+
+### Cartes de Kai
+- Une carte laisse **au moins 12 heures** pour décider : une proposition du soir tient jusqu'au lendemain.
+- Chaque nom n'apparaît qu'une fois, et une carte expirée indique qui pouvait la confirmer.
+
+### Effets « Craie »
+- **Jour / Semaine** et les vues du jour : un bloc glisse d'une option à l'autre.
+- **Appui long** (qui ouvre les réglages d'un tour, d'une info, du cubage, d'un paiement…) : l'élément grossit et s'entoure d'orange pendant l'appui, puis « saute », vibre et s'ouvre.
+
 ## 31 décembre 2026 · version 2.6
 
 ### Téléphone et tablette

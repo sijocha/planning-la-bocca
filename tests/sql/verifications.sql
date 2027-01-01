@@ -165,9 +165,10 @@ select pg_temp.verifier((select token_hash ~ '^[0-9a-f]{64}$' and length(token_d
 delete from net.appels;
 set role authenticated;
 set test.uid='00000000-0000-0000-0000-0000000000c1';
-insert into public.documents(collection,id,data) values ('chat','k1','{"t":"Kai test","by":"Jonathan","role":"centraliste"}');
+insert into public.documents(collection,id,data) values ('chat','k0','{"t":"Entre nous","by":"Jonathan","role":"centraliste"}');
+insert into public.documents(collection,id,data) values ('chat','k1','{"t":"Kai test","by":"Jonathan","role":"centraliste","canal":"kai"}');
 reset role;
-select pg_temp.verifier((select count(*) from net.appels where url like '%/kai/interne/evenement' and body->>'event'='chat.message.created')=1, 'kai : message d''un humain → webhook');
+select pg_temp.verifier((select count(*) from net.appels where url like '%/kai/interne/evenement' and body->>'event'='chat.message.created')=1, 'kai : message d''un humain dans l''onglet Kai → webhook, onglet Équipe → rien');
 insert into public.documents(collection,id,data) values ('chat','k2','{"t":"Bonjour","by":"Kai","role":"bot"}');
 select pg_temp.verifier((select count(*) from net.appels where url like '%/kai/%')=1, 'kai : message de Kai → aucun webhook');
 select pg_temp.verifier((select bool_and(public.kai_debit_ok()) from generate_series(1,60)) and not public.kai_debit_ok(), 'kai : 60 requêtes par minute, la 61e refusée');

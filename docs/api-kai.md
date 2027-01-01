@@ -34,14 +34,15 @@ Une commande (même format).
 ### `GET /demandes`
 `{ "aPlacer": [commande + "souhait"], "demandes": [{ "id", "texte", "de", "role", "le", "type", "commandeId" }] }` — commandes à placer et demandes ouvertes.
 
-### `GET /chat/messages?since=ISO-8601`
+### `GET /chat/messages?since=ISO-8601&canal=kai`
 Messages créés ou modifiés depuis `since` (par défaut : 24 h). Le chat garde 7 jours.
+Le chat a deux onglets : **Kai** (messages écrits pour Kai, ses réponses et ses cartes) et **Équipe** (entre collègues, jamais transmis). Par défaut, seul l'onglet Kai est renvoyé ; `canal=tous` renvoie aussi l'onglet Équipe. Chaque message porte `canal` : `kai` ou `equipe`.
 `{ "messages": [{ "id", "createdAt", "updatedAt", "author", "role", "bot", "text", "replyTo", "card": { "actionId", "statut" } | null }] }`
 
 ## Écrire dans le chat
 
 ### `POST /chat/messages`
-`{ "text": "Bonjour", "replyTo": "id-du-message" }` (1000 caractères au plus ; `replyTo` facultatif) → `201 { "id", "createdAt" }`. Le message apparaît signé « Kai » avec le badge 🤖.
+`{ "text": "Bonjour", "replyTo": "id-du-message" }` (1000 caractères au plus ; `replyTo` facultatif) → `201 { "id", "createdAt" }`. Le message apparaît dans l'onglet Kai, signé « Kai » avec le badge 🤖.
 
 ### `POST /chat/typing`
 `{ "typing": true, "seconds": 120 }` (les deux facultatifs) affiche **« Kai écrit… »** en bas du chat, en direct, chez tout le monde. L'indicateur disparaît dès que Kai poste un message, au bout de `seconds` (180 au plus, valeur par défaut), ou avec `{ "typing": false }`. Rien n'est écrit dans le planning.
@@ -63,7 +64,7 @@ Le planning l'affiche aussi de lui-même dès qu'un message humain a été remis
   - `create` : `date`, `heure`, `m3`, `client` obligatoires, plus `chantier`, `adresse`, `formule` (peut être vide), `camion`, `commentaire`, `pompe`, `complementPossible`.
   - `pompe` : `null` pour aucune pompe, ou `{ "type": "36", "fournisseur": "Fica", "ml": 0 }`. `type` parmi les pompes de la centrale (ex. `17` … `52`, `BQA`) ; `fournisseur` parmi ses fournisseurs (le premier par défaut) ; `ml` : mètres linéaires de tuyau en plus (0 par défaut). La réservation de la pompe reste « à faire » pour le centraliste. Proposée au commercial, la commande part « à placer » chez le centraliste.
 - `confirmableBy` : prénoms ou adresses (facultatif). Par défaut : les personnes cochées dans Administration › Bot Kai › Confirmation. Seules des personnes autorisées sur le planning (hors lecture seule) peuvent l'être.
-- `expiresInMinutes` : 1 à 1440 (60 par défaut).
+- `expiresInMinutes` : 720 à 1440 (720 par défaut) : une carte laisse au moins 12 h pour décider, pour qu'une proposition du soir tienne jusqu'au lendemain.
 
 Réponse `201 { "id": "act_…", "statut": "attente", "status": "pending", "expiresAt", "messageId", "confirmableBy" }`.
 Refus `409` si une action attend déjà sur la commande, si le chargement a commencé (jour et heure figés), si le cubage passe sous le déjà-chargé, ou si la commande est annulée.
@@ -91,7 +92,7 @@ X-Signature: t=<horodatage unix en secondes>,v1=<signature>
 
 | Événement | Quand | `data` |
 |---|---|---|
-| `chat.message.created` | message d'un humain (jamais ceux de Kai) | `id, createdAt, author, role, text, replyTo` |
+| `chat.message.created` | message d'un humain dans l'onglet Kai (jamais ceux de Kai ni ceux de l'onglet Équipe) | `id, createdAt, author, role, text, replyTo` |
 | `action.confirmed` | carte confirmée et appliquée | `actionId, type, commandeId, changes, confirmedBy, applied, error, commande` |
 | `action.failed` | carte confirmée mais non appliquée (ex. chargement commencé) | `actionId, type, commandeId, changes, confirmedBy, applied: false, error` |
 | `action.rejected` | carte refusée, ou en conflit (`raison`) | `actionId, type, commandeId, changes, decidedBy, raison?` |

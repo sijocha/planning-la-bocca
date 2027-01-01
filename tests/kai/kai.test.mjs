@@ -102,11 +102,15 @@ test('GET /api/demandes : commandes à placer et demandes ouvertes', async () =>
 
 test('chat : lire depuis une date, écrire en tant que Kai', async () => {
   reset();
+  B.documents.push({ collection: 'chat', id: 'm0', data: { id: 'm0', ts: T - 3e4, by: 'Morgan', role: 'commercial', t: 'Entre nous', canal: undefined }, modifie_le: '2026-11-04T07:59:30.000Z' });
+  B.documents.find(d => d.id === 'm1').data.canal = 'kai';
   const l = await (await kai('GET', '/api/chat/messages?since=2026-11-04T07:00:00Z')).json();
-  assert.deepEqual(l.messages.map(m => [m.id, m.author, m.text]), [['m1', 'Jonathan', 'Bonjour Kai']]);
+  assert.deepEqual(l.messages.map(m => [m.id, m.author, m.text, m.canal]), [['m1', 'Jonathan', 'Bonjour Kai', 'kai']], 'onglet Kai seulement, par défaut');
+  const tous = await (await kai('GET', '/api/chat/messages?since=2026-11-04T07:00:00Z&canal=tous')).json();
+  assert.deepEqual(tous.messages.map(m => [m.id, m.canal]), [['m1', 'kai'], ['m0', 'equipe']]);
   const r = await kai('POST', '/api/chat/messages', { text: 'Bonjour !', replyTo: 'm1' }); assert.equal(r.status, 201);
   const { id } = await r.json(); const m = B.documents.find(d => d.id === id).data;
-  assert.deepEqual([m.by, m.role, m.t, m.ref.id, m.ref.t], ['Kai', 'bot', 'Bonjour !', 'm1', 'Bonjour Kai']);
+  assert.deepEqual([m.by, m.role, m.canal, m.t, m.ref.id, m.ref.t], ['Kai', 'bot', 'kai', 'Bonjour !', 'm1', 'Bonjour Kai']);
   assert.equal((await kai('POST', '/api/chat/messages', { text: '' })).status, 400);
   assert.equal((await kai('POST', '/api/chat/messages', { text: 'x', replyTo: 'nope' })).status, 404);
 });
@@ -162,7 +166,10 @@ test('action refusée, expirée, ou en conflit', async () => {
   assert.deepEqual([carte(a.id).statut, carte(a.id).raison], ['conflit', 'commande modifiée entre-temps']);
   // expiration par la minuterie de la base
   a = await (await kai('POST', '/api/actions', { type: 'update', commandeId: 'o1', changes: { camion: '6x4' }, expiresInMinutes: 5 })).json();
-  T += 6 * 6e4;
+  assert.equal(Date.parse(a.expiresAt) - T, 12 * 36e5, '12 h au moins pour décider');
+  T += 11 * 36e5;
+  assert.deepEqual(await (await interne('expirer', {})).json(), { expirees: 0 });
+  T += 2 * 36e5;
   assert.equal((await interne('expirer', {}, 'faux')).status, 401);
   assert.deepEqual(await (await interne('expirer', {})).json(), { expirees: 1 });
   assert.equal(carte(a.id).statut, 'expiree'); assert.equal(JSON.parse(hooks.at(-1).body).event, 'action.expired');
@@ -191,7 +198,9 @@ test('webhook : messages des humains seulement, signés, 3 nouvelles tentatives'
   assert.equal((await interne('evenement', { event: 'chat.message.created', id: 'm9', new: { by: 'Kai', role: 'bot', t: 'moi' } })).status, 200);
   assert.equal(hooks.length, 0, 'jamais ses propres messages');
   hooks.status = 503;
-  await interne('evenement', { event: 'chat.message.created', id: 'm2', new: { ts: T, by: 'Jonathan', role: 'centraliste', t: 'Kai, tu es là ?' } });
+  await interne('evenement', { event: 'chat.message.created', id: 'm1b', new: { ts: T, by: 'Jonathan', role: 'centraliste', t: 'Entre nous' } });
+  assert.equal(hooks.length, 0, 'onglet Équipe : jamais transmis à Kai');
+  await interne('evenement', { event: 'chat.message.created', id: 'm2', new: { ts: T, by: 'Jonathan', role: 'centraliste', t: 'Kai, tu es là ?', canal: 'kai' } });
   assert.equal(hooks.length, 4, '1 envoi + 3 nouvelles tentatives');
   B.kai_config[0].webhook_secret && hooks.forEach(x => { const [, t, v] = /^t=(\d+),v1=(\w+)$/.exec(x.headers['X-Signature']); assert.equal(v, crypto.createHmac('sha256', SECRET).update(t + '.' + x.body).digest('hex')); });
   assert.ok(B.kai_audit.some(x => x.quoi === 'webhook en échec'));
@@ -253,10 +262,10 @@ test('« Kai écrit… » : par Kai, et dès qu\'un message humain lui est remis
   assert.equal((await kai('POST', '/api/chat/typing', { typing: 'oui' })).status, 400);
   assert.equal((await kai('POST', '/api/chat/typing', {}, 'kai_faux')).status, 401);
   B.diffusions.length = 0;
-  await interne('evenement', { event: 'chat.message.created', id: 'm2', new: { ts: T, by: 'Jonathan', role: 'centraliste', t: 'Kai ?' } });
+  await interne('evenement', { event: 'chat.message.created', id: 'm2', new: { ts: T, by: 'Jonathan', role: 'centraliste', t: 'Kai ?', canal: 'kai' } });
   assert.equal(B.diffusions.length, 1, 'webhook remis : indicateur affiché');
   hooks.status = 503;
-  await interne('evenement', { event: 'chat.message.created', id: 'm3', new: { ts: T, by: 'Jonathan', role: 'centraliste', t: 'Kai ?' } });
+  await interne('evenement', { event: 'chat.message.created', id: 'm3', new: { ts: T, by: 'Jonathan', role: 'centraliste', t: 'Kai ?', canal: 'kai' } });
   assert.equal(B.diffusions.length, 1, 'webhook en échec : pas d\'indicateur');
   hooks.status = 200;
   const o1 = B.documents.find(x => x.id === 'o1').data;

@@ -5,7 +5,7 @@
 //     GET  /api/commandes?from=AAAA-MM-JJ&to=AAAA-MM-JJ   (31 jours au plus)
 //     GET  /api/commandes/{id}
 //     GET  /api/demandes
-//     GET  /api/chat/messages?since=ISO
+//     GET  /api/chat/messages?since=ISO&canal=kai|tous   (onglet « Kai » du chat par défaut)
 //     POST /api/chat/messages            { text, replyTo? }
 //     POST /api/chat/typing              { typing?: true|false, seconds?: 1-180 }  → « Kai écrit… » chez tout le monde
 //     POST /api/actions                  { type, commandeId?, changes, message?, confirmableBy?, expiresInMinutes? }
@@ -110,6 +110,8 @@ async function ordre(id: string) {
   return r || null;
 }
 const visible = (o: any) => o && !o.masq && o.kind !== "pour";
+// onglet du chat : « kai » (messages pour Kai, ses réponses et ses cartes) ou « equipe » (entre collègues)
+export const canalDe = (m: any) => m?.canal === "kai" || (!m?.canal && m?.role === "bot") ? "kai" : "equipe";
 
 // ---------- cartes du chat ----------
 const LBL: Record<string, string> = { date: "Jour", heure: "Heure", m3: "Cubage", formule: "Formule", camion: "Camion", client: "Client", chantier: "Chantier", adresse: "Adresse", commentaire: "Info", pompe: "Pompe", complementPossible: "Complément possible" };
@@ -238,9 +240,12 @@ async function routeKai(req: Request, cfg: any, chemin: string[], u: URL): Promi
     const since = u.searchParams.get("since");
     const t = since ? Date.parse(since) : io.now() - 864e5;
     if (isNaN(t)) return err(400, "since au format ISO 8601");
-    const rows = await db(`documents?collection=eq.chat&modifie_le=gt.${encodeURIComponent(iso(t))}&select=id,data,modifie_le&order=modifie_le.asc&limit=500`);
-    await audit("lecture", { detail: { route: "chat", n: rows.length } });
-    return json({ messages: rows.map((r: any) => ({ id: r.id, createdAt: iso(+r.data.ts || Date.parse(r.modifie_le)), updatedAt: r.modifie_le, author: r.data.by, role: r.data.role || null, bot: r.data.role === "bot", text: r.data.t, replyTo: r.data.ref?.id || null, card: r.data.card ? { actionId: r.data.card.aid, statut: r.data.card.statut } : null })) });
+    const canal = u.searchParams.get("canal") || "kai";
+    if (!["kai", "tous"].includes(canal)) return err(400, "canal : kai ou tous");
+    const rows = (await db(`documents?collection=eq.chat&modifie_le=gt.${encodeURIComponent(iso(t))}&select=id,data,modifie_le&order=modifie_le.asc&limit=500`))
+      .filter((r: any) => canal === "tous" || canalDe(r.data) === "kai");
+    await audit("lecture", { detail: { route: "chat", canal, n: rows.length } });
+    return json({ messages: rows.map((r: any) => ({ id: r.id, canal: canalDe(r.data), createdAt: iso(+r.data.ts || Date.parse(r.modifie_le)), updatedAt: r.modifie_le, author: r.data.by, role: r.data.role || null, bot: r.data.role === "bot", text: r.data.t, replyTo: r.data.ref?.id || null, card: r.data.card ? { actionId: r.data.card.aid, statut: r.data.card.statut } : null })) });
   }
   if (r0 === "chat" && r1 === "typing" && M === "POST") {
     const b = (await corps()) || {};
@@ -261,7 +266,7 @@ async function routeKai(req: Request, cfg: any, chemin: string[], u: URL): Promi
       ref = { id: b.replyTo, t: String(m.data.t || "").slice(0, 80) };
     }
     const id = rid("k");
-    const msg = { id, ts: io.now(), by: "Kai", role: "bot", t: text, ref };
+    const msg = { id, ts: io.now(), by: "Kai", role: "bot", canal: "kai", t: text, ref };
     await post("documents", { collection: "chat", id, data: msg }, "return=minimal");
     await audit("message", { detail: { id, n: text.length } });
     return json({ id, createdAt: iso(msg.ts) }, 201);
@@ -300,14 +305,15 @@ async function routeKai(req: Request, cfg: any, chemin: string[], u: URL): Promi
     }
     conf = [...new Set(conf)];
     if (!conf.length) return err(400, "Aucune personne autorisée à confirmer : réglez-les dans l'Administration ou passez confirmableBy");
-    const min = Math.min(1440, Math.max(1, Math.round(+b.expiresInMinutes || 60)));
+    // au moins 12 h pour décider (une carte proposée le soir tient jusqu'au lendemain), 24 h au plus
+    const min = Math.min(1440, Math.max(720, Math.round(+b.expiresInMinutes || 720)));
     const id = rid("act_"), msgId = rid("k"), exp = iso(io.now() + min * 6e4);
-    const noms = conf.map((e) => membres.find((p: any) => p.email.toLowerCase() === e)?.nom || e.split("@")[0]);
+    const noms = [...new Set(conf.map((e) => membres.find((p: any) => p.email.toLowerCase() === e)?.nom || e.split("@")[0]))];
     const titre = type === "create" ? "Nouvelle commande" : type === "cancel" ? "Annuler la commande" : "Modifier la commande";
     const qui = avant ? `${avant.client.nom || "?"}${avant.chantier.nom ? " · " + avant.chantier.nom : ""} · ${avant.date}${avant.heure ? " " + avant.heure : ""}` : `${ch.client}${ch.chantier ? " · " + ch.chantier : ""} · ${ch.date} ${ch.heure}`;
     const message = String(b.message || "").slice(0, 500);
     await post("kai_actions", { id, type, commande_id: b.commandeId || null, changes: ch, message, confirmable_par: conf, base_le: base, avant, expire_le: exp, msg_id: msgId }, "return=minimal");
-    await post("documents", { collection: "chat", id: msgId, data: { id: msgId, ts: io.now(), by: "Kai", role: "bot", t: message || titre, ref: null, card: { aid: id, type, oid: b.commandeId || null, titre, qui, lignes: lignes(type, ch, avant), statut: "attente", exp, conf, noms } } }, "return=minimal");
+    await post("documents", { collection: "chat", id: msgId, data: { id: msgId, ts: io.now(), by: "Kai", role: "bot", canal: "kai", t: message || titre, ref: null, card: { aid: id, type, oid: b.commandeId || null, titre, qui, lignes: lignes(type, ch, avant), statut: "attente", exp, conf, noms } } }, "return=minimal");
     await audit("action proposée", { action_id: id, commande_id: b.commandeId || null, avant, apres: ch, detail: { type, conf, min } });
     return json({ id, statut: "attente", status: "pending", expiresAt: exp, messageId: msgId, confirmableBy: conf }, 201);
   }
@@ -400,6 +406,7 @@ async function routeInterne(req: Request, cfg: any, quoi: string): Promise<Respo
     if (b.event === "chat.message.created") {
       const m = b.new || {};
       if (m.role === "bot") return json({ ignore: "message de Kai" });
+      if (canalDe(m) !== "kai") return json({ ignore: "onglet Équipe" });
       data = { id: b.id, createdAt: iso(+m.ts || io.now()), author: m.by, role: m.role || null, text: m.t, replyTo: m.ref?.id || null };
     } else if (/^commande\./.test(b.event)) {
       if (!b.new || b.new.kind === "pour") return json({ ignore: "pas une commande" });
